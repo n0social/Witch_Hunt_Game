@@ -40,7 +40,7 @@ Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; ba
 | T11 | **Eden** | Scripture satchel | Strap line |
 | T12 | **Blair** | Forbidden chapbook (ironic) | Central emblem (hidden at night) |
 
-**Lobby:** 6 min · **Sweet spot:** 9–11 · **Max v1:** 12 on circle.
+**Lobby (v1):** **Fixed 8** seats on circle—no smaller/larger tables at ship.
 
 ---
 
@@ -117,7 +117,7 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Teen avatars (cosmetic) | 12 | T01–T12 — not secret roles |
 | Host (non-card) | 1 | Cantor |
 
-**Per active game (typical 9-player):** 5 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 Night Acolyte = **9 seats** — only **4 unique role types** beyond filler, plus many copies of Wayfarer.
+**Per active game (v1 default — 8 players):** 4 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 Night Acolyte = **8 seats** — only **4 unique role types** beyond filler, plus Wayfarer copies.
 
 **Night skins to ship (full roster):** 23 role transforms + 12 teen silhouettes (+ Cantor optional).
 
@@ -147,17 +147,15 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 
 ---
 
-## Default decks by player count
+## Default deck (v1 — 8 players only)
+
+Matchmaking and deal logic use **one** table at ship. Larger tables are out of scope for v1.
 
 | Players | Pilgrim line | Coven line |
 | ---: | --- | --- |
-| 6 | 4 Wayfarer + **Seer** | 1 Acolyte |
-| 7 | 4 Wayfarer + **Seer** | 2 Acolyte |
-| 8 | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 Acolyte |
-| 9 | 5 Wayfarer + **Sister of Salves** + **Seer** | 2 Acolyte |
-| 10 | 4 Wayfarer + **Salves** + **Bulwark** + **Seer** | 2 Acolyte + **Hex Snatcher** |
-| 11 | 6 Wayfarer + **Salves** + **Seer** | 2 Acolyte + **Coven Mother** |
-| 12 | 6 Wayfarer + **Salves** + **Bulwark** + **Seer** | 2 Acolyte + **Mother** + **Mesmerist** |
+| **8** | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 **Night Acolyte** |
+
+Semi-open lobby copy example: “This circle includes a **Seer** and **Sister of Salves**.”
 
 ---
 

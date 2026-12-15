@@ -1,6 +1,8 @@
 # Witch Hunt — Level Design Architecture
 
-Single playable space: the **Attic Sanctum**. No overworld, no room transitions in v1. This doc defines how that level is built, lit for **day / night / dawn**, and sized for **6–12** circle players.
+Single playable space: the **Attic Sanctum**. No overworld, no room transitions in v1. This doc defines how that level is built, lit for **day / night / dawn**, and sized for a **fixed 8** circle players in v1.
+
+**Room reference bible:** [`design/references/room.md`](./design/references/room.md)
 
 **Reference room:** [`../assets/reference/witch-lair-room.jpg`](../assets/reference/witch-lair-room.jpg)  
 **Camera math:** [`camera-perspective.md`](./camera-perspective.md)  
@@ -13,7 +15,7 @@ Single playable space: the **Attic Sanctum**. No overworld, no room transitions 
 **Yes for v1.** The witch-lair JPG is sufficient to:
 
 - Lock **oblique angle** (~50–55°), north = window wall, south = camera-near edge.
-- Trace **footprint**, rug center, and **12 slot** circle.
+- Trace **footprint**, rug center, and **8 slot** circle.
 - Author **day base** art and **night/dawn** as layered tints + emissive overlays (not separate drawings).
 
 **Optional later (not blocking):**
@@ -28,19 +30,13 @@ You do **not** need multiple full room paintings for day and night—use one mas
 
 ---
 
-## Facebook Mafia–style player counts (research)
+## Player count (v1 locked)
 
-The old **Facebook “The Mafia”** canvas game (mid-2000s) commonly filled tables around **10** and **16** players (community posts describe 10p and 16p games). Modern automated clones often ship **6 / 8 / 10** presets or **4–16** flexible lobbies.
+**Witch Hunt v1** ships **exactly 8** pilgrim seats on the binding rug—no flexible 6–12 lobby. Deck: **4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte** ([`roles.md`](./roles.md)). Matchmaking always targets **8** ([`platform.md`](./platform.md)).
 
-**Witch Hunt v1 alignment:**
+Rationale: Facebook Mafia–style tables often played **8–10**; a fixed **8** keeps mobile UI, silhouettes, and deal math simple for first ship. Lobby is **only players** (no Cantor seat).
 
-| Source pattern | Witch Hunt choice |
-| --- | --- |
-| FB sweet spot ~10 | **9–10** players = default matchmaking target |
-| FB upper ~16 | **12 max** on circle (readability + mobile UI) |
-| Automated apps 6–10 “best balance” | **Min 6**, recommend **8–11** in lobby copy |
-
-Lobby is **only players** (no Cantor seat). See [`platform.md`](./platform.md).
+Future versions may add larger circles; art and `slots.json` should not assume more than **8** anchors in v1.
 
 ---
 
@@ -48,10 +44,10 @@ Lobby is **only players** (no Cantor seat). See [`platform.md`](./platform.md).
 
 ```text
 Level "attic_sanctum_v1"
-├── metadata (bounds, grid, slot count max 12)
+├── metadata (bounds, grid, slot count 8)
 ├── layers[]          // render order, z-policy
 ├── interactables[]   // crystal, cauldron, altar (night UI anchors)
-├── circle_slots[12]  // position, facing, sortY
+├── circle_slots[8]   // position, facing, sortY
 └── phase_profile     // day | night | dawn color grading
 ```
 
@@ -89,8 +85,8 @@ SOUTH  └───────────────────────�
 | --- | ---: | --- |
 | `TILE` | **16 px** | Base tile; art may export @2× |
 | `ROOM_W` × `ROOM_H` | **20 × 14** tiles | 320×224 px @1× interior |
-| `CIRCLE_RADIUS` | **4.5 tiles** (~72 px) | Fits 12 chibi pilgrims |
-| `SLOT_COUNT` | **12** | Hide unused slots when N < 12 |
+| `CIRCLE_RADIUS` | **4.0 tiles** (~64 px) | Fits 8 chibi pilgrims on rug star ring |
+| `SLOT_COUNT` | **8** | Fixed v1; all seats filled at deal |
 
 **Circle slots:** even angles on circumference; `feetY` drives draw sort ([`camera-perspective.md`](./camera-perspective.md)).
 
@@ -179,7 +175,7 @@ Client maps `role_id` → optional camera nudge or icon above anchor (owner only
 | `rug_pentacle_emissive.png` | Additive night pulse |
 | `fx_moonbeam.png` | Rotated shaft |
 | `lut_day.png` / `lut_night.png` | Optional 16×16 color grade |
-| `slots.json` | 12 positions in room space |
+| `slots.json` | 8 positions in room space ([`design/references/room.md`](./design/references/room.md)) |
 | `phase_profiles.json` | Numbers for shaders |
 
 ---
@@ -193,7 +189,7 @@ Client maps `role_id` → optional camera nudge or icon above anchor (owner only
 
 ## QA checklist
 
-- [ ] 12 silhouettes fit on rug without overlapping props
+- [ ] 8 silhouettes fit on rug without overlapping props
 - [ ] Chat UI does not cover south-side slots
 - [ ] Night silhouettes readable against rug (outline 1px)
 - [ ] Dawn flash visible on both day and night starting states

@@ -92,7 +92,7 @@ API Gateway  →  Auth (platform tokens)
 ## Implementation checklist (v1)
 
 - [ ] Platform OAuth + server session
-- [ ] Create/join lobby (**6–12**, default matchmaking **8–10** — FB Mafia–style), ready gate, auto-deal from [roles.md](./roles.md) tables
+- [ ] Create/join lobby (**fixed 8** players — FB Mafia–style), ready gate, auto-deal from [roles.md](./roles.md) v1 deck
 - [ ] WebSocket phase sync + chat
 - [ ] Night action UI + Coven kill vote + dawn log
 - [ ] Day discussion timer + vote timer + tie handling
