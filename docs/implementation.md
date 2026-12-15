@@ -47,17 +47,38 @@ npm run dev                           # server :8787 + client :5173
 | --- | --- |
 | `POST /api/lobbies` | Create lobby → `{ lobbyId }` — **not exposed in v1 player UI** (dev `?dev=1`, REST, or matchmaking auto-create) |
 | `GET /api/lobbies` | List open lobbies on this worker → `{ lobbies: [...] }` |
-| `POST /api/lobbies/:id/join` | Body `{ displayName }` → `{ playerToken, seatIndex, playerId }` |
+| `POST /api/lobbies/:id/join` | Body `{ displayName }` (2–20 chars, moderated) → `{ playerToken, seatIndex, playerId }` or **400** `invalid_display_name` |
+| `POST /api/profile/display-name` | Body `{ displayName }` → `{ ok, displayName }` or **400** `invalid_display_name` |
 | `GET /api/lobbies/:id` | Public fill count + phase |
 
 ### Chat channels (WebSocket)
 
 | Connection | When | Client → server | Server → clients |
 | --- | --- | --- | --- |
-| `/ws?channel=universal&playerId=&name=` | `#shell-intro` / `#shell-lobby` (no seat yet) | `{ type: "chat", text }` | `chat_line` (`channel: "universal"`) |
+| `/ws?channel=universal&playerId=&displayName=` | `#shell-intro` / `#shell-name` / `#shell-lobby` (no seat yet) | `{ type: "chat", text }` — **send only if** validated `displayName` on connect | `chat_line` (`channel: "universal"`) |
 | `/ws?lobbyId=&playerToken=` | After join / in match | `{ type: "chat", text }` | `chat_line` (`channel: "lobby"`, `lobbyId`) |
 
 Universal chat uses `UniversalChatHub` (one room per worker). Lobby chat broadcasts only within the `MatchRoom` for that `lobbyId`. Chat is **not** mixed into Cantor log.
+
+### Display name lifecycle (v1)
+
+**Navigation:** `#shell-intro` (Play / Settings / Quit) → **Play** → `#shell-name` (title-plaque name entry) → `#shell-lobby` → join match. World (**universal**) chat log is visible on intro/name/lobby before a seat exists; **sending** requires a validated name.
+
+**Client `sessionStorage`:** **`playerId`** (stable UUID, minted once per tab) and **`displayName`** (after successful entry). Join flow also mirrors `{ lobbyId, playerToken, playerId, displayName }` under **`wh-lobby`**.
+
+Validation: `@witch-hunt/shared` → `parseDisplayName()` (length, charset) + `validateDisplayName()` / `packages/shared/src/moderation/display-name.ts` (v1 blocklist + leetspeak normalization). Server rejects join, match `join`, and universal **chat sends** when validation fails (`invalid_display_name` / `display_name_required`).
+
+| Step | Client | Server |
+| --- | --- | --- |
+| **Intro** | Universal WS listener only; chat input disabled + hint “Set a name to chat” | `UniversalChatHub` replays history; `canSendChat` false without `displayName` query |
+| **Name entry** | `#shell-name` → persist `displayName` → lobby | Optional `POST /api/profile/display-name` |
+| **Lobby** | Universal chat **send** enabled; join uses stored name | `POST …/join` + seat `displayName` |
+| **Match WS** | `join` with same `displayName` | `validateDisplayName` on `join`; lobby `chat` uses seat name |
+| **Snapshots** | Canvas nametag + vote rail read `state_snapshot.seats[].displayName` | `toPublicSeats()` includes `displayName` on every seat in broadcasts |
+
+Chat UI renders lines as **`senderName: text`** (global and lobby). Sanctum stub canvas draws a stroked monospace nametag above each seated circle (`renderCircle()` in `packages/client/src/main.ts`); dead pilgrims use a grey label.
+
+**Moderation (v1):** local blocklist only — no external API. Future: ML classifiers, human review queue, platform report hooks (see [platform.md](./platform.md)).
 
 **Legacy dev room:** set server `MATCH_ID=dev-lobby` and open `/?embed=dev&matchId=dev-lobby&playerId=p0&name=Sky` (query `playerId` only; no join API).
 
@@ -201,4 +222,4 @@ Build, deploy, and platform ship checklists: **[packaging-and-build.md](./packag
 - Coven parity win  
 - Coven kill majority + herbalist protect  
 
-Server unit tests cover queue fill, registry interface, and dev session auth. Add multi-client WS integration tests post-v1.
+Server unit tests cover queue fill, registry interface, dev session auth, and join `displayName` validation. Add multi-client WS integration tests post-v1.

@@ -6,7 +6,12 @@ import type {
   ServerMessage,
   TeenId,
 } from "@witch-hunt/shared";
-import { TEEN_DISPLAY_NAMES } from "@witch-hunt/shared";
+import {
+  DISPLAY_NAME_MAX,
+  TEEN_DISPLAY_NAMES,
+  validateDisplayName,
+  type DisplayNameErrorCode,
+} from "@witch-hunt/shared";
 
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
@@ -17,12 +22,66 @@ const stored = loadLobbySession();
 const lobbyId =
   params.get("lobbyId") ?? stored?.lobbyId ?? legacyMatchId ?? null;
 const playerToken = params.get("playerToken") ?? stored?.playerToken ?? null;
-const playerId =
-  params.get("playerId") ??
-  stored?.playerId ??
-  `dev-${Math.random().toString(36).slice(2, 8)}`;
-const displayName =
-  params.get("name") ?? stored?.displayName ?? `Pilgrim ${playerId.slice(-4)}`;
+const PLAYER_ID_STORAGE_KEY = "playerId";
+const DISPLAY_NAME_STORAGE_KEY = "displayName";
+const LEGACY_DISPLAY_NAME_KEY = "wh_display_name";
+
+function ensureStoredPlayerId(): string {
+  const fromQuery = params.get("playerId")?.trim();
+  if (fromQuery) {
+    try {
+      sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, fromQuery);
+    } catch {
+      /* ignore */
+    }
+    return fromQuery;
+  }
+  try {
+    const existing = sessionStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim();
+    if (existing) return existing;
+    if (stored?.playerId?.trim()) {
+      sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, stored.playerId);
+      return stored.playerId;
+    }
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, id);
+    return id;
+  } catch {
+    return `dev-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+const playerId = ensureStoredPlayerId();
+
+function loadStoredDisplayName(): string | null {
+  try {
+    const keys = [DISPLAY_NAME_STORAGE_KEY, LEGACY_DISPLAY_NAME_KEY];
+    for (const key of keys) {
+      const v = sessionStorage.getItem(key)?.trim();
+      if (!v) continue;
+      const p = validateDisplayName(v);
+      if (p.ok) return p.name;
+    }
+    if (stored?.displayName) {
+      const p = validateDisplayName(stored.displayName);
+      if (p.ok) return p.name;
+    }
+  } catch {
+    /* ignore */
+  }
+  const fromQuery = params.get("name") ?? params.get("displayName");
+  if (fromQuery) {
+    const p = validateDisplayName(fromQuery);
+    if (p.ok) return p.name;
+  }
+  return null;
+}
+
+function resolveInitialDisplayName(): string | null {
+  return loadStoredDisplayName();
+}
+
+const displayName = resolveInitialDisplayName();
 
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
@@ -40,6 +99,15 @@ const shellMatch = document.getElementById("shell-match")!;
 const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
 const introSettingsBtn = document.getElementById("intro-settings-btn") as HTMLButtonElement;
 const introQuitBtn = document.getElementById("intro-quit-btn") as HTMLButtonElement;
+const shellName = document.getElementById("shell-name")!;
+const nameEntryInput = document.getElementById("name-entry-input") as HTMLInputElement;
+const nameEntryError = document.getElementById("name-entry-error")!;
+const nameEntryContinueBtn = document.getElementById("name-entry-continue-btn") as HTMLButtonElement;
+const settingsDialog = document.getElementById("settings-dialog") as HTMLDialogElement;
+const settingsForm = document.getElementById("settings-form") as HTMLFormElement;
+const settingsDisplayNameInput = document.getElementById("settings-display-name") as HTMLInputElement;
+const settingsNameError = document.getElementById("settings-name-error")!;
+const settingsCancelBtn = document.getElementById("settings-cancel-btn") as HTMLButtonElement;
 const shellLobby = document.getElementById("shell-lobby")!;
 const shellChatStack = document.getElementById("shell-chat-stack")!;
 const shellChatPanel = document.getElementById("shell-chat-panel")!;
@@ -47,6 +115,7 @@ const shellChatToggle = document.getElementById("shell-chat-toggle") as HTMLButt
 const shellChatClose = document.getElementById("shell-chat-close") as HTMLButtonElement;
 const shellChatLog = document.getElementById("shell-chat-log")!;
 const shellChatInput = document.getElementById("shell-chat-input") as HTMLInputElement;
+const shellChatNameHint = document.getElementById("shell-chat-name-hint")!;
 const shellChatChannel = document.getElementById("shell-chat-channel")!;
 const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchPortraitFill = document.getElementById("match-portrait-fill")!;
@@ -79,7 +148,7 @@ let chatChannel: ChatChannel = "universal";
 let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
 let activePlayerId = playerId;
-let activeDisplayName = displayName;
+let activeDisplayName = displayName ?? "";
 
 /** Pending selection before confirm (vote subphase only) */
 let pendingVoteTarget: number | null | undefined = undefined;
@@ -123,6 +192,68 @@ function saveLobbySession(session: LobbySession): void {
   sessionStorage.setItem("wh-lobby", JSON.stringify(session));
 }
 
+function syncDisplayNameInputs(value: string): void {
+  nameEntryInput.value = value;
+  settingsDisplayNameInput.value = value;
+}
+
+function hasValidDisplayName(): boolean {
+  return validateDisplayName(activeDisplayName).ok;
+}
+
+function persistDisplayName(name: string): void {
+  try {
+    sessionStorage.setItem(DISPLAY_NAME_STORAGE_KEY, name);
+    sessionStorage.removeItem(LEGACY_DISPLAY_NAME_KEY);
+  } catch {
+    /* ignore */
+  }
+  const session = loadLobbySession();
+  if (session) {
+    saveLobbySession({ ...session, displayName: name });
+  }
+  updateShellChatCompose();
+}
+
+function reconnectUniversalChat(): void {
+  if (activePlayerToken && activeLobbyId) return;
+  disconnectUniversalChat();
+  ensureUniversalChat();
+}
+
+/** Returns validated name or null */
+function readAndCommitDisplayNameFrom(raw: string): string | null {
+  const parsed = validateDisplayName(raw);
+  if (!parsed.ok) return null;
+  activeDisplayName = parsed.name;
+  persistDisplayName(parsed.name);
+  syncDisplayNameInputs(parsed.name);
+  reconnectUniversalChat();
+  return parsed.name;
+}
+
+function displayNameErrorHint(code: DisplayNameErrorCode | string): string {
+  switch (code) {
+    case "too_short":
+      return "Name must be at least 2 characters.";
+    case "too_long":
+      return `Name must be at most ${DISPLAY_NAME_MAX} characters.`;
+    case "invalid_chars":
+      return "Use letters, numbers, spaces, hyphen, or underscore.";
+    case "moderated":
+      return "That name isn’t allowed. Choose another.";
+    default:
+      return `Enter a display name (2–${DISPLAY_NAME_MAX} characters).`;
+  }
+}
+
+function updateShellChatCompose(): void {
+  const canChat = hasValidDisplayName();
+  shellChatInput.disabled = !canChat;
+  shellChatNameHint.hidden = canChat;
+  shellChatInput.placeholder = canChat ? "Global chat…" : "Set a name to chat…";
+}
+
 function wsOrigin(): string {
   const explicit = import.meta.env.VITE_WS_URL as string | undefined;
   if (explicit) {
@@ -149,7 +280,9 @@ function buildUniversalChatUrl(): string {
   const q = new URLSearchParams();
   q.set("channel", "universal");
   q.set("playerId", activePlayerId);
-  q.set("name", activeDisplayName);
+  if (hasValidDisplayName()) {
+    q.set("displayName", activeDisplayName);
+  }
   if (explicit) return `${explicit}?${q.toString()}`;
   return `${wsOrigin()}/ws?${q.toString()}`;
 }
@@ -218,24 +351,41 @@ function bannerForPhase(): string {
   }
 }
 
-type ShellView = "intro" | "lobby" | "match";
+type ShellView = "intro" | "name" | "lobby" | "match";
 
 function showShell(view: ShellView): void {
   shellIntro.hidden = view !== "intro";
+  shellName.hidden = view !== "name";
   shellLobby.hidden = view !== "lobby";
   shellMatch.hidden = view !== "match";
   shellOpenBackdrop.hidden = view === "match";
   shellChatStack.hidden = view === "match";
   const hash =
-    view === "intro" ? "#shell-intro" : view === "lobby" ? "#shell-lobby" : "#shell-match";
+    view === "intro"
+      ? "#shell-intro"
+      : view === "name"
+        ? "#shell-name"
+        : view === "lobby"
+          ? "#shell-lobby"
+          : "#shell-match";
   if (location.hash !== hash) {
     history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
   }
+  updateShellChatCompose();
 }
 
 function showIntroShell(): void {
   showShell("intro");
   ensureUniversalChat();
+}
+
+function showNameShell(): void {
+  showShell("name");
+  nameEntryError.hidden = true;
+  nameEntryInput.value = activeDisplayName;
+  nameEntryInput.classList.remove("invalid");
+  ensureUniversalChat();
+  nameEntryInput.focus();
 }
 
 function showLobbyShell(): void {
@@ -311,6 +461,7 @@ function ensureUniversalChat(): void {
 function sendChat(text: string): void {
   const trimmed = text.trim();
   if (!trimmed) return;
+  if (chatChannel === "universal" && !hasValidDisplayName()) return;
   const payload = JSON.stringify({ type: "chat", text: trimmed });
   if (chatChannel === "universal" && universalChatSocket?.readyState === WebSocket.OPEN) {
     universalChatSocket.send(payload);
@@ -517,9 +668,41 @@ lobbyCreateBtn.addEventListener("click", async () => {
   }
 });
 
-introPlayBtn.addEventListener("click", () => showLobbyShell());
+introPlayBtn.addEventListener("click", () => {
+  if (hasValidDisplayName()) {
+    showLobbyShell();
+  } else {
+    showNameShell();
+  }
+});
 
-lobbyCancelBtn.addEventListener("click", () => showIntroShell());
+function commitNameEntry(): void {
+  const parsed = validateDisplayName(nameEntryInput.value);
+  if (!parsed.ok) {
+    nameEntryInput.classList.add("invalid");
+    nameEntryError.textContent = displayNameErrorHint(parsed.code);
+    nameEntryError.hidden = false;
+    nameEntryInput.focus();
+    return;
+  }
+  nameEntryInput.classList.remove("invalid");
+  nameEntryError.hidden = true;
+  readAndCommitDisplayNameFrom(parsed.name);
+  showLobbyShell();
+}
+
+nameEntryContinueBtn.addEventListener("click", () => commitNameEntry());
+nameEntryInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") commitNameEntry();
+});
+nameEntryInput.addEventListener("input", () => {
+  nameEntryInput.classList.remove("invalid");
+  nameEntryError.hidden = true;
+});
+
+lobbyCancelBtn.addEventListener("click", () => {
+  showIntroShell();
+});
 
 lobbyPlayBtn.addEventListener("click", async () => {
   const id = selectedLobbyId;
@@ -527,17 +710,41 @@ lobbyPlayBtn.addEventListener("click", async () => {
     lobbyListMsg.textContent = "Select a lobby first.";
     return;
   }
+  if (!hasValidDisplayName()) {
+    lobbyListMsg.textContent = "Set a display name first.";
+    showNameShell();
+    return;
+  }
+  const name = activeDisplayName;
   lobbyListMsg.textContent = "Joining…";
   try {
-    await joinLobbyById(id, activeDisplayName);
+    await joinLobbyById(id, name);
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
 });
 
 introSettingsBtn.addEventListener("click", () => {
-  appendChatLine("shell", { senderName: "System", text: "Settings — audio & controls coming soon." });
-  toggleShellChat(true);
+  settingsNameError.hidden = true;
+  settingsDisplayNameInput.value = activeDisplayName;
+  settingsDialog.showModal();
+});
+
+settingsCancelBtn.addEventListener("click", () => {
+  settingsDialog.close();
+});
+
+settingsForm.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const parsed = validateDisplayName(settingsDisplayNameInput.value);
+  if (!parsed.ok) {
+    settingsNameError.textContent = displayNameErrorHint(parsed.code);
+    settingsNameError.hidden = false;
+    return;
+  }
+  readAndCommitDisplayNameFrom(parsed.name);
+  settingsNameError.hidden = true;
+  settingsDialog.close();
 });
 
 introQuitBtn.addEventListener("click", () => {
@@ -792,6 +999,30 @@ function seatLabel(seatIndex: number): string {
   return s.displayName ? `${name} (${s.displayName})` : name;
 }
 
+function defaultDisplayNameForSeat(pid: string): string {
+  const p = validateDisplayName(`Pilgrim ${pid.slice(-4)}`);
+  return p.ok ? p.name : "Pilgrim";
+}
+
+function drawCanvasNametag(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  alive: boolean
+): void {
+  const fontSize = 11;
+  ctx.font = `bold ${fontSize}px "Courier New", ui-monospace, monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#120c18";
+  ctx.fillStyle = alive ? "#f5ebe0" : "#7a7380";
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 function renderCircle(): void {
   const ctx = canvas.getContext("2d");
   if (!ctx || !publicState) return;
@@ -830,11 +1061,15 @@ function renderCircle(): void {
       ctx.lineWidth = 1;
     }
     ctx.fillStyle = seat.alive ? "#eee" : "#666";
-    ctx.font = "10px sans-serif";
+    ctx.font = "10px monospace";
     ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillText(seat.teenId ?? "", x, y + 4);
-    if (seat.displayName) {
-      ctx.fillText(seat.displayName.slice(0, 8), x, y + 36);
+    const nametag =
+      seat.displayName?.trim() ||
+      (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
+    if (nametag) {
+      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, y - 30, seat.alive);
     }
   }
 
@@ -912,7 +1147,20 @@ function render(): void {
 
 introPortraitFill.style.background = TEEN_COLORS.T01;
 matchChatInput.disabled = false;
-shellChatInput.disabled = false;
-showIntroShell();
-ensureUniversalChat();
-connect();
+if (hasValidDisplayName()) {
+  syncDisplayNameInputs(activeDisplayName);
+} else {
+  syncDisplayNameInputs("");
+}
+updateShellChatCompose();
+try {
+  sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, activePlayerId);
+} catch {
+  /* ignore */
+}
+if (playerToken && lobbyId) {
+  connect();
+} else {
+  showIntroShell();
+  ensureUniversalChat();
+}

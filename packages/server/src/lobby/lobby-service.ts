@@ -83,7 +83,7 @@ export class LobbyService {
     }
 
     const id = playerId ?? randomUUID();
-    const seatIndex = room.engine.join(id, displayName.slice(0, 32));
+    const seatIndex = room.engine.join(id, displayName);
     if (seatIndex === null) {
       const phase = room.engine.state.phase;
       if (phase !== "lobby") return { ok: false, code: "not_lobby" };

@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
+import { validateDisplayName } from "@witch-hunt/shared";
 import { verifyJoinToken } from "./auth/join-token.js";
 import { SessionService } from "./auth/session-service.js";
 import { createApiHandler } from "./http/api.js";
@@ -92,10 +93,18 @@ wss.on("connection", (ws, req) => {
     const playerId =
       url.searchParams.get("playerId")?.trim() ||
       `anon-${Math.random().toString(36).slice(2, 10)}`;
-    const name =
-      url.searchParams.get("name")?.trim().slice(0, 32) ||
-      `Pilgrim ${playerId.slice(-4)}`;
-    universalChat.addConnection(playerId, name, ws);
+    const rawName =
+      url.searchParams.get("displayName") ?? url.searchParams.get("name");
+    let displayName = "";
+    let canSendChat = false;
+    if (typeof rawName === "string" && rawName.trim()) {
+      const validated = validateDisplayName(rawName);
+      if (validated.ok) {
+        displayName = validated.name;
+        canSendChat = true;
+      }
+    }
+    universalChat.addConnection(playerId, displayName, ws, canSendChat);
     return;
   }
 

@@ -31,17 +31,19 @@ describe("UniversalChatHub", () => {
     wss.on("connection", (ws, req) => {
       const url = new URL(req.url ?? "", "http://localhost");
       const playerId = url.searchParams.get("playerId") ?? "p0";
-      const name = url.searchParams.get("name") ?? "A";
-      hub.addConnection(playerId, name, ws);
+      const name =
+        url.searchParams.get("displayName") ?? url.searchParams.get("name") ?? "A";
+      const canSend = Boolean(name && name.trim());
+      hub.addConnection(playerId, name, ws, canSend);
     });
     await new Promise<void>((r) => httpServer.listen(0, "127.0.0.1", () => r()));
     const port = (httpServer.address() as { port: number }).port;
 
     const a = new WebSocket(
-      `ws://127.0.0.1:${port}/ws?channel=universal&playerId=a&name=Alice`
+      `ws://127.0.0.1:${port}/ws?channel=universal&playerId=a&displayName=Alice`
     );
     const b = new WebSocket(
-      `ws://127.0.0.1:${port}/ws?channel=universal&playerId=b&name=Bob`
+      `ws://127.0.0.1:${port}/ws?channel=universal&playerId=b&displayName=Bob`
     );
     await Promise.all([waitOpen(a), waitOpen(b)]);
 

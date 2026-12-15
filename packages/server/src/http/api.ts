@@ -1,3 +1,4 @@
+import { validateDisplayName } from "@witch-hunt/shared";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { LobbyService } from "../lobby/lobby-service.js";
 import type { MatchmakingService } from "../matchmaking/matchmaking-service.js";
@@ -68,10 +69,8 @@ export function createApiHandler(deps: ApiDeps) {
         json(res, 400, { error: "bad_json" });
         return true;
       }
-      const displayName =
-        typeof body.displayName === "string" && body.displayName.trim()
-          ? body.displayName.trim()
-          : "Pilgrim";
+      const mmName = validateDisplayName(body.displayName);
+      const displayName = mmName.ok ? mmName.name : "Pilgrim";
       const result = matchmaking.enqueue({
         displayName,
         playerId: body.playerId,
@@ -175,6 +174,23 @@ export function createApiHandler(deps: ApiDeps) {
       return true;
     }
 
+    if (req.method === "POST" && path === "/api/profile/display-name") {
+      let body: { displayName?: string };
+      try {
+        body = (await readJsonBody(req)) as typeof body;
+      } catch {
+        json(res, 400, { error: "bad_json" });
+        return true;
+      }
+      const parsed = validateDisplayName(body.displayName);
+      if (!parsed.ok) {
+        json(res, 400, { error: "invalid_display_name", code: parsed.code });
+        return true;
+      }
+      json(res, 200, { ok: true, displayName: parsed.name });
+      return true;
+    }
+
     const joinMatch = path.match(/^\/api\/lobbies\/([^/]+)\/join$/);
     if (req.method === "POST" && joinMatch) {
       const lobbyId = decodeURIComponent(joinMatch[1]!);
@@ -185,10 +201,12 @@ export function createApiHandler(deps: ApiDeps) {
         json(res, 400, { error: "bad_json" });
         return true;
       }
-      const displayName =
-        typeof body.displayName === "string" && body.displayName.trim()
-          ? body.displayName.trim()
-          : "Pilgrim";
+      const parsedName = validateDisplayName(body.displayName);
+      if (!parsedName.ok) {
+        json(res, 400, { error: "invalid_display_name", code: parsedName.code });
+        return true;
+      }
+      const displayName = parsedName.name;
       let playerId: string | undefined =
         typeof body.playerId === "string" && body.playerId.trim()
           ? body.playerId.trim()

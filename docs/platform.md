@@ -79,7 +79,8 @@ Canonical runbooks: **[deployment.md](./deployment.md)** (environments, FB/Reddi
 
 - Validate **platform-signed** identity on join; never accept bare username strings as proof.
 - **Rate-limit** votes and night actions; log full action trail per match for disputes (no human GM).
-- **UGC:** Day chat moderated per platform rules (filter API + report button).
+- **UGC / display names (v1):** Server-side `validateDisplayName()` in `@witch-hunt/shared` — length 2–20, ASCII-ish charset, small slur/harassment blocklist with leetspeak normalization (`packages/shared/src/moderation/display-name.ts`). Rejects lobby join and pre-lobby universal chat without a valid name. **Future:** platform filter APIs, ML toxicity models, human moderation queue, player reporting.
+- **UGC (chat text):** Day chat moderated per platform rules (filter API + report button) — not fully implemented in v1 scaffold.
 - **Min age / data:** Follow Meta and Reddit developer policies for user data retention and deletion.
 
 ---

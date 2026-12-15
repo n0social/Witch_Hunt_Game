@@ -8,6 +8,7 @@ Canonical paths for the **open shell** (intro / pre-lobby) and shared chrome. Ro
 | --- | --- | --- |
 | `intro-room-bg.jpg` | 552×362 | Full-bleed open shell background (`#shell-open-backdrop` → `.intro-room-bg`; shared by intro + lobby) |
 | `title-plaque.png` | 166×22 | Center-top title bar; scale ~2–3× with `image-rendering: pixelated`; overlay **WITCH HUNT** text |
+| `name-entry-plaque.png` | — | Large center plaque for `#shell-name` — **Enter A Player Name:** + input |
 | `btn-play.png` | 86×30 | Intro center stack — opens lobby flow |
 | `btn-settings.png` | 86×30 | Intro — stub / future settings sheet |
 | `btn-quit.png` | 86×30 | Intro — stub leave |
@@ -57,6 +58,8 @@ See [facebook-mafia-ui.md](../../../docs/design/references/facebook-mafia-ui.md)
 ├── .intro-title → title-plaque.png + "WITCH HUNT"
 ├── .intro-menu → btn-play | btn-settings | btn-quit
 └── .intro-portrait → portrait-frame-circle + sprite layer
+#shell-name (same backdrop)
+└── .name-entry-plaque → name-entry-plaque.png + prompt + Continue (btn-play)
 #shell-lobby (lobby browser — no portrait)
 ├── .lobby-list → title-plaque.png rows + pixel fill text
 └── .lobby-actions → Play | Cancel (Create hidden in v1; `?dev=1` only)

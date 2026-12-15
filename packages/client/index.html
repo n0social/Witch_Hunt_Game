@@ -65,6 +65,33 @@
       </div>
     </section>
 
+    <section id="shell-name" class="shell-name shell-intro" hidden aria-label="Enter player name">
+      <div class="shell-name-chrome">
+        <div class="name-entry-plaque pixel-text">
+          <img
+            class="pixel-art name-entry-plaque-bg"
+            src="/ui-kit/name-entry-plaque.png"
+            alt=""
+            width="332"
+            height="88"
+          />
+          <p class="name-entry-prompt">Enter A Player Name:</p>
+          <input
+            id="name-entry-input"
+            type="text"
+            maxlength="20"
+            autocomplete="nickname"
+            spellcheck="false"
+            placeholder="2–20 characters"
+          />
+          <p id="name-entry-error" class="name-entry-error" hidden></p>
+          <button id="name-entry-continue-btn" type="button" class="kit-btn" title="Continue">
+            <img class="pixel-art" src="/ui-kit/btn-play.png" alt="Continue" width="86" height="30" />
+          </button>
+        </div>
+      </div>
+    </section>
+
     <section id="shell-lobby" class="shell-lobby shell-intro" hidden aria-label="Choose a lobby">
       <div class="shell-lobby-chrome">
         <div class="lobby-browser" role="listbox" aria-label="Open lobbies">
@@ -114,9 +141,12 @@
           </button>
         </header>
         <ol id="shell-chat-log" class="chat-scroll pixel-text"></ol>
+        <p id="shell-chat-name-hint" class="chat-compose-hint muted pixel-text" hidden>
+          Set a name to chat
+        </p>
         <label class="chat-compose">
           <span class="visually-hidden">Message</span>
-          <input id="shell-chat-input" type="text" placeholder="Global chat…" />
+          <input id="shell-chat-input" type="text" placeholder="Global chat…" disabled />
         </label>
       </div>
       <button id="shell-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
@@ -214,6 +244,26 @@
         <section id="night-actions" class="action-panel" hidden></section>
       </aside>
     </div>
+
+    <dialog id="settings-dialog" class="settings-dialog pixel-text" aria-labelledby="settings-dialog-title">
+      <form id="settings-form" method="dialog">
+        <h2 id="settings-dialog-title">Settings</h2>
+        <p class="muted settings-stub-hint">Audio &amp; controls — coming soon.</p>
+        <label class="settings-name-row">
+          Display name
+          <input id="settings-display-name" type="text" maxlength="20" autocomplete="nickname" />
+        </label>
+        <p id="settings-name-error" class="settings-name-error" hidden></p>
+        <div class="settings-actions">
+          <button type="button" id="settings-cancel-btn" class="kit-btn kit-btn--compact">
+            <span class="lobby-action-text">Close</span>
+          </button>
+          <button type="submit" id="settings-save-btn" class="kit-btn kit-btn--compact">
+            <span class="lobby-action-text">Save</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

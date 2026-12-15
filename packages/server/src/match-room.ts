@@ -9,6 +9,7 @@ import {
   MatchEngine,
   legalTargetsForRole,
   factionOf,
+  validateDisplayName,
 } from "@witch-hunt/shared";
 import type WebSocket from "ws";
 import { verifyJoinToken } from "./auth/join-token.js";
@@ -72,7 +73,17 @@ export class MatchRoom {
           });
           break;
         }
-        const seatIndex = this.engine.join(authResult.playerId, msg.displayName);
+        const nameParsed = validateDisplayName(msg.displayName);
+        if (!nameParsed.ok) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: "invalid_display_name",
+            message: nameParsed.code,
+          });
+          break;
+        }
+        const joinName = nameParsed.name;
+        const seatIndex = this.engine.join(authResult.playerId, joinName);
         if (seatIndex === null) {
           this.sendTo(playerId, {
             type: "error",
