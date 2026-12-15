@@ -1,0 +1,68 @@
+# In-match menu (cog) — Resume & Leave
+
+**Status:** Design for v1+ (UI + server not fully wired yet)  
+**Audience:** Sky / eng — replaces shell **Back** as the primary “exit match” pattern once in play.
+
+---
+
+## Placement & UX
+
+- **Cogwheel** top-right on `#shell-match` (same kit family as intro `btn-settings.png`).
+- Opens a small sheet/modal with two actions:
+  - **Resume** — closes the menu only. **Does not pause** timers, night steps, or votes; the match keeps running.
+  - **Leave** — player intentionally quits this match (distinct from a dropped WebSocket).
+
+Lobby browser / intro settings (display name) stay separate; this menu is **only during a joined match** (lobby waiting counts as “in match” if we show the cog there too — product call: usually **after Deal**, optional cog while waiting).
+
+---
+
+## Leave — authoritative rules (Sky)
+
+When a seated player **Leaves**:
+
+1. Their seat is **removed from active play** (no more votes, night actions, or chat as that seat). Treat like a **forfeit / walked out** unless reconnect policy says otherwise.
+2. **Faction math** uses remaining **active** players (alive + still seated). Win checks run immediately after leave.
+
+| Who left | Effect on game |
+| --- | --- |
+| **Witch** (`role_id` `witch`) | Coven loses one active witch (e.g. 2 → 1). Game continues. |
+| **Both witches** left or eliminated | **Pilgrims win** (no Coven left). Same as `coven === 0` today. |
+| **Pilgrim** (any non-Coven role in deck) | Match continues **without** that player’s role in play—one fewer pilgrim for votes, parity, and night targets. |
+| **Coven kills all pilgrims** | **Coven win** (elimination end state; align with [rules.md](../rules.md) parity vs last-pilgrim — see §Engine). |
+
+**Not in scope for Leave:** re-dealing roles, replacing the player with a bot, or pausing the table for others.
+
+---
+
+## Engine mapping (today vs needed)
+
+**Today (`packages/shared/src/win.ts`):**
+
+- Pilgrim win: `coven === 0` (all Coven eliminated).
+- Coven win: `coven >= pilgrim` (**parity** among **alive** seats with roles).
+
+**Needed for Leave:**
+
+- `leaveMatch(playerId)` (or `seat.status = 'departed'`) that:
+  - Clears `playerId` / marks seat inactive,
+  - Excludes departed seats from `countActiveByFaction` (same as dead for win math unless rules say otherwise),
+  - Re-runs `checkWin()` and broadcasts snapshot + Cantor line if game ends.
+- **Witch count:** leaving witch decrements coven like a night kill without revealing role to others unless design wants a public “X left the circle” line.
+- **Pilgrim leave:** decrement pilgrim pool; no automatic pilgrim win.
+
+**Clarify with design:** Coven win on “all pilgrims dead” vs parity only — engine currently uses parity; Sky also described **all pilgrims eliminated** as coven win (consistent if `pilgrim === 0` ⇒ coven win; add that branch if not redundant with parity).
+
+---
+
+## Wire protocol (sketch)
+
+- Client: `{ type: "leave_match" }` from cog → Leave confirm.
+- Server: validate seated player, apply seat departure, `broadcast()`, optional `cantor_line` (“A pilgrim breaks the circle…”).
+
+---
+
+## Related
+
+- [rules.md](../rules.md) — win conditions  
+- [automated-cantor.md](../automated-cantor.md) — phase flow  
+- [docs/wire-qa-debug-report.md](../wire-qa-debug-report.md) — shell Back leave (temporary); cog should become canonical in-match exit
