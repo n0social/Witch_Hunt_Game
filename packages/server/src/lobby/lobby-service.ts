@@ -95,6 +95,7 @@ export class LobbyService {
     const playerToken = signJoinToken(claims, this.joinSecret);
     const host = await this.registry.resolveRoomHost(lobbyId);
     const wsUrl = host?.wsBaseUrl;
+    room.broadcast();
     return { ok: true, playerId: id, playerToken, seatIndex, lobbyId, wsUrl };
   }
 
