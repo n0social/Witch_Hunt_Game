@@ -20,8 +20,24 @@ Open 8 browser tabs with unique `?playerId=` / `?name=` query params, click **Re
 | Shared types + match engine | `packages/shared` |
 | WebSocket server | `packages/server` |
 | Dev client shell | `packages/client` |
+| FB adapter (stub) | `packages/embed-facebook` |
+| Reddit adapter (stub) | `packages/embed-reddit` |
 
 ## Documentation
+
+### Ship & operations
+
+| Doc | Contents |
+| --- | --- |
+| [docs/production-readiness-inventory.md](docs/production-readiness-inventory.md) | **Gap analysis** — have vs missing for production |
+| [docs/architecture.md](docs/architecture.md) | **System diagram**, package mapping, scale model |
+| [docs/lobbies-and-matchmaking.md](docs/lobbies-and-matchmaking.md) | **8p lobby** states, queue, reconnect, TTL |
+| [docs/server-operations.md](docs/server-operations.md) | **MatchRoom** ops, scale, timers, rate limits |
+| [docs/packaging-and-build.md](docs/packaging-and-build.md) | **Build order**, artifacts, env vars, Docker sketch |
+| [docs/deployment.md](docs/deployment.md) | **Ship checklist**, staging/prod, FB & Reddit paths |
+| [docs/release-engineering.md](docs/release-engineering.md) | **Branches**, semver, CI gates, rollback |
+
+### Game design & engineering
 
 | Doc | Contents |
 | --- | --- |

@@ -12,8 +12,10 @@ witch-hunt/
 ├── packages/
 │   ├── shared/               # Types, deck constants, match engine, wire protocol
 │   ├── server/               # Node WebSocket match server
-│   └── client/               # Vite + TS dev shell
-├── docs/                     # Game design authority
+│   ├── client/               # Vite + TS dev shell
+│   ├── embed-facebook/       # Stub — Instant Games adapter (README only)
+│   └── embed-reddit/         # Stub — Reddit/Devvit adapter (README only)
+├── docs/                     # Game design + ship/ops authority
 └── assets/                   # Reference art; Pixel Lab exports land under assets/teens, assets/roles
 ```
 
@@ -136,7 +138,9 @@ Client swap point: `packages/client/src/main.ts` → `renderCircle()` — replac
 | **Reddit** | Devvit or OAuth web shell; same client bundle + `join` with Reddit user id |
 | **Deep link** | `?matchId=` + platform token on WebSocket query or first `join` message |
 
-Server extension path: replace single `dev-lobby` map in `packages/server/src/index.ts` with matchmaking API + sticky rooms.
+Server extension path: replace single `dev-lobby` map in `packages/server/src/index.ts` with matchmaking API + sticky rooms — see **[lobbies-and-matchmaking.md](./lobbies-and-matchmaking.md)** and **[architecture.md](./architecture.md)**.
+
+Build, deploy, and platform ship checklists: **[packaging-and-build.md](./packaging-and-build.md)** · **[deployment.md](./deployment.md)** · **[production-readiness-inventory.md](./production-readiness-inventory.md)**.
 
 ---
 

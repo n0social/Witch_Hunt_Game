@@ -68,6 +68,8 @@ API Gateway  →  Auth (platform tokens)
 
 ### Deployment
 
+Canonical runbooks: **[deployment.md](./deployment.md)** (environments, FB/Reddit paths, checklist) · **[architecture.md](./architecture.md)** · **[packaging-and-build.md](./packaging-and-build.md)**.
+
 - Server runs on managed hosting (container or functions + long-lived websocket tier).
 - **Single region** acceptable for v1; add regions if latency matters for global Facebook traffic.
 
@@ -94,7 +96,11 @@ API Gateway  →  Auth (platform tokens)
 
 Monorepo layout, local `npm run dev`, WebSocket protocol, and Pixel Lab sprite paths: **[implementation.md](./implementation.md)**.
 
-Embed adapters should mount the **same** `packages/client` build and pass platform identity into the `join` message (`playerToken` validated server-side — see `packages/shared/src/protocol.ts`).
+Lobbies, matchmaking, and `dev-lobby` vs production: **[lobbies-and-matchmaking.md](./lobbies-and-matchmaking.md)**.
+
+Embed adapters should mount the **same** `packages/client` build and pass platform identity into the `join` message (`playerToken` validated server-side — see `packages/shared/src/protocol.ts`). Stubs: `packages/embed-facebook`, `packages/embed-reddit`.
+
+Production gap table: **[production-readiness-inventory.md](./production-readiness-inventory.md)**.
 
 ---
 
