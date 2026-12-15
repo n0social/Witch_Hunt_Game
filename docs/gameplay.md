@@ -4,21 +4,36 @@ This guide covers **how to run a session**: setup, phases, night sequence, roles
 
 ## Premise and roleplay
 
-**Setting:** A paranoid village (New World colony, alpine hamlet, or cursed moor) fears that **witches** have infiltrated the community. By day, neighbors argue, accuse, and vote. By night, the **Coven** performs rituals while Town **specialists** use their own crafts.
+**Setting:** The **Attic Sanctum**—one witch-lair room with a moonlit window, grimoire desk, cauldron hearth, and a **binding rug** where the group sits. A dozen **pixel teens** huddle in a circle playing Witch Hunt like a slumber-party board game—until night falls and the room starts answering.
 
-**Roleplay expectation:** Each player plays a **character** (name, voice, motive), not just a rules engine. The facilitator narrates dawn in character. Lies and outrage are in-genre; personal attacks out-of-genre are not.
+- **Day:** Teens in full color argue and vote on the circle ([camera-perspective.md](./camera-perspective.md)).
+- **Night:** Each player may **transform into their secret role** on their own screen only; everyone else stays a **blacked-out silhouette** of their teen ([rules.md](./rules.md) — online night rules).
 
-| Mafia idiom | Witch Hunt character lane |
+There is **no town overworld** in v1—only this room.
+
+**Roleplay expectation:** Play your **teen** in daylight (vibes, slang, accusations). Secret **roles** are the horror under the game. The **Archivist** host narrates dawn/night. Lies are in-genre; harassment is not.
+
+| Mafia idiom | Witch Hunt (our names) |
 | --- | --- |
-| Civilian / Villager | Townsfolk |
-| Mafia / Thug | Coven initiate |
-| Mobster | Coven adept with a night gift |
-| Detective / Seer | Oracle, Scryer |
-| Godfather | **Matriarch** / **High Witch** |
-| Nurse / Doctor | Hedge **Healer** |
-| Sheriff / Vigilante | **Puritan Marshal** (night kill) |
+| Civilian / Villager | **Guest** (Seeker) |
+| Mafia / Thug | **Coven Initiate** |
+| Mobster | Coven adept (Hex Thief, Matriarch, …) |
+| Detective / Seer | **Oracle** |
+| Godfather | **Matriarch** |
+| Nurse | **Vega** (Healer) |
+| Sheriff | **Marshal** |
 
-Characters can claim offices they do not have (“I am the Oracle!”). Only elimination (or endgame reveal) proves the card.
+Full roster: [roles.md](./roles.md). Characters can claim any role; elimination reveals the card.
+
+### Room landmarks → game beats
+
+| Landmark | Narrative use |
+| --- | --- |
+| Central rug / pentacle | Vote circle; night silhouettes |
+| North window + moonbeam | Phase light; Archivist lines |
+| SW crystal desk | Oracle / scry prompts |
+| East cauldron | Coven kill VFX (green boil) |
+| Floor crack | Hex Thief / omen flavor |
 
 ---
 

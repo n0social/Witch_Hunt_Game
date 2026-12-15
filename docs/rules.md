@@ -1,6 +1,10 @@
 # Witch Hunt — Rules
 
-Witch Hunt is a social deduction party game with the same rules and mechanics as **Mafia** (also known as **Werewolf**). One informed minority—the **Coven**—hides among the **Town**. The Town tries to expose and eliminate the Coven; the Coven tries to survive until they control the numbers. This document defines the authoritative rules for implementing or hosting Witch Hunt.
+Witch Hunt is a social deduction party game with the same rules and mechanics as **Mafia** (also known as **Werewolf**). One informed minority—the **Coven**—hides among the **Seekers** (innocent players). The Seekers try to expose and eliminate the Coven; the Coven tries to survive until they control the numbers.
+
+**Our setting (product):** There is no village “town” map. Play happens in a single room—a **witch’s attic sanctum**—where a circle of **pixel teens** sits on the binding rug and plays Witch Hunt together. Day is argument in the circle; night is when the game turns real for those who have secret roles.
+
+This document defines authoritative rules for hosting and for the **online** client (including night visuals). Map camera: [camera-perspective.md](./camera-perspective.md). Roles: [roles.md](./roles.md).
 
 ## Design lineage
 
@@ -24,15 +28,17 @@ The facilitator is the final judge of timing, ties, and ability interactions.
 
 ## Teams and win conditions
 
-### Town (innocents)
+### Seekers (innocents)
 
 **Win:** All Coven players are eliminated.
 
+*(Mechanically identical to “Town” / “Village” in Mafia; we only use Seeker in copy and UI.)*
+
 ### Coven (informed minority)
 
-**Win:** At any time, the number of **active Coven** players is **greater than or equal to** the number of **active Town** players. The Coven may then reveal themselves; the Town cannot outvote them.
+**Win:** At any time, the number of **active Coven** players is **greater than or equal to** the number of **active Seekers**. The Coven may then reveal themselves; the Seekers cannot outvote them.
 
-> **Classic Werewolf shorthand:** Two Coven and two Town remaining is a Coven win.
+> **Classic Werewolf shorthand:** Two Coven and two Seekers remaining is a Coven win.
 
 ### Optional third factions
 
@@ -81,7 +87,9 @@ flowchart LR
 
 ### 1. Night
 
-All players close their eyes. The facilitator wakes roles in a fixed **night sequence** (see [gameplay.md](./gameplay.md)). Coven members jointly choose **one** Town player to eliminate. Other roles may investigate, protect, block, or kill according to their cards.
+In the **tabletop** game, everyone closes their eyes; the facilitator wakes roles in a fixed **night sequence** (see [gameplay.md](./gameplay.md)). In the **online** game, use [night presentation](#online-night--role-transforms-private-views) below.
+
+Coven members jointly choose **one** Seeker to eliminate. Other roles may investigate, protect, block, or kill according to their cards.
 
 **First night only:** Coven opens eyes and learns who is on the team. **No kill** on the first night (Vendetta / recommended for beginners).
 
@@ -99,7 +107,7 @@ Check win conditions after deaths.
 
 ### 3. Day
 
-Living players **debate** who is in the Coven, then **vote** to execute one suspect.
+Living players **debate** who is in the Coven, then **vote** to execute one suspect. Everyone appears as their normal **teen** avatar in full color (see [roles.md](./roles.md)).
 
 **Vendetta-style day vote:**
 
@@ -137,6 +145,60 @@ Witch Hunt’s default for new groups: **semi-open** (“There is one Oracle and
 
 Andrew Plotkin’s Werewolf rules recommend an **odd** number of **players including the moderator** so day lynch votes cannot tie and the game tends to end on a dramatic day execution. Even counts are playable with Vendetta tie rules or tie-break variants.
 
+## Online — day presentation
+
+| Element | Rule |
+| --- | --- |
+| **Scene** | All living players’ **teen sprites** on the summon circle ([camera-perspective.md](./camera-perspective.md)) |
+| **Identity** | Display names are teen names / player handles — **not** secret roles |
+| **Eliminated** | Ghost state (greyed, off-circle or faint); no chat/vote |
+| **Claims** | Text/voice only; avatars do not change on false claims |
+
+---
+
+## Online — night & role transforms (private views)
+
+At night the room **dims** (moonbeam on the rug, cauldron/crystal emissive). Gameplay matches Mafia “eyes closed / role wake” logic, but visuals are **per-client**:
+
+### What each player sees
+
+| Viewer state | Other living teens | Your own teen |
+| --- | --- | --- |
+| **You are not awake this night step** | **Silhouette / blacked-out** teen (same pose, no role art, no readable shirt runes) | Your teen also silhouette **except** during your wake window |
+| **Your role is awake** (ability or Coven meet) | Others remain **silhouette only** | **Transform** into your **role form** (Oracle, Initiate, Matriarch, etc.) for the action UI |
+| **You are eliminated** | N/A | Spectator; no transforms |
+
+**Critical secrecy rule:** You **never** see another living player’s role transformation—only their **silhouette**. If they are awake on the server, you still see a blacked-out teen (optional: subtle “awake” shimmer on *all* silhouettes so timing isn’t leaked by art).
+
+### What the server sends
+
+| Data | Sent to whom |
+| --- | --- |
+| `role_id`, `night_skin`, ability targets | **Owner client only** |
+| Other players’ `night_phase` (awake/asleep) | **Do not broadcast** if it would leak roles; prefer phase timer only |
+| Coven roster | **Coven members only** via private panel (names), **not** by showing witch sprites on teammates |
+| Kill / protect / investigate results | Per role rules, owner or facilitator UI |
+
+### Coven at night
+
+- **First night:** Coven members get a **private list** of co-conspirators; **no kill**. On screen, each Coven player sees **only themselves** transform during the meet; others stay silhouettes.
+- **Later nights:** Shared kill target chosen via UI (silhouettes on circle). Majority rules unchanged ([Coven night kill](#coven-night-kill)).
+
+### Facilitator / host client
+
+- **Archivist** narration + optional **moderator overlay** (sees mechanical state, not necessarily art variants).
+- Debug “show all forms” **off** in production.
+
+### Dawn transition
+
+1. End night actions on server.  
+2. All clients: **snap teens back** to full-color day sprites (no role form visible).  
+3. Apply elimination reveals per [Secrecy and reveals](#secrecy-and-reveals).
+
+This replaces physical “close your eyes” — silhouettes are the online equivalent of **you can’t tell who opened their eyes**.
+
+---
+
 ## House rules (common)
 
 - **Noise at night:** Hum or tap the table so gestures are not audible.
@@ -146,9 +208,9 @@ Andrew Plotkin’s Werewolf rules recommend an **odd** number of **players inclu
 
 ## What Witch Hunt does *not* change
 
-- Win math (Town eliminates all Coven; Coven reaches parity).
+- Win math (Seekers eliminate all Coven; Coven reaches parity).
 - Alternation of night and day after setup.
 - Freedom of speech for the living; silence for the dead.
 - The core tension: **claims are cheap; corpses tell the truth** (in standard reveal mode).
 
-For role names, night order, player counts, and roleplay guidance, see [gameplay.md](./gameplay.md). For tactical advice, see [strategies.md](./strategies.md).
+For teen avatars, role roster, and decks, see [roles.md](./roles.md). For night order and session flow, see [gameplay.md](./gameplay.md). For map angle, see [camera-perspective.md](./camera-perspective.md). For tactics, see [strategies.md](./strategies.md).
