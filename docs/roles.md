@@ -167,16 +167,13 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 
 ---
 
-## Host
+## Cantor (automated — not a player)
 
-| Mode | Character |
-| --- | --- |
-| In-world | **The Cantor** — elder at north desk, does not vote |
-| UI-only | Voice from moon window |
+The Cantor is **server automation** + UI voice (Facebook Mafia–style). **Not** in player count. Optional desk sprite at north altar.
 
-Cantor sees mechanical state for disputes.
+Details: [automated-cantor.md](./automated-cantor.md).
 
-### Flavor lines (Cantor)
+### Flavor lines (Cantor copy pools)
 
 | Phase | Line |
 | --- | --- |

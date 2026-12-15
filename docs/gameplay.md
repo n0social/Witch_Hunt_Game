@@ -11,7 +11,7 @@ This guide covers **how to run a session**: setup, phases, night sequence, roles
 
 There is **no town overworld** in v1—only this room.
 
-**Roleplay expectation:** Play your **pilgrim teen** by day (road slang, scripture jokes, fear). Secret **roles** are the horror under the game. The **Cantor** narrates dawn/night. Lies are in-genre; harassment is not.
+**Roleplay expectation:** Play your **pilgrim teen** by day (road slang, scripture jokes, fear). Secret **roles** are the horror under the game. The **automated Cantor** posts dawn/night lines and runs timers ([automated-cantor.md](./automated-cantor.md)). Lies are in-genre; harassment is not.
 
 | Mafia idiom | Pilgrim / Coven title |
 | --- | --- |
@@ -40,22 +40,20 @@ Full roster and `role_id` map: [roles.md](./roles.md). Characters can claim any 
 
 ## Components (physical or digital clone)
 
-- One role card per player (hidden).
-- Facilitator reference: roster, night order, role abilities.
-- Optional: timer, voting tokens, script card for the Cantor.
+- Server-side role assignment (private).
+- Automated Cantor: phase machine, night order, timers, vote UI.
 
-For a digital clone, mirror: secret role assignment, facilitator-only night UI, public dawn feed, day chat + structured vote.
+Implementation map: [automated-cantor.md](./automated-cantor.md).
 
 ---
 
 ## Setup checklist
 
-1. **Choose facilitator** (Cantor).
-2. **Select roles** for player count (see tables below).
-3. **Explain abilities** in play before dealing cards.
-4. **Deal** one facedown role per player; players memorize and hide cards.
-5. **Verify** (optional): eyes closed, cards shown only to facilitator; facilitator records name ↔ team ↔ role.
-6. **Begin first night** (Coven meet, no kill).
+1. **Lobby:** 6–12 players pick teen avatar; ready up.
+2. **Server** builds deck for player count (tables below); show semi-open role hints.
+3. **Deal** roles to clients (private).
+4. **Night 1** (automated): Coven meet in UI; no kill.
+5. **Dawn → Day → Night** loop until win.
 
 ### Classic minimal deck (Plotkin Werewolf)
 
@@ -63,12 +61,11 @@ Best for first-time players, 7–11 seats:
 
 | Role | Count |
 | --- | --- |
-| Cantor (moderator) | 1 (not in vote) |
-| Coven (Werewolf analog) | 2 |
+| Night Acolyte | 2 |
 | Seer | 1 |
 | Wayfarer | All remainder |
 
-Flow: Night (Coven kill → Oracle investigate) → Day (majority lynch). **No** first-night exemption in the pure Plotkin rules; many groups add **no kill night 1** anyway.
+**Automated flow:** Night (ordered actions + Coven kill) → Dawn log → Day chat + vote. **No kill night 1** (product default). **No extra host seat** in lobby count.
 
 ### Recommended starter deck (Vendetta-style)
 
@@ -111,20 +108,9 @@ Resolve roles in order. Skip roles not in the deck. After all wakes, night ends.
 | 13 | Coven Mother | `matriarch` |
 | 14 | Circle Mesmerist | `mesmerist` |
 
-**Coven block:** Facilitator: “The Coven wakes.” All Coven open eyes, confirm teammates (every night), choose victim (night 2+). Silent majority → facilitator acknowledges → “The Coven sleeps.”
+**Coven block:** After prior steps, server opens **Coven kill** UI for all living Coven. **First night:** ally list only; **no victim**. Later nights: majority vote on silhouettes; timer expiry = no vote counted toward majority.
 
-**First night:** Coven learns team only; **no victim**.
-
-### Facilitator script pattern
-
-For each role:
-
-1. “The [Role] wakes.”
-2. Wait for gesture: target, pass, or kill mime.
-3. Resolve silently (show facilitator card, nod/thumbs, etc.).
-4. “The [Role] sleeps.”
-
-At dawn, never leak Oracle results unless a variant says so.
+**Automated step pattern:** For each role in queue → Cantor banner → private action window on owner client → server records pass/target → resolve at end of night. At dawn, never leak Seer results to other players.
 
 ---
 
@@ -139,16 +125,12 @@ All **display titles**, abilities, and `role_id` values live in [roles.md](./rol
 
 ## Day phase — circle council
 
-1. **Dawn recap** in character: who was found, any failed ritual, silenced/jailed names.
-2. **Open debate:** accusations, defenses, fake claims, Seer readings (claimed).
-3. **Nominations:** Vendetta requires ≥2 suspects; classic rules may jump straight to a push for majority.
-4. **Vote** per your table’s rule set ([rules.md](./rules.md)).
-5. **Execution:** reveal role, remove player, check win, announce night.
+1. **Dawn recap** in Cantor log.
+2. **Discussion timer:** living players chat (ghosts read-only).
+3. **Vote timer:** tap/click one living player to execute ([automated-cantor.md](./automated-cantor.md)).
+4. **Execution** or **tie (no kill)**; role reveal; win check; auto-advance to night.
 
-### Roleplay prompts (facilitator)
-
-- “The Cantor marks the hour. Whose name will the host speak?”
-- “The accused may have one minute of last words **before** the final vote.” (House rule; classic Werewolf allows last words only before hands rise.)
+Optional later: nomination phase before vote (Vendetta-style).
 
 ### Day restrictions
 
@@ -169,7 +151,7 @@ Map cleanly to code:
 | Day | Chat + `nominations[]` + `votes{}` |
 | Win check | After every elimination |
 
-Preserve **hidden information**: only facilitator/server sees Coven roster and Seer results.
+Preserve **hidden information**: only **server** adjudicates; clients see Seer results on **owner only**.
 
 ---
 

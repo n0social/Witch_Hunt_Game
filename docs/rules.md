@@ -4,7 +4,7 @@ Witch Hunt is a social deduction party game with the same rules and mechanics as
 
 **Our setting (product):** There is no village overworld. Play happens in a single room—a **witch’s attic sanctum** where a circle of **pixel pilgrim teens** shelters on the binding rug and plays Witch Hunt together. Day is argument in the circle; night is when the game turns real for those who have secret roles.
 
-This document defines authoritative rules for hosting and for the **online** client (including night visuals). Map camera: [camera-perspective.md](./camera-perspective.md). Roles: [roles.md](./roles.md).
+This document defines authoritative rules for the **online** client (including night visuals). The **Cantor is automated** (no human host, lobby = players only)—see [automated-cantor.md](./automated-cantor.md). Map camera: [camera-perspective.md](./camera-perspective.md). Roles: [roles.md](./roles.md).
 
 ## Design lineage
 
@@ -16,15 +16,16 @@ This document defines authoritative rules for hosting and for the **online** cli
 
 Witch Hunt replaces crime-family flavor with a **witch-hunt setting** and **roleplayed character personas**; the rules below are unchanged unless a table agrees to a listed variant.
 
-## Players and facilitator
+## Players and Cantor
 
 | Requirement | Detail |
 | --- | --- |
-| **Minimum players** | 6 (with role abilities); **7+** recommended; **9–11** ideal for classic balance |
-| **Maximum** | No hard cap; commercial Mafia supports 7–17 with structured role decks |
-| **Facilitator** | One non-player (**Cantor** / **Moderator**) runs night order, resolves abilities, announces deaths, and enforces rules |
+| **Minimum players** | **6** in lobby (all are players with roles) |
+| **Recommended** | **9–11** for balance |
+| **Maximum (v1)** | **12** seated on the circle |
+| **Cantor** | **Automated** — server runs phases, timers, night order, vote tally, win checks ([automated-cantor.md](./automated-cantor.md)) |
 
-The facilitator is the final judge of timing, ties, and ability interactions.
+There is **no +1 host seat**. Narration and enforcement are code, like **Facebook Mafia**. A optional **human Cantor** mode exists for tabletop-style groups (house rules only).
 
 ## Teams and win conditions
 
@@ -49,11 +50,11 @@ Witch Hunt can use the same third-team modes as Mafia: Vendetta (documented in [
 1. Each player receives a **secret role** at setup. Roles stay hidden until that player is **eliminated** (standard mode).
 2. **Living players** may **claim** any role or alignment in speech; they must **not** show their role card or privately prove it.
 3. **Eliminated players** reveal their role card to the table, then become **silent ghosts**: no speech, signals, or voting for the rest of the game.
-4. During **day**, the facilitator addresses players by **real names**. During **night**, the facilitator calls **role titles** (“Oracle, open your eyes.”).
+4. During **day**, UI shows **player/teen names**. During **night**, the server opens **private action windows** per role (Cantor copy: “The Seer stirs,” etc.) without revealing who has which role to others.
 
 ### Mystery mode (optional)
 
-When a player dies, they do **not** reveal their role. At night, the facilitator still calls every role that was in the deck (including dead seats). Roles are revealed only when the game ends. Harder for Town; good for veterans.
+When a player dies, they do **not** reveal their role. At night, the server still runs timing for every role **in the deck** (dead seats skip prompts). Roles are revealed only when the game ends. Harder for Pilgrims; optional mode.
 
 ## Core definitions
 
@@ -62,7 +63,7 @@ When a player dies, they do **not** reveal their role. At night, the facilitator
 | **Active** | Alive and still in the game |
 | **Eliminated** | Killed by Coven night ritual or Pilgrim day vote |
 | **Asleep** | Eyes closed; default at night |
-| **Awake** | Eyes open when the facilitator calls your role |
+| **Awake** | Your night action window is open (online) or the human Cantor has called your role (tabletop) |
 | **Ability** | A night action granted by a role card (not the Coven’s shared kill) |
 
 ### Ability rules (Vendetta-style games)
@@ -87,47 +88,41 @@ flowchart LR
 
 ### 1. Night
 
-In the **tabletop** game, everyone closes their eyes; the facilitator wakes roles in a fixed **night sequence** (see [gameplay.md](./gameplay.md)). In the **online** game, use [night presentation](#online-night--role-transforms-private-views) below.
+The **automated Cantor** runs the **night sequence** ([gameplay.md](./gameplay.md)): for each role in the deck, eligible players get a timed private action. Visuals: [night presentation](#online-night--role-transforms-private-views).
 
-Coven members jointly choose **one** Pilgrim to eliminate. Other roles may investigate, protect, block, or kill according to their cards.
+Coven members jointly choose **one** Pilgrim to eliminate (kill UI; majority among Coven). Other roles may investigate, protect, block, or kill per card.
 
-**First night only:** Coven opens eyes and learns who is on the team. **No kill** on the first night (Vendetta / recommended for beginners).
+**First night only:** Coven sees **ally names** in UI. **No kill.**
 
 ### 2. Dawn
 
-Everyone opens their eyes. The facilitator announces:
+Cantor posts a **public log**:
 
 - Who died to the **Coven ritual** (unless protected).
 - Anyone else who died from other night effects.
-- Public effects (e.g. **silenced** for the coming day, **jailed** player named).
+- Public effects (e.g. **silenced** for the coming day, **bound** player named).
 
-Each victim reveals their role (unless Mystery mode) and leaves the game.
+Each victim reveals their role (unless Mystery mode) and becomes a **ghost**.
 
-Check win conditions after deaths.
+Server checks win conditions.
 
 ### 3. Day
 
-Living players **debate** who is in the Coven, then **vote** to execute one suspect. Everyone appears as their normal **teen** avatar in full color (see [roles.md](./roles.md)).
+Living players **chat**, then **vote in UI** (Facebook Mafia–style). Everyone appears as full-color **teen** avatars ([roles.md](./roles.md)).
 
-**Vendetta-style day vote:**
+**Default day rules (v1):**
 
-- At least **two** players must be nominated as suspects during discussion.
-- The facilitator calls a vote on **one suspect at a time** (hands up; votes cannot be taken back).
-- The suspect with the **most votes** is executed.
+- **Discussion timer**, then **vote timer**.
+- Each living player casts **one vote**; top vote-getter is executed.
 - **Tie for highest:** no execution that day.
-- Check win conditions, then: “Night falls. Everyone sleeps.”
+- Server checks win, then starts **Night**.
 
-**Classic Werewolf day vote:**
-
-- Open discussion until a **majority** of living players agree to execute **one** player.
-- No formal two-suspect rule; ties may stall until someone persuades the mob.
-
-Tables should pick **one** day rule set and stay consistent.
+Optional **nomination** step (Vendetta-style) can be added later; v1 uses free chat + single simultaneous vote.
 
 ## Coven night kill
 
-- All active Coven wake together and silently agree on **one** victim (pointing / nods).
-- Decision is by **majority** among Coven; if no majority, **no kill** that night (Vendetta).
+- All active Coven use **kill vote UI** on **one** victim.
+- **Majority** among Coven required; if none, **no kill** that night (Vendetta).
 - If the victim is **protected** (Healer, Ward, etc.), announce at dawn that the ritual failed—do not name the protected player as dead.
 - Killers’ identities are **not** revealed to the victim.
 
@@ -139,11 +134,11 @@ Tables should pick **one** day rule set and stay consistent.
 | **Closed** | Only total player count |
 | **Semi-open** | Partial hints (e.g. “there is an Oracle”) |
 
-Witch Hunt’s default for new groups: **semi-open** (“There is one Oracle and one Healer.”).
+Witch Hunt’s default: **semi-open** in lobby UI (“This circle includes a **Seer** and **Sister of Salves**.”).
 
-## Odd player counts
+## Odd vs even player counts
 
-Andrew Plotkin’s Werewolf rules recommend an **odd** number of **players including the moderator** so day lynch votes cannot tie and the game tends to end on a dramatic day execution. Even counts are playable with Vendetta tie rules or tie-break variants.
+With an **automated Cantor**, even lobbies are fine: **tie votes = no execution** that day ([automated-cantor.md](./automated-cantor.md)). Odd counts still reduce day ties slightly.
 
 ## Online — day presentation
 
@@ -177,17 +172,17 @@ At night the room **dims** (moonbeam on the rug, cauldron/crystal emissive). Gam
 | `role_id`, `night_skin`, ability targets | **Owner client only** |
 | Other players’ `night_phase` (awake/asleep) | **Do not broadcast** if it would leak roles; prefer phase timer only |
 | Coven roster | **Coven members only** via private panel (names), **not** by showing witch sprites on teammates |
-| Kill / protect / investigate results | Per role rules, owner or facilitator UI |
+| Kill / protect / investigate results | Per role rules, **owner client** (+ public dawn log where applicable) |
 
 ### Coven at night
 
 - **First night:** Coven members get a **private list** of co-conspirators; **no kill**. On screen, each Coven player sees **only themselves** transform during the meet; others stay silhouettes.
 - **Later nights:** Shared kill target chosen via UI (silhouettes on circle). Majority rules unchanged ([Coven night kill](#coven-night-kill)).
 
-### Facilitator / host client
+### Cantor (client presentation only)
 
-- **Archivist** narration + optional **moderator overlay** (sees mechanical state, not necessarily art variants).
-- Debug “show all forms” **off** in production.
+- Banner text / optional desk sprite; **no player seat**.
+- Server drives all transitions; clients do not adjudicate rules.
 
 ### Dawn transition
 
@@ -199,12 +194,9 @@ This replaces physical “close your eyes” — silhouettes are the online equi
 
 ---
 
-## House rules (common)
+## House rules (human Cantor / tabletop only)
 
-- **Noise at night:** Hum or tap the table so gestures are not audible.
-- **No peeking:** Penalty is table-defined (often immediate elimination).
-- **Timing:** Day phases may use a soft timer (e.g. 10–15 minutes) before forced vote.
-- **Written night** (Cadre variant): Everyone passes a note; no eye-opening. Removes peek risk; removes Coven conferring.
+Not used in automated online play: humming at night, peek penalties, written-night variants. Online timers and UI are defined in [automated-cantor.md](./automated-cantor.md).
 
 ## What Witch Hunt does *not* change
 

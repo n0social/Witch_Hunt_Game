@@ -120,12 +120,11 @@ Davidoff noted repeat groups reward **reputation** over one-game deceit. Long-ru
 
 ---
 
-## Facilitator tips (fair, dramatic games)
+## Automated Cantor (online)
 
-- Keep night **snappy**; day **bounded** (timer) to avoid fatigue.
-- Enforce ghost silence strictly—one dead whisper can ruin a game.
-- At parity, **announce Coven win** immediately; do not drag out performative votes.
-- For new players: standard reveals, first night no kill, semi-open role list.
+- Trust **phase timers**—plan claims before vote window closes.
+- **Ghosts** are chat-muted by server; don’t expect last-word mechanics unless added in a patch.
+- Wins trigger immediately at parity or last Coven death—no manual host call.
 
 ---
 
