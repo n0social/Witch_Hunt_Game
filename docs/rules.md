@@ -43,6 +43,20 @@ There is **no +1 host seat**. Narration and enforcement live on the **game serve
 
 Witch Hunt can use the same third-team modes as Mafia: Vendetta (documented in [gameplay.md](./gameplay.md)): **Heretic** (Loner), **Rival Circle** (Yakuza analog). Only use these with experienced groups and 10–12+ players.
 
+## Avatars vs secret roles (v1 deal)
+
+| Field | Who assigns | Secrecy | Notes |
+| --- | --- | --- | --- |
+| **`teen_id`** (T01–T12) | **Server** at **Deal** | Public on the circle | Cosmetic sprite / display flavor only |
+| **`role_id`** | **Server** at **Deal** | **Private** until elimination | Gameplay abilities, faction, night UI |
+
+- **Lobby:** No teen or role pick in v1—join, ready, then **Deal** runs when **8/8** ready ([automated-cantor.md](./automated-cantor.md)).
+- **Per match:** Server shuffles the fixed 8-player role deck and draws **8 distinct** teens from T01–T12 (no duplicate avatars when eight players sit). Assignments are **seat-unique**; players do not choose roles.
+- **Independence:** Teen and role are **not** paired by design—server random only; anti-cheat rejects client claims of either field.
+- **Reconnect:** Same seat keeps the same **`teen_id`** and **`role_id`** for that match.
+- **Eliminated:** Ghost state keeps that player’s **teen sprite greyed** ([Online — day presentation](#online--day-presentation)); role reveal follows standard rules below.
+- **Future (out of scope v1):** Optional lobby **teen picker** before ready.
+
 ## Secrecy and reveals
 
 1. Each player receives a **secret role** at setup. Roles stay hidden until that player is **eliminated** (standard mode).

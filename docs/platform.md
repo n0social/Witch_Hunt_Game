@@ -54,8 +54,9 @@ API Gateway  →  Auth (platform tokens)
 ### Match state
 
 - All logic in [automated-cantor.md](./automated-cantor.md): **Lobby → Deal → Night/Day loop → Win**.
+- **Deal (authoritative):** Server shuffles and assigns fixed **8p** `role_id` deck and **8 distinct** `teen_id` values (T01–T12 pool); no lobby cosmetic or role pick in v1. Teen ↔ role assignments are uncorrelated and not client-seedable.
 - **No client-trusted** roles, votes, or night targets.
-- **Reconnect:** Same `playerId` + `matchId` restores seat; open action window re-sent if applicable.
+- **Reconnect:** Same `playerId` + `matchId` restores seat, **teen**, and **role** for that match; open action window re-sent if applicable.
 
 ### Scaling
 
@@ -92,7 +93,7 @@ API Gateway  →  Auth (platform tokens)
 ## Implementation checklist (v1)
 
 - [ ] Platform OAuth + server session
-- [ ] Create/join lobby (**fixed 8** players — FB Mafia–style), ready gate (8/8), auto-deal from [roles.md § 8-player deck](./roles.md#default-deck-v1--8-players-only)
+- [ ] Create/join lobby (**fixed 8** players — FB Mafia–style), ready gate (8/8); **Deal** shuffles roles + random distinct teens per [automated-cantor.md § Deal](./automated-cantor.md#deal)
 - [ ] WebSocket phase sync + chat
 - [ ] Night action UI + Coven kill vote + dawn log
 - [ ] Day discussion timer + vote timer + tie handling

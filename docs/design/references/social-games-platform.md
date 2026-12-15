@@ -166,7 +166,7 @@ Align with [automated-cantor.md](../../automated-cantor.md). Tune via server con
 | Phase | Server behavior | Suggested timer |
 | --- | --- | --- |
 | **Lobby** | Wait for 8 joins + ready | Idle kick 10 min; no max wait once 8/8 |
-| **Deal** | Assign roles, push private payloads | 5 s auto-advance |
+| **Deal** | Shuffle fixed 8p `role_id` deck + assign **8 distinct** random `teen_id` (T01–T12); push private role payloads and public teen roster | 5 s auto-advance |
 | **Night** | Per-role action windows + Coven block | **45–60 s** per window; end early if all submitted |
 | **Dawn** | Publish log, eliminations, win check | 8 s read window |
 | **Day discussion** | Chat on for living | **180 s** (3 min) |
@@ -189,10 +189,10 @@ Reference art direction: medieval pixel kits in-repo — see [ui-style-guide.md]
 
 ### 4.1 Lobby (8 seats)
 
-- **Circle preview** or slot list: T01–T08 teen avatars ([roles.md](../../roles.md)).
+- **Empty seats** or generic placeholders until **Deal**—**v1:** no teen avatar picker ([roles.md](../../roles.md)).
 - **Ready** toggle per seat; **Invite** (FB `inviteAsync` / Reddit share post).
 - **Semi-open hint:** “This circle includes a **Seer** and **Sister of Salves**.”
-- **Start rule:** Auto-start when **8/8 ready** (hostless).
+- **Start rule:** Auto-start when **8/8 ready** (hostless) → **Deal** assigns random distinct **T01–T12** teens + shuffled secret roles (uncorrelated; server RNG only).
 
 ### 4.2 Role reveal (private)
 
@@ -235,8 +235,8 @@ Single document per `matchId`:
 ```text
 MatchState
 ├── version, phase, phaseEndsAt
-├── roster[8]: { playerId, teenId, alive, ready, connected }
-├── secrets: role assignments (server only)
+├── roster[8]: { playerId, teenId, alive, ready, connected }  // teenId set at Deal
+├── secrets: role assignments (server only)                   // shuffle at Deal; no teen↔role coupling
 ├── phasePrivate: per-player action windows, legal targets
 ├── publicLog[]: dawn/cantor lines
 ├── votes: encrypted until close (or server-only map)
@@ -274,7 +274,7 @@ All transitions in one **state machine** ([automated-cantor.md](../../automated-
 | Event | Behavior |
 | --- | --- |
 | Disconnect mid-match | Seat reserved **120 s**; bot play **not** substituted in ranked v1 |
-| Reconnect | Same `playerId` + session → resync snapshot + open private window if any |
+| Reconnect | Same `playerId` + session → same **seat**, **teenId**, **role** for match; resync snapshot + open private window if any |
 | Refresh | New WS connection; idempotent re-join |
 
 Emit `CONNECTED` / `DISCONNECTED` badges to lobby only optional; in-match, silhouettes hide disconnect.
@@ -307,7 +307,7 @@ setReady(true)
 when readyCount === 8 → phase = Deal
 ```
 
-**Matchmaking:** Single queue **“8-player Witch Hunt”**; no role preference in v1.
+**Matchmaking:** Single queue **“8-player Witch Hunt”**; no role or teen preference in v1 (both randomized at **Deal**).
 
 ### 7.2 Fill strategies
 

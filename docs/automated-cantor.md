@@ -24,7 +24,7 @@ Witch Hunt is a **Facebook / Reddit-style** social game ([platform.md](./platfor
 stateDiagram-v2
   [*] --> Lobby: players join
   Lobby --> Deal: min players + start
-  Deal --> Night1: assign roles
+  Deal --> Night1: assign roles + teens
   Night1 --> Dawn: coven meet only
   Dawn --> Day: announce (no deaths)
   Day --> Night: timer or all vote
@@ -37,14 +37,16 @@ stateDiagram-v2
 
 ### Lobby
 
-- Players pick **teen avatar** (T01–T08 on circle for v1); server waits for **8** joined + ready.
-- **Semi-open** role hint in UI (e.g. “This circle includes a **Seer** and **Sister of Salves**”).
+- Server waits for **8** joined + ready. **v1:** players do **not** pick a teen avatar here—cosmetics are assigned at **Deal** (see below).
+- **Semi-open** role hint in UI (e.g. “This circle includes a **Seer** and **Sister of Salves**”) describes the fixed deck, not individual seats.
 - **Start** when ready threshold met (all ready or countdown).
 
 ### Deal
 
-- Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)).
-- Each client receives **private** `role_id`, faction, and night-action rules.
+- Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)): 4 `wayfarer`, 1 `herbalist`, 1 `seer`, 2 `acolyte`.
+- Server **shuffles** and deals each seat a unique **`role_id`**—no player choice; roles stay secret gameplay.
+- Independently (same Deal pass or a second server shuffle): assign **`teen_id`** from **T01–T12** so the match uses **8 distinct** teens—no duplicate avatars on the circle. **Teen is cosmetic only** (display name/sprite); **no correlation** with `role_id` (true random on server; clients cannot seed or predict pairings).
+- Each client receives **private** `role_id`, faction, night-action rules, and **own** `teen_id`; other seats show assigned teen sprites on the circle without revealing roles.
 - Cantor line: *“The host is seated. Bow your heads—the first night begins.”*
 
 ### Night (every night after deal)
@@ -123,7 +125,7 @@ Voice-over optional; text log is authoritative.
 
 - **Single source of truth:** match ID, phase, roster, role assignments, action log.
 - **Anti-cheat:** Clients send **intent** (vote, target id); server validates faction, living state, step, and target legality.
-- **Reconnect:** Player rejoins same seat; if night window open, restore private action UI.
+- **Reconnect:** Player rejoins same **seat** with the same **`teen_id`** and **`role_id`** for that match; if night window open, restore private action UI.
 - **Spectators:** Eliminated players receive ghost chat + revealed roles in log; no actions.
 
 ---

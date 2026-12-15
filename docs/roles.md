@@ -4,7 +4,7 @@ Mechanics match Mafia / Werewolf. **Flavor:** young **pilgrims** (pixel teens) h
 
 **Factions:** **Pilgrims** vs **Coven**. Copy and UI use **Pilgrim**, never “Town” or “Seeker.”
 
-**Setting:** [camera-perspective.md](./camera-perspective.md) · **Rules:** [rules.md](./rules.md)
+**Setting:** [camera-perspective.md](./camera-perspective.md) · **Rules:** [rules.md](./rules.md) · **Art direction:** [design/references/roles.md](./design/references/roles.md) · **v1 deck art:** [design/references/roles-8p-deck.md](./design/references/roles-8p-deck.md)
 
 ---
 
@@ -23,7 +23,9 @@ The **room** is shared; the **truth** is who transforms when the lights die.
 
 ## Playable teens (avatars)
 
-Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; base for night silhouette.
+Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; base for night silhouette. **`teen_id` is not a secret role**—gameplay authority is **`role_id`** only.
+
+**Assignment (v1):** On match **Deal**, the server randomly assigns **one distinct `teen_id` per seat** from **T01–T12** (eight unique teens when **8** players—no duplicate avatars on the circle). Players **do not** pick a teen in lobby; cosmetic changes each new match. **Role deal** is a separate server shuffle from the [8-player deck](#default-deck-v1--8-players-only)—**no correlation** between teen and role. **Reconnect** keeps the same teen for that seat/match. **Ghosts** keep their teen sprite **greyed**. *Future:* optional lobby teen picker (out of scope v1).
 
 | ID | Name | Look | Silhouette note |
 | --- | --- | --- | --- |
@@ -40,7 +42,7 @@ Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; ba
 | T11 | **Eden** | Scripture satchel | Strap line |
 | T12 | **Blair** | Forbidden chapbook (ironic) | Central emblem (hidden at night) |
 
-**Lobby (v1):** **Fixed 8** seats on circle—no smaller/larger tables at ship.
+**Lobby (v1):** **Fixed 8** seats on circle—no smaller/larger tables at ship; teen sprites appear after **Deal**, not chosen in lobby.
 
 ---
 

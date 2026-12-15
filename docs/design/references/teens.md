@@ -2,6 +2,8 @@
 
 Cosmetic **pilgrim youth** avatars for the attic circle. Same sprite by day; exported `teen_id_night` silhouette for all other clients after lights-out.
 
+**Runtime (v1):** The authoritative server assigns **`teen_id` at Deal**—draw **8 distinct** IDs from T01–T12 per 8-player match (no lobby picker). Cosmetic only; independent of secret **`role_id`**. Eliminated players keep their teen art **greyed** in ghost state.
+
 **Specs:** [`character-design.md`](../../character-design.md) · **Roster IDs:** [`roles.md`](../../roles.md) · **Circle slots:** [`level-design.md`](../../level-design.md)
 
 **Reference boards:**

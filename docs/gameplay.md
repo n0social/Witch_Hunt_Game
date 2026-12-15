@@ -50,9 +50,9 @@ Details: [automated-cantor.md](./automated-cantor.md).
 
 ## Setup checklist
 
-1. **Lobby:** **8** players pick teen avatar; ready up (8/8).
-2. **Server** builds the **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)); show semi-open role hints.
-3. **Deal** roles to clients (private).
+1. **Lobby:** **8** players join and ready up (8/8)—**no** teen or role pick in v1.
+2. **Server** shows semi-open hints for the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)).
+3. **Deal:** Server shuffles and assigns each seat a secret **`role_id`** and a random distinct **`teen_id`** (T01–T12); clients get private role payloads and public teen sprites on the circle ([rules.md](./rules.md#avatars-vs-secret-roles-v1-deal)).
 4. **Night 1** (automated): Coven meet in UI; no kill.
 5. **Dawn → Day → Night** loop until win.
 
@@ -129,7 +129,7 @@ Map cleanly to code:
 
 | Phase | State |
 | --- | --- |
-| Lobby | Player count → role generator |
+| Lobby | 8/8 ready → Deal shuffles roles + distinct teens |
 | Night | Ordered action queue; Coven chat channel or shared target picker |
 | Dawn | Emit public `deaths[]`, `announcements[]` |
 | Day | Chat + `nominations[]` + `votes{}` |
