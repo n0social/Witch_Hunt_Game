@@ -44,8 +44,8 @@ pixel-roles-sample (6-up)     → DO NOT copy armor/hats to day teens;
 | Priority shape | Teen(s) | Must read as |
 | --- | --- | --- |
 | **Hood dome** | T01 Marcus | Rounded peak (letterman hood), no brim |
-| **Sharp collar wings** | T02 Jennifer | Shoulder-level V-notch (cheer vest) |
-| **Vertical drape** | T03 David | Single tall column (+ lanyard tail) |
+| **Sharp collar wings** | T02 Alice | Shoulder-level V-notch (cheer vest) |
+| **Vertical drape** | T03 Brian | Single tall column (+ lanyard tail) |
 | **Forehead notch** | T04 Keisha | Sweatband gap + sneaker blocks |
 | **Round void (glasses)** | T05 Priya | Eye-level circles (empty at night) |
 | **Top spikes** | T06 Brett | Jagged surfer bleach crown |
@@ -54,7 +54,7 @@ pixel-roles-sample (6-up)     → DO NOT copy armor/hats to day teens;
 
 Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap**, **(hidden) chest oval**—must still pass silhouette test if all four appear in larger future lobbies.
 
-**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Marcus hood vs Miguel beanie both “round top” → beanie needs **flat brim** + low stance; Angela wide vs Jennifer collar both “wide shoulders” → collar is **angular**, mantle is **curved**).
+**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Marcus hood vs Miguel beanie both “round top” → beanie needs **flat brim** + low stance; Angela wide vs Alice collar both “wide shoulders” → collar is **angular**, mantle is **curved**).
 
 ---
 
@@ -101,11 +101,11 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 ### 8-player differentiation
 
 - vs **T07 Angela:** Marcus = **narrow** column under arch; Angela = **broad** trapezoid.
-- vs **T03 David:** David = **tall narrow** + **lanyard tail**; Marcus = compact **rounded top only**.
+- vs **T03 Brian:** Brian = **tall narrow** + **lanyard tail**; Marcus = compact **rounded top only**.
 
 ---
 
-## T02 — Jennifer
+## T02 — Alice
 
 | | |
 | --- | --- |
@@ -146,12 +146,12 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T07 Angela:** Jennifer = **angular** shoulder points; Angela = **smooth wide arc**.
+- vs **T07 Angela:** Alice = **angular** shoulder points; Angela = **smooth wide arc**.
 - vs **T06 Brett:** Collar at **shoulder line**; spikes at **hair line** (higher).
 
 ---
 
-## T03 — David
+## T03 — Brian
 
 | | |
 | --- | --- |
@@ -192,8 +192,8 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T01 Marcus:** David **taller/narrower**, no hood dome.
-- vs **T11 Stephanie:** David = **vertical center tail**; Stephanie = **diagonal strap**.
+- vs **T01 Marcus:** Brian **taller/narrower**, no hood dome.
+- vs **T11 Stephanie:** Brian = **vertical center tail**; Stephanie = **diagonal strap**.
 
 ---
 
@@ -331,7 +331,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 ### 8-player differentiation
 
 - vs **T09 Aisha:** Brett = **symmetric spikes**; Aisha = **one-sided braid mass**.
-- vs **T02 Jennifer:** Spikes **above** ears; collar **at** shoulders.
+- vs **T02 Alice:** Spikes **above** ears; collar **at** shoulders.
 
 ---
 
@@ -376,7 +376,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T02 Jennifer:** Smooth **width** vs **angular collar**.
+- vs **T02 Alice:** Smooth **width** vs **angular collar**.
 - vs **T08 Miguel:** Angela **tall-wide shoulders**; Miguel **low-wide stance**.
 
 ---
@@ -473,7 +473,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ---
 
-## T10 — Ray
+## T10 — David
 
 | | |
 | --- | --- |
@@ -514,7 +514,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T07 Angela:** Ray **narrow waist**, elbows out; Angela **solid trapezoid**.
+- vs **T07 Angela:** David **narrow waist**, elbows out; Angela **solid trapezoid**.
 - Pool extra—still ship for **9–12** seat future.
 
 ---
@@ -560,7 +560,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T03 David:** Stephanie = **diagonal**; David = **vertical center tail**.
+- vs **T03 Brian:** Stephanie = **diagonal**; Brian = **vertical center tail**.
 - vs **T12 Derek:** Strap **crosses**; Derek emblem **hidden at night**.
 
 ---
@@ -638,7 +638,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 | `pixel-teens-sample` position | Primary teen direction | Secondary |
 | --- | --- | --- |
 | Top-left, red shirt / teal pants | **T04 Keisha** (body proportions) | Wayfarer palette swap base |
-| Top-right, striped beanie / purple | **T02 Jennifer** (collar energy) | Beanie palette → **T08 Miguel** |
+| Top-right, striped beanie / purple | **T02 Alice** (collar energy) | Beanie palette → **T08 Miguel** |
 | Bottom-left, blue hair / yellow shorts | **T09 Aisha** (hair volume) | Hair recolor for other ids |
 | Bottom-right, wide hat / green tunic | **T11 Stephanie** / **T12 Derek** | Stephanie = strap; Derek = no hat, button |
 
