@@ -9,6 +9,8 @@ import type {
 import {
   DISPLAY_NAME_MAX,
   TEEN_DISPLAY_NAMES,
+  teenSpriteKey,
+  teenSilhouetteKey,
   validateDisplayName,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
@@ -1083,6 +1085,20 @@ function defaultDisplayNameForSeat(pid: string): string {
   return p.ok ? p.name : "Pilgrim";
 }
 
+const teenSpriteCache = new Map<string, HTMLImageElement>();
+
+function loadTeenSpriteAsset(path: string): HTMLImageElement {
+  let img = teenSpriteCache.get(path);
+  if (!img) {
+    img = new Image();
+    img.decoding = "async";
+    img.src = `/${path}`;
+    img.onload = () => renderCircle();
+    teenSpriteCache.set(path, img);
+  }
+  return img;
+}
+
 function drawCanvasNametag(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -1122,32 +1138,58 @@ function renderCircle(): void {
   const n = seats.length || 8;
   const isNight = publicState.phase === "night";
 
+  let drewSprites = false;
+
   for (let i = 0; i < n; i++) {
     const seat = seats[i] ?? publicState.seats[i];
     if (!seat) continue;
-    const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const seatIndex = seat.seatIndex ?? i + 1;
+    const angle = ((seatIndex - 1) / 8) * Math.PI * 2 - Math.PI / 2;
     const x = w / 2 + Math.cos(angle) * 140;
     const y = h / 2 + Math.sin(angle) * 140;
-    const teenId = seat.teenId ?? "T01";
+    const teenId = (seat.teenId ?? "T01") as TeenId;
     const isMe = seat.seatIndex === privateState?.seatIndex;
-    let fill = TEEN_COLORS[teenId as TeenId] ?? "#888";
-    if (!seat.alive) fill = "#444";
-    else if (isNight && !isMe) fill = "#1a1a1a";
-    ctx.beginPath();
-    ctx.arc(x, y, 22, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
+    const spritePath =
+      isNight && !isMe
+        ? teenSilhouetteKey(teenId, seatIndex)
+        : teenSpriteKey(teenId, seatIndex);
+    const sprite = loadTeenSpriteAsset(spritePath);
+    const useDaySprite = !isNight || isMe;
+    const spriteReady =
+      useDaySprite && sprite.complete && sprite.naturalWidth > 0;
+
+    if (spriteReady) {
+      drewSprites = true;
+      const sz = 52;
+      ctx.drawImage(sprite, x - sz / 2, y - sz / 2, sz, sz);
+      if (!seat.alive) {
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+      }
+    } else {
+      let fill = TEEN_COLORS[teenId] ?? "#888";
+      if (!seat.alive) fill = "#444";
+      else if (isNight && !isMe) fill = "#1a1a1a";
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
     if (isMe) {
       ctx.strokeStyle = "#c9a86c";
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 26, 0, Math.PI * 2);
       ctx.stroke();
       ctx.lineWidth = 1;
     }
-    ctx.fillStyle = seat.alive ? "#eee" : "#666";
-    ctx.font = "10px monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(seat.teenId ?? "", x, y + 4);
+    if (!spriteReady) {
+      ctx.fillStyle = seat.alive ? "#eee" : "#666";
+      ctx.font = "10px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(seat.teenId ?? "", x, y + 4);
+    }
     const nametag =
       seat.displayName?.trim() ||
       (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
@@ -1156,9 +1198,11 @@ function renderCircle(): void {
     }
   }
 
-  ctx.fillStyle = "#9a8fa8";
-  ctx.font = "12px sans-serif";
-  ctx.fillText("Stub room — Pixel Lab sprites replace circles", w / 2, h - 12);
+  if (!drewSprites) {
+    ctx.fillStyle = "#9a8fa8";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("Stub room — Pixel Lab sprites replace circles", w / 2, h - 12);
+  }
 }
 
 function updatePhaseBanner(): void {

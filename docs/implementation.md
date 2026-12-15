@@ -156,21 +156,23 @@ Anti-leak rule: other players’ roles and night targets **must not** appear in 
 | Win detection | **Complete** |
 | Elder 2× vote, other roles | **Not in v1 deck** |
 | Platform OAuth / FB-R embed | **Documented only** — see below |
-| Sprites / silhouettes / role transforms | **Stub UI** — Pixel Lab |
+| Sprites / silhouettes / role transforms | **Teen day sprites shipped** (sliced sheet); silhouettes + role skins still Pixel Lab |
 
 ---
 
 ## Pixel Lab asset integration
 
+**Teen roster (in repo):** Sky’s 12×8 seated sheet is under [`assets/teens/`](../assets/teens/) (source JPG, 96× RGBA crops + flat `tNN_seatNN_day.png`). Slice/regen via [`assets/pipeline/slice_teen_sheet.py`](../assets/pipeline/slice_teen_sheet.py). Naming and seat→column map: [`docs/design/character-seat-angles.md`](./design/character-seat-angles.md) · [`assets/teens/README.md`](../assets/teens/README.md).
+
 Expected keys (see `packages/shared/src/constants.ts`):
 
 | Key | Path pattern |
 | --- | --- |
-| Day teen | `assets/teens/{t01..t12}_day.png` |
-| Night silhouette | `assets/teens/{t01..t12}_night.png` |
-| Role night skin | `assets/roles/{role_id}_night.png` |
+| Day teen (per seat) | `assets/teens/{t01..t12}_seat{01..08}_day.png` |
+| Night silhouette | `assets/teens/{t01..t12}_seat{01..08}_silhouette.png` *(not yet in repo)* |
+| Role night skin | `assets/roles/{role_id}_seat{01..08}_night.png` |
 
-Client swap point: `packages/client/src/main.ts` → `renderCircle()` — replace arc fill with textured sprites keyed by `teen_id`; owner-only `role_id` night skin during private action window ([rules.md](./rules.md#online-night--role-transforms-private-views)).
+Client: `packages/client/src/main.ts` → `renderCircle()` loads `teenSpriteKey(teenId, seatIndex)` from `/assets/teens/…` (Vite serves repo `assets/` under `public/assets` symlink); falls back to colored circles if missing. Owner-only `role_id` night skin during private action window ([rules.md](./rules.md#online-night--role-transforms-private-views)).
 
 ---
 
