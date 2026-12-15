@@ -59,7 +59,7 @@ Use a logical grid for collision, pathing, and **Y-sort** anchors — art can ov
 | --- | --- |
 | Cell size | **16×16** or **32×32** px at base resolution |
 | Room footprint | **~20×14** cells (adjust after first pass on reference trace) |
-| Circle radius | **4–5 cells** from rug center; **8–12 character slots** evenly on circumference |
+| Circle radius | **4 cells** from rug center (**v1: 8 slots**); see [`level-design.md`](./level-design.md) |
 | Rug center | Grid cell approximately **(10, 8)** in a 20×14 room (tune to traced art) |
 
 ### Character slot layout (day & night)
@@ -67,12 +67,12 @@ Use a logical grid for collision, pathing, and **Y-sort** anchors — art can ov
 Place **N** teens on a **circle** centered on the pentacle, facing **inward** (sprites flip toward rug center).
 
 ```text
-           slot 9   slot 10   slot 11
-        slot 8                     slot 12
-      slot 7          RUG           slot 1
-        slot 6                     slot 2
-           slot 5   slot 4   slot 3
+              slot 8    slot 1
+           slot 7            slot 2
+              slot 6  RUG  slot 3
+                 slot 5  slot 4
 ```
+*(8 seats, counter-clockwise from SE near camera.)*
 
 - **Slot 1** starts at **south-east** (near camera); numbering **counter-clockwise** when viewed from above.
 - **Cantor** (NPC only, not a player) may use north **altar desk** for flavor sprite; phases are server-driven.
@@ -133,7 +133,7 @@ Characters’ **feet** sit on the **circle chord**, not the rug texture center �
 
 - [ ] Room base export at **1×** with consistent oblique angle vs reference JPG
 - [ ] Separate **rug pentacle** layer (for pulse shader at night)
-- [ ] **8–12 walk slots** marked as empty markers in Tiled / Aseprite
+- [ ] **8 walk slots** marked in Tiled / Aseprite (`slots.json` in [`design/references/room.md`](./design/references/room.md))
 - [ ] Prop hotspots: crystal (SW), hearth (W), cauldron (E), grimoire (N)
 - [ ] Teen **silhouette sheet** (blacked-out night form) matching each teen palette shape
 - [ ] Role transform sheets **client-only** (see [rules.md](./rules.md) — night visibility)

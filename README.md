@@ -21,7 +21,8 @@ A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, a
 
 | Doc | Contents |
 | --- | --- |
-| [docs/design/references/roles.md](docs/design/references/roles.md) | Per-role visual direction + 8p deck |
+| [docs/design/references/roles.md](docs/design/references/roles.md) | Per-role visual direction (full roster) |
+| [docs/design/references/roles-8p-deck.md](docs/design/references/roles-8p-deck.md) | **v1 ship deck** art focus (4 role types) |
 | [docs/design/references/teens.md](docs/design/references/teens.md) | T01–T12 pilgrim pixel direction |
 | [docs/design/references/room.md](docs/design/references/room.md) | Sanctum day/night art bible |
 | [docs/design/references/social-games-platform.md](docs/design/references/social-games-platform.md) | FB/Reddit, server, chat, multiplayer |

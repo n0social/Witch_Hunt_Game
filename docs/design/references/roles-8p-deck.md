@@ -1,6 +1,6 @@
 # Witch Hunt — 8-Player Deck (Visual Deep Dive)
 
-**v1 fixed lobby:** **8 seats**, no Cantor in count. Default composition from [`../../roles.md#default-decks-by-player-count`](../../roles.md#default-decks-by-player-count):
+**v1 fixed lobby:** **8 seats**, no Cantor in count. Default composition from [`../../roles.md#default-deck-v1--8-players-only`](../../roles.md#default-deck-v1--8-players-only):
 
 | Seats | Role | `role_id` | Faction |
 | ---: | --- | --- | --- |

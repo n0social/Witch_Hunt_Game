@@ -130,10 +130,9 @@ Voice-over optional; text log is authoritative.
 
 ## Player count (no +1 for host)
 
-| v1 | Players in match | Roles dealt |
-| --- | ---: | --- |
-| **Production** | **8** | 4 Wayfarer + Sister of Salves + Seer vs 2 Night Acolyte ([roles.md](./roles.md#default-decks-by-player-count)) |
-| Future | 6–12 | Same tables; variable lobbies not in v1 matchmaking |
+| Players in match | Roles dealt |
+| ---: | --- |
+| **8** (v1 only) | 4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte ([roles.md](./roles.md#default-deck-v1--8-players-only)) |
 
 **8 is even**; day vote ties are handled by [tie policy](#day-vote-ui) above.
 

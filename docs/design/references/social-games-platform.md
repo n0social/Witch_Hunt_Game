@@ -2,7 +2,7 @@
 
 Research notes for shipping **Witch Hunt** as a **server-authoritative** social game embedded in **Facebook (Meta)** and **Reddit**, in the lineage of automated-narrator Mafia (including historic **Facebook Mafia**). Product shape is defined in [platform.md](../../platform.md); match flow in [automated-cantor.md](../../automated-cantor.md).
 
-**v1 player lock:** **8 seats only** (no variable lobby size in production matchmaking). Deck: [roles.md § 8 players](../../roles.md#default-decks-by-player-count).
+**v1 player lock:** **8 seats only** (no variable lobby size in production matchmaking). Deck: [roles.md § 8-player deck](../../roles.md#default-deck-v1--8-players-only).
 
 ---
 

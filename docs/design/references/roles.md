@@ -4,7 +4,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Related:** [`../../character-design.md`](../../character-design.md) (32×32 pixel rules) · [`../../level-design.md`](../../level-design.md) (sanctum stations & interactables) · [`roles-8p-deck.md`](./roles-8p-deck.md) (v1 default **8-player** lineup depth)
 
-**v1 lobby:** Fixed **8 players** per match. Default deck: **4 Wayfarer** + **Sister of Salves** + **Seer** + **2 Night Acolyte** (see [`../../roles.md#default-decks-by-player-count`](../../roles.md#default-decks-by-player-count)).
+**v1 lobby:** Fixed **8 players** per match. Default deck: **4 Wayfarer** + **Sister of Salves** + **Seer** + **2 Night Acolyte** (see [`../../roles.md#default-deck-v1--8-players-only`](../../roles.md#default-deck-v1--8-players-only)). Shorthand: [`roles-8p-deck.md`](./roles-8p-deck.md).
 
 ---
 
