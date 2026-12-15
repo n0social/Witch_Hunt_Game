@@ -1,161 +1,177 @@
 # Witch Hunt — Roles & Teen Roster
 
-Mechanics match Mafia / Werewolf. **Flavor:** a circle of **pixel teens** in a **witch’s attic sanctum** play a deadly game around the binding rug. Each player picks a **teen avatar** (cosmetic) and receives a **secret role** that only they fully see at night.
+Mechanics match Mafia / Werewolf. **Flavor:** young **pilgrims** (pixel teens) have taken shelter in a **witch’s attic sanctum** on the road. They huddle on the binding rug for a game of Witch Hunt—until night proves some of them were never just passing through.
 
-**Setting doc tie-in:** [camera-perspective.md](./camera-perspective.md) · **Rules:** [rules.md](./rules.md)
+**Factions:** **Pilgrims** vs **Coven**. Copy and UI use **Pilgrim**, never “Town” or “Seeker.”
+
+**Setting:** [camera-perspective.md](./camera-perspective.md) · **Rules:** [rules.md](./rules.md)
 
 ---
 
-## Factions (no “town”)
+## Factions
 
 | Faction | Who they are | Win condition |
 | --- | --- | --- |
-| **Seekers** | Innocent teens — the game is “just” supposed to be pretend | Eliminate every **Coven** player |
-| **Coven** | Teens (or things wearing teen shapes) who secretly **are** the ritual | Coven alive ≥ Seekers alive |
-| **Heretic** *(optional)* | Neutral chaos teen | Parity rule per [gameplay.md](./gameplay.md) |
-| **Rival Circle** *(optional)* | Second hidden clique | Eliminate other evils then parity |
+| **Pilgrims** | Travelers of the host—innocent of the hidden craft | Eliminate every **Coven** player |
+| **Coven** | Witches and acolytes wearing pilgrim shapes | Coven alive ≥ Pilgrims alive |
+| **Lone Heretic** *(optional)* | Neutral pilgrim with their own omen | Special parity — [gameplay.md](./gameplay.md) |
+| **Rival Cult** *(optional)* | Second hidden circle | Eliminate other evils, then parity |
 
-In UI and copy, say **Seekers**, not Town. The **room** is shared; the **truth** is who transforms when the lights die.
+The **room** is shared; the **truth** is who transforms when the lights die.
 
 ---
 
 ## Playable teens (avatars)
 
-Cosmetic only — **no stats**. Pick at lobby; same sprite in day and as the base for night silhouette.
+Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; base for night silhouette.
 
-| ID | Working name | Vibe | Silhouette note |
+| ID | Name | Look | Silhouette note |
 | --- | --- | --- | --- |
-| T01 | **Riley** | Hoodie, skeptical | Hood bump readable blacked-out |
-| T02 | **Jules** | Bomber jacket, earrings | Sharp collar outline |
-| T03 | **Sam** | Oversized scarf | Tall narrow silhouette |
-| T04 | **Quinn** | Sporty headband | Distinct headband notch |
-| T05 | **Avery** | Glasses, cardigan | Round face + frames (as void) |
-| T06 | **Casey** | Punk patches | Spiky hair outline |
-| T07 | **Morgan** | Cloak-ish coat | Wide shoulders |
-| T08 | **River** | Beanie + boots | Short + wide stance |
-| T09 | **Skye** | Star clips | Asymmetrical hair |
-| T10 | **Phoenix** | Fingerless gloves | Hands on hips pose |
-| T11 | **Eden** | Librarian tote | Tote strap line |
-| T12 | **Blair** | Occult tee (ironic) | Central rune on shirt (hidden at night) |
+| T01 | **Riley** | Gray cloak, doubts everything | Hood bump |
+| T02 | **Jules** | Patching on travel coat | Sharp collar |
+| T03 | **Sam** | Long prayer scarf | Tall narrow |
+| T04 | **Quinn** | Worn headband, road-worn boots | Headband notch |
+| T05 | **Avery** | Spectacles, ink-stained cuffs | Round frames (void) |
+| T06 | **Casey** | Tabard pins from three shrines | Spiky short hair |
+| T07 | **Morgan** | Heavy pilgrim mantle | Wide shoulders |
+| T08 | **River** | Wool cap, staff loop on pack | Short wide stance |
+| T09 | **Skye** | Saint’s tokens braided in hair | Asymmetrical hair |
+| T10 | **Phoenix** | Gloves, callus hands | Hands on hips |
+| T11 | **Eden** | Scripture satchel | Strap line |
+| T12 | **Blair** | Forbidden chapbook (ironic) | Central emblem (hidden at night) |
 
-**Minimum lobby:** 6 players · **Sweet spot:** 9–11 · **Max recommended v1:** 12 teens on circle.
+**Lobby:** 6 min · **Sweet spot:** 9–11 · **Max v1:** 12 on circle.
 
 ---
 
-## Role list (secret cards)
+## Pilgrim titles (by role)
 
-### Seekers — no night wake
+Mechanical names (`role_id`) stay stable for code; **display title** is what cards and UI show.
 
-| Role | Card line | Day play | Night (online visual) |
+### Pilgrims — no night wake
+
+| `role_id` | Display title | Card line | Night visual |
 | --- | --- | --- | --- |
-| **Guest** | “You came for snacks and vibes.” | Argue, vote | No transform; stay **silhouette** if others wake |
-| **Skeptic** | “You don’t believe in magic.” | Strong votes | Same as Guest |
+| `wayfarer` | **Wayfarer** | “You walk with the host and trust the light.” | No transform |
+| `doubter` | **Doubter** | “You swore this was only a story.” | Same as Wayfarer |
 
-*Use Guests for all filler slots.*
+*Fill decks with Wayfarers.*
 
----
+### Pilgrims — specialists
 
-### Seekers — specialists (one wake per night when called)
+| `role_id` | Display title | Ability | Transform (you only) | Station |
+| --- | --- | --- | --- | --- |
+| `herbalist` | **Sister of Salves** | Protect one from one kill | Hands over **salve vials** (SW desk) | Potion desk |
+| `bulwark` | **Bulwark** | Protect one; you die instead | Wide stance, mantle shield | Rug edge |
+| `hymnist` | **Binding Hymnist** | Seduce one: cannot act or be killed | Glowing stave, muted hymn FX | Rug edge |
+| `two_witness` | **Two-by-Two Witness** | Point at two; nod if same faction | Twin thread-lines from hands | Any |
+| `constable` | **Constable of the Host** | Kill one at night | **Witch-hunter sash**, relic sidearm (spark) | Hearth |
 
-| Role | Ability (mechanics) | Transform visual (you only) | Map station |
-| --- | --- | --- | --- |
-| **Vega** *(Healer)* | Protect one player; negate one kill on them | Hands glow cyan over **apothecary vials** (SW desk) | Crystal / potion desk |
-| **Ward** *(Bodyguard)* | Protect one; you die instead if they’re targeted | Armored shawl, step in front pose | Between target slot & rug |
-| **Siren** | Seduce one: cannot act or be killed tonight | Pink sigil, humming animation | Rug edge |
-| **Gossip** | Point at two; facilitator nods if same faction | Two spectral threads from your hands | Any |
-| **Marshal** | Kill one player at night | **Witch hunter** sash + relic pistol (stun spark, not gore) | Hearth side |
+### Pilgrims — leaders (*one per game*)
 
----
-
-### Seekers — leaders (**one per game**)
-
-| Role | Ability | Transform visual (you only) | Map station |
-| --- | --- | --- | --- |
-| **Oracle** | Investigate **or** kill one | Eyes white, **crystal ball** UI on SW desk | Crystal ball |
-| **Inquisitor** | Same as Oracle | Hood + lantern | North altar |
-| **Judge** | Investigate; your day vote = 2 | scales shimmer on hands | Rug center |
-| **Jailer** | Investigate; if Coven, jailed (no vote/night act) | Iron rune cuffs animation | Skull arch (NW) |
-| **Confessor** | Investigate or kill; investigated learns your teen identity | Soft gold aura | Window moonbeam |
-
----
+| `role_id` | Display title | Ability | Transform (you only) | Station |
+| --- | --- | --- | --- | --- |
+| `seer` | **Seer of the Host** | Investigate **or** kill one | White eyes, **crystal** UI | Crystal ball |
+| `witchfinder` | **Witch-Finder** | Investigate **or** kill one | Lantern + drawn hood | North altar |
+| `elder` | **Elder of the Host** | Investigate; day vote counts **2** | Scales shimmer on hands | Rug center |
+| `binder` | **Stockade Binder** | Investigate; if Coven, bound (no vote/night act) | Iron cuffs rune | Skull arch |
+| `confessor` | **Confessor** | Investigate or kill; target learns your teen face | Soft gold aura | Moonbeam |
 
 ### Coven — shared ritual kill
 
-| Role | Ability | Transform visual (you only) | Map station |
-| --- | --- | --- | --- |
-| **Initiate** | Join Coven kill vote | **Hooded acolyte** — green cuff glow | Cauldron side (E) |
-| **Hex Thief** | Block one player’s night ability | Shadow tendril from fingers | Crack in floor |
-| **Matriarch** | Silence a player next day (named at dawn) | **High witch** crown + veil | North grimoire |
-| **Covenant Scribe** | Investigate one (private) | Floating script around hands | Altar |
-| **Snitch** | Smear one; investigators see fake Initiate | Smudged mask | Bookshelf |
-| **Lunatic** | Independent kill | Jagged aura, unstable sprite | Cauldron |
-| **Widow** | Kill non-Guest only | Widow’s veil + thorns | East hearth |
-| **Mesmerist** | Force hypnotized player’s vote next day | Spiral eyes | Rug |
+| `role_id` | Display title | Ability | Transform (you only) | Station |
+| --- | --- | --- | --- | --- |
+| `acolyte` | **Night Acolyte** | Join Coven kill vote | Hooded **acolyte**, green cuff | Cauldron |
+| `hex_thief` | **Hex Snatcher** | Block one night ability | Shadow from fingers | Floor crack |
+| `matriarch` | **Coven Mother** | Silence one player next day (named at dawn) | Crown + veil | Grimoire |
+| `black_scribe` | **Black Ledger Scribe** | Investigate one (private) | Floating script | Altar |
+| `false_witness` | **False Witness** | Smear one; investigators see fake Acolyte | Smudged mask | Bookshelf |
+| `mad_prophet` | **Mad Prophet** | Independent kill | Jagged aura | Cauldron |
+| `mourning_witch` | **Mourning Witch** | Kill non-Wayfarer only | Veil + thorns | Hearth |
+| `mesmerist` | **Circle Mesmerist** | Control one vote next day | Spiral eyes | Rug |
 
-**Coven kill:** During your wake, UI shows **living silhouettes** on the circle (see rules); pick victim in panel or by clicking silhouette — **no other Coven member’s witch form is revealed** on your client.
-
----
+**Coven kill UI:** Living **silhouettes** on the circle; co-conspirators listed by **name panel** only—not witch sprites on teammates.
 
 ### Oddballs
 
-| Role | Faction | Ability | Transform |
+| `role_id` | Display title | Faction | Notes |
 | --- | --- | --- | --- |
-| **Pretender** | Seeker trap | Fake Coven UI wake; Coven may purge you | Half-transform glitch skin |
-| **Heretic** | Neutral | Wins on special parity | Mirror-self teen |
-| **Rival** | Third evil | Second kill faction | Different hue acolyte |
+| `pretender` | **False Convert** | Pilgrim trap | Fake Coven wake UI |
+| `lone_heretic` | **Lone Heretic** | Neutral | Parity win |
+| `rival` | **Rival Cultist** | Third evil | Second kill faction |
+
+---
+
+## Legacy name map (docs ↔ code)
+
+| Old / mechanical | Pilgrim or Coven title |
+| --- | --- |
+| Guest / Villager | **Wayfarer** |
+| Oracle | **Seer of the Host** |
+| Vega / Healer | **Sister of Salves** |
+| Ward / Bodyguard | **Bulwark** |
+| Siren / Vixen | **Binding Hymnist** |
+| Gossip / Journalist | **Two-by-Two Witness** |
+| Marshal / Sheriff | **Constable of the Host** |
+| Judge | **Elder of the Host** |
+| Jailer | **Stockade Binder** |
+| Initiate / Thug | **Night Acolyte** |
+| Godfather | **Coven Mother** |
+| Lawyer | **Black Ledger Scribe** |
+| Snitch | **False Witness** |
+| Femme Fatale | **Mourning Witch** |
+| Psycho | **Mad Prophet** |
 
 ---
 
 ## Default decks by player count
 
-Roles in **bold** are always in that size’s recommended set.
-
-| Players | Seeker line | Coven line |
+| Players | Pilgrim line | Coven line |
 | ---: | --- | --- |
-| 6 | 4 Guest + **Oracle** | 1 Initiate |
-| 7 | 4 Guest + **Oracle** | 2 Initiate |
-| 8 | 4 Guest + **Vega** + **Oracle** | 2 Initiate |
-| 9 | 5 Guest + **Vega** + **Oracle** | 2 Initiate |
-| 10 | 4 Guest + **Vega** + **Ward** + **Oracle** | 2 Initiate + **Hex Thief** |
-| 11 | 6 Guest + **Vega** + **Oracle** | 2 Initiate + **Matriarch** |
-| 12 | 6 Guest + **Vega** + **Ward** + **Oracle** | 2 Initiate + **Matriarch** + **Mesmerist** |
+| 6 | 4 Wayfarer + **Seer** | 1 Acolyte |
+| 7 | 4 Wayfarer + **Seer** | 2 Acolyte |
+| 8 | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 Acolyte |
+| 9 | 5 Wayfarer + **Sister of Salves** + **Seer** | 2 Acolyte |
+| 10 | 4 Wayfarer + **Salves** + **Bulwark** + **Seer** | 2 Acolyte + **Hex Snatcher** |
+| 11 | 6 Wayfarer + **Salves** + **Seer** | 2 Acolyte + **Coven Mother** |
+| 12 | 6 Wayfarer + **Salves** + **Bulwark** + **Seer** | 2 Acolyte + **Mother** + **Mesmerist** |
 
 ---
 
 ## Night wake order
 
-Same order as [gameplay.md](./gameplay.md): Siren → Hex Thief → Snitch → Vega → Ward → Covenant Scribe → **Coven kill** → leaders → Lunatic → Widow → Gossip → Matriarch → Mesmerist.
+**Binding Hymnist** → **Hex Snatcher** → **False Witness** → **Sister of Salves** → **Bulwark** → **Black Ledger Scribe** → **Coven kill** → leader wake (**Seer** / **Witch-Finder** / **Elder** / **Binder** / **Confessor**) → **Mad Prophet** → **Mourning Witch** → **Two-by-Two Witness** → **Coven Mother** → **Circle Mesmerist**.
 
 ---
 
-## Facilitator
+## Host
 
-| Mode | Avatar |
+| Mode | Character |
 | --- | --- |
-| **In-world Host** | NPC teen **“The Archivist”** at north desk — does not vote |
-| **Pure UI** | No sprite; voice/text from moon window |
+| In-world | **The Cantor** — elder at north desk, does not vote |
+| UI-only | Voice from moon window |
 
-Archivist sees **state** for disputes; not a playable teen.
+Cantor sees mechanical state for disputes.
 
----
+### Flavor lines (Cantor)
 
-## Voice lines (flavor seeds)
-
-| Phase | Archivist sample |
+| Phase | Line |
 | --- | --- |
-| Day | “The circle is open. Speak, but remember what slept here last night.” |
-| Night | “Heads down. The room is listening.” |
-| Dawn | “The moonbeam shows what’s missing.” |
+| Day | “The host is seated. Speak your conscience—but mind what the dark took last night.” |
+| Night | “Bow your heads. The sanctum keeps its secrets.” |
+| Dawn | “The moon shows who is missing from the circle.” |
 
 ---
 
-## Implementation IDs (suggested)
+## Implementation IDs
 
 ```text
+faction:     pilgrim | coven | neutral
+role_id:     wayfarer | seer | herbalist | acolyte | matriarch | ...
+display_key: UI string — "Seer of the Host", "Night Acolyte", …
 teen_id:     T01..T12
-role_id:     guest | oracle | vega | ward | initiate | matriarch | ...
-night_skin:  role_id + variant (client bundle keyed by role_id; server never broadcasts others’ night_skin)
+night_skin:  role_id + variant — owner client only
 silhouette:  teen_id + "_night"
 ```
 
-See [rules.md](./rules.md) for what the server may reveal during night.
+Server rules: [rules.md](./rules.md).

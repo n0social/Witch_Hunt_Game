@@ -1,8 +1,8 @@
 # Witch Hunt — Rules
 
-Witch Hunt is a social deduction party game with the same rules and mechanics as **Mafia** (also known as **Werewolf**). One informed minority—the **Coven**—hides among the **Seekers** (innocent players). The Seekers try to expose and eliminate the Coven; the Coven tries to survive until they control the numbers.
+Witch Hunt is a social deduction party game with the same rules and mechanics as **Mafia** (also known as **Werewolf**). One informed minority—the **Coven**—hides among the **Pilgrims** (innocent players). The Pilgrims try to expose and eliminate the Coven; the Coven tries to survive until they control the numbers.
 
-**Our setting (product):** There is no village “town” map. Play happens in a single room—a **witch’s attic sanctum**—where a circle of **pixel teens** sits on the binding rug and plays Witch Hunt together. Day is argument in the circle; night is when the game turns real for those who have secret roles.
+**Our setting (product):** There is no village overworld. Play happens in a single room—a **witch’s attic sanctum** where a circle of **pixel pilgrim teens** shelters on the binding rug and plays Witch Hunt together. Day is argument in the circle; night is when the game turns real for those who have secret roles.
 
 This document defines authoritative rules for hosting and for the **online** client (including night visuals). Map camera: [camera-perspective.md](./camera-perspective.md). Roles: [roles.md](./roles.md).
 
@@ -22,23 +22,23 @@ Witch Hunt replaces crime-family flavor with a **witch-hunt setting** and **role
 | --- | --- |
 | **Minimum players** | 6 (with role abilities); **7+** recommended; **9–11** ideal for classic balance |
 | **Maximum** | No hard cap; commercial Mafia supports 7–17 with structured role decks |
-| **Facilitator** | One non-player (**Town Crier** / **Moderator**) runs night order, resolves abilities, announces deaths, and enforces rules |
+| **Facilitator** | One non-player (**Cantor** / **Moderator**) runs night order, resolves abilities, announces deaths, and enforces rules |
 
 The facilitator is the final judge of timing, ties, and ability interactions.
 
 ## Teams and win conditions
 
-### Seekers (innocents)
+### Pilgrims (innocents)
 
 **Win:** All Coven players are eliminated.
 
-*(Mechanically identical to “Town” / “Village” in Mafia; we only use Seeker in copy and UI.)*
+*(Mechanically identical to “Town” / “Village” in Mafia; product copy uses **Pilgrim** and role titles from [roles.md](./roles.md).)*
 
 ### Coven (informed minority)
 
-**Win:** At any time, the number of **active Coven** players is **greater than or equal to** the number of **active Seekers**. The Coven may then reveal themselves; the Seekers cannot outvote them.
+**Win:** At any time, the number of **active Coven** players is **greater than or equal to** the number of **active Pilgrims**. The Coven may then reveal themselves; the Pilgrims cannot outvote them.
 
-> **Classic Werewolf shorthand:** Two Coven and two Seekers remaining is a Coven win.
+> **Classic Werewolf shorthand:** Two Coven and two Pilgrims remaining is a Coven win.
 
 ### Optional third factions
 
@@ -60,7 +60,7 @@ When a player dies, they do **not** reveal their role. At night, the facilitator
 | Term | Meaning |
 | --- | --- |
 | **Active** | Alive and still in the game |
-| **Eliminated** | Killed by Coven night ritual or Town day execution |
+| **Eliminated** | Killed by Coven night ritual or Pilgrim day vote |
 | **Asleep** | Eyes closed; default at night |
 | **Awake** | Eyes open when the facilitator calls your role |
 | **Ability** | A night action granted by a role card (not the Coven’s shared kill) |
@@ -89,7 +89,7 @@ flowchart LR
 
 In the **tabletop** game, everyone closes their eyes; the facilitator wakes roles in a fixed **night sequence** (see [gameplay.md](./gameplay.md)). In the **online** game, use [night presentation](#online-night--role-transforms-private-views) below.
 
-Coven members jointly choose **one** Seeker to eliminate. Other roles may investigate, protect, block, or kill according to their cards.
+Coven members jointly choose **one** Pilgrim to eliminate. Other roles may investigate, protect, block, or kill according to their cards.
 
 **First night only:** Coven opens eyes and learns who is on the team. **No kill** on the first night (Vendetta / recommended for beginners).
 
@@ -208,7 +208,7 @@ This replaces physical “close your eyes” — silhouettes are the online equi
 
 ## What Witch Hunt does *not* change
 
-- Win math (Seekers eliminate all Coven; Coven reaches parity).
+- Win math (Pilgrims eliminate all Coven; Coven reaches parity).
 - Alternation of night and day after setup.
 - Freedom of speech for the living; silence for the dead.
 - The core tension: **claims are cheap; corpses tell the truth** (in standard reveal mode).
