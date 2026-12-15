@@ -143,6 +143,20 @@ Client swap point: `packages/client/src/main.ts` → `renderCircle()` — replac
 
 ---
 
+## Target shell layout (v2 UI)
+
+**Reference-first** — no client rewrite in the scaffold; Sky’s Pixel Lab shell is specified in [facebook-mafia-ui.md](./design/references/facebook-mafia-ui.md).
+
+| Mode | Layout |
+| --- | --- |
+| **Intro / lobby** | `#room` (or static room art) **full viewport**; title plaque + `Play` / `Settings` / `Quit` centered vertically (bottom third). Dev-only `#lobby-dev` hidden when `embed` ≠ dev. |
+| **In-match** | Canvas **left/center**; **right rail** (desktop) or bottom drawer (mobile): Cantor log, chat, vote list — `rgba` panels, not opaque `.hud` column. |
+| **Vote** | Prefer rail-docked list + confirm; retire full-screen `#vote-overlay` when kit is wired. |
+
+Reference captures: [`assets/reference/ui/`](../../assets/reference/ui/).
+
+---
+
 ## Platform embed entrypoints
 
 | Surface | Hook |

@@ -162,8 +162,19 @@ Role reveal (Deal phase) reuses same modal frame with full **role card** artwork
 
 ---
 
+## FB Mafia open shell (layout cross-cut)
+
+Witch Hunt v2 chrome should feel like **classic FB Canvas social games**: **full-bleed room**, **title center-top**, **Play / Settings / Quit center-bottom**, and in-match **transparent right-rail** stacks (Cantor → chat → vote) over the sanctum — not the opaque left dev HUD.
+
+Full wireframes, gap list vs `packages/client`, and labeled reference screenshots: **[facebook-mafia-ui.md](./facebook-mafia-ui.md)** · [`assets/reference/ui/SOURCES.md`](../../../assets/reference/ui/SOURCES.md).
+
+Pixel kit tables below still apply; v2 swaps **modal-heavy vote** for **rail-docked vote list** where noted in the facebook-mafia doc.
+
+---
+
 ## Related docs
 
+- [facebook-mafia-ui.md](./facebook-mafia-ui.md) — open shell & right-rail HUD (FB Mafia lineage)
 - [social-games-platform.md](./social-games-platform.md) — lobby/vote flow
 - [automated-cantor.md](../../automated-cantor.md) — phase copy
 - [character-design.md](../../character-design.md) — teen sprites inside portrait frames
