@@ -90,11 +90,11 @@ export class MatchRoom {
             code: "lobby_full",
             message: "Lobby full or not in lobby phase",
           });
-        } else if (authResult.seatIndex !== null && seatIndex !== authResult.seatIndex) {
+        } else if (!this.engine.seatByPlayer(authResult.playerId)) {
           this.sendTo(playerId, {
             type: "error",
-            code: "seat_mismatch",
-            message: "Token seat does not match roster seat",
+            code: "not_in_lobby",
+            message: "Player not on this lobby roster",
           });
         }
         this.broadcast();
@@ -249,6 +249,7 @@ export class MatchRoom {
       cantorLog: [...st.cantorLog],
       winner: st.winner,
       lobby: {
+        fillCount: st.seats.filter((s) => s.playerId !== null).length,
         readyCount: st.seats.filter((s) => s.ready).length,
         required: LOBBY_SIZE,
         semiOpenHint: SEMI_OPEN_LOBBY_HINT,

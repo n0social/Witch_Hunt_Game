@@ -5,12 +5,16 @@ import { LOBBY_SIZE } from "../constants.js";
 function fillLobby(engine: MatchEngine, rng?: () => number): void {
   for (let i = 0; i < LOBBY_SIZE; i++) {
     const seat = engine.join(`p${i}`, `Player ${i}`);
-    expect(seat).toBe(i);
-    engine.setReady(`p${i}`, true);
+    expect(seat).not.toBeNull();
+    if (i < LOBBY_SIZE - 1) {
+      expect(seat).toBe(i);
+      expect(engine.state.phase).toBe("lobby");
+    }
   }
   if (engine.state.phase === "lobby") {
     engine.forceDeal(rng);
   }
+  expect(engine.state.phase).toBe("night");
 }
 
 /** Deterministic RNG for tests */

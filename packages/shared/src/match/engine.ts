@@ -1,6 +1,6 @@
 import { LOBBY_SIZE } from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
-import { dealRolesAndTeens, rolesInDeck } from "./deal.js";
+import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { tallyDayVotes } from "./day.js";
 import {
   emptyNightActions,
@@ -114,28 +114,24 @@ export class MatchEngine {
     seat.playerId = playerId;
     seat.displayName = displayName;
     seat.ready = false;
-    return seat.seatIndex;
+    const seatIndex = seat.seatIndex;
+    if (this.state.seats.every((s) => s.playerId !== null)) {
+      this.runDeal();
+    }
+    return seatIndex;
   }
 
+  /** Legacy ready toggle — v1 auto-starts at 8/8 join; kept for protocol compatibility */
   setReady(playerId: string, ready = true): boolean {
     if (this.state.phase !== "lobby") return false;
     const seat = this.seatByPlayer(playerId);
     if (!seat) return false;
     seat.ready = ready;
-    this.tryStartDeal();
     return true;
   }
 
-  private seatByPlayer(playerId: string): InternalSeat | undefined {
+  seatByPlayer(playerId: string): InternalSeat | undefined {
     return this.state.seats.find((s) => s.playerId === playerId);
-  }
-
-  private tryStartDeal(): void {
-    const filled = this.state.seats.every((s) => s.playerId !== null);
-    const allReady = this.state.seats.every((s) => s.ready);
-    if (filled && allReady) {
-      this.runDeal();
-    }
   }
 
   /** Force deal for tests */
@@ -145,7 +141,7 @@ export class MatchEngine {
 
   private runDeal(rng?: () => number): void {
     this.state.phase = "deal";
-    dealRolesAndTeens(this.state.seats, rng);
+    dealRandomizedPlacement(this.state.seats, rng);
     this.log("The host is seated. Bow your heads—the first night begins.");
     this.state.round = 1;
     this.beginNight();

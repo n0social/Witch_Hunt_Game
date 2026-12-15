@@ -56,6 +56,7 @@ export type PublicEnvelope = {
   cantorLog: string[];
   winner: WinResult;
   lobby: {
+    fillCount: number;
     readyCount: number;
     required: number;
     semiOpenHint: string;

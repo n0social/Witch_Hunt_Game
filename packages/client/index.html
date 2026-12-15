@@ -168,6 +168,21 @@
         <span id="countdown" class="countdown" hidden></span>
       </header>
 
+      <div
+        id="lobby-waiting-panel"
+        class="lobby-waiting-panel"
+        hidden
+        aria-live="polite"
+        aria-label="Waiting for players"
+      >
+        <p class="lobby-waiting-title pixel-text">Waiting for players</p>
+        <p id="lobby-waiting-count" class="lobby-waiting-count pixel-text">— / 8</p>
+        <p class="lobby-waiting-hint muted pixel-text">
+          When the circle is full, seats, teens, and roles are shuffled—you won’t know your
+          pillow until the deal.
+        </p>
+      </div>
+
       <div class="match-stage">
         <canvas id="room" width="1024" height="576" aria-label="Sanctum circle"></canvas>
 

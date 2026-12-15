@@ -584,6 +584,47 @@ body {
   text-shadow: var(--text-shadow-ui);
 }
 
+.lobby-waiting-panel {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  text-align: center;
+  padding: 1.25rem 1.75rem;
+  max-width: min(420px, 90vw);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(18, 14, 24, 0.92);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.lobby-waiting-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lobby-waiting-count {
+  margin: 0 0 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #f2e8dc;
+}
+
+.lobby-waiting-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.match-stage--dimmed {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .right-rail {
   position: absolute;
   top: 0;

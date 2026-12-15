@@ -2,7 +2,8 @@
 export type JoinClaims = {
   playerId: string;
   lobbyId: string;
-  seatIndex: number;
+  /** Staging slot at HTTP join only — pillow assigned at Deal; do not use for auth */
+  seatIndex?: number;
   /** Unix seconds */
   exp: number;
 };
@@ -18,9 +19,10 @@ export function isJoinClaims(value: unknown): value is JoinClaims {
   return (
     typeof o.playerId === "string" &&
     typeof o.lobbyId === "string" &&
-    typeof o.seatIndex === "number" &&
-    Number.isInteger(o.seatIndex) &&
-    o.seatIndex >= 0 &&
-    typeof o.exp === "number"
+    typeof o.exp === "number" &&
+    (o.seatIndex === undefined ||
+      (typeof o.seatIndex === "number" &&
+        Number.isInteger(o.seatIndex) &&
+        o.seatIndex >= 0))
   );
 }

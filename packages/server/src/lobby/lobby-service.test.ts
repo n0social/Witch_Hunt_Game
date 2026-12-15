@@ -17,10 +17,10 @@ describe("LobbyService", () => {
     }
     const ninth = await service.joinLobby(lobbyId, "P9");
     expect(ninth.ok).toBe(false);
-    if (!ninth.ok) expect(ninth.code).toBe("lobby_full");
+    if (!ninth.ok) expect(ninth.code).toBe("not_lobby");
   });
 
-  it("issues tokens that verify for the lobby and seat", async () => {
+  it("issues tokens that verify for the lobby", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
     const { lobbyId } = service.createLobby();
@@ -31,7 +31,7 @@ describe("LobbyService", () => {
     expect(verified.ok).toBe(true);
     if (verified.ok) {
       expect(verified.claims.lobbyId).toBe(lobbyId);
-      expect(verified.claims.seatIndex).toBe(joined.seatIndex);
+      expect(verified.claims.playerId).toBe(joined.playerId);
     }
   });
 });

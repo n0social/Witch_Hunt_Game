@@ -91,7 +91,7 @@ export class LobbyService {
     }
 
     const exp = Math.floor(Date.now() / 1000) + JOIN_TOKEN_TTL_SEC;
-    const claims: JoinClaims = { playerId: id, lobbyId, seatIndex, exp };
+    const claims: JoinClaims = { playerId: id, lobbyId, exp };
     const playerToken = signJoinToken(claims, this.joinSecret);
     const host = await this.registry.resolveRoomHost(lobbyId);
     const wsUrl = host?.wsBaseUrl;

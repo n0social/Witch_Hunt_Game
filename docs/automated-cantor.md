@@ -37,15 +37,18 @@ stateDiagram-v2
 
 ### Lobby
 
-- Server waits for **8** joined + ready. **v1:** players do **not** pick a teen avatar here—cosmetics are assigned at **Deal** (see below).
+- Server waits for **8** joined players (live count on waiting screen). **v1:** no teen picker; **Deal** runs automatically when the eighth player joins.
 - **Semi-open** role hint in UI (e.g. “This circle includes a **Seer** and **Sister of Salves**”) describes the fixed deck, not individual seats.
 - **Start** when ready threshold met (all ready or countdown).
 
 ### Deal
 
 - Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)): 4 `wayfarer`, 1 `herbalist`, 1 `seer`, 2 `witch`.
-- Server **shuffles** and deals each seat a unique **`role_id`**—no player choice; roles stay secret gameplay.
-- Independently (same Deal pass or a second server shuffle): assign **`teen_id`** from **T01–T12** so the match uses **8 distinct** teens—no duplicate avatars on the circle. **Teen is cosmetic only** (display name/sprite); **no correlation** with `role_id` (true random on server; clients cannot seed or predict pairings).
+- Server runs **three independent shuffles** at Deal (`dealRandomizedPlacement` in `packages/shared/src/match/deal.ts`):
+  1. **Players → pillows** (`seatIndex` 0–7),
+  2. **Roles → seats** (fixed 8p deck),
+  3. **Teens → seats** (8 distinct IDs from T01–T12).
+- Join order does not determine pillow, teen, or role; there is **no correlation** among the three (server RNG only).
 - Each client receives **private** `role_id`, faction, night-action rules, and **own** `teen_id`; other seats show assigned teen sprites on the circle without revealing roles.
 - Cantor line: *“The host is seated. Bow your heads—the first night begins.”*
 

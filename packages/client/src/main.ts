@@ -137,6 +137,9 @@ const lobbyListMsg = document.getElementById("lobby-list-msg")!;
 const lobbyPlayBtn = document.getElementById("lobby-play-btn") as HTMLButtonElement;
 const lobbyCancelBtn = document.getElementById("lobby-cancel-btn") as HTMLButtonElement;
 const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
+const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
+const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
+const matchStage = document.querySelector(".match-stage") as HTMLElement;
 
 const voteSeatList = document.getElementById("vote-seat-list")!;
 const voteStatus = document.getElementById("vote-status")!;
@@ -618,8 +621,8 @@ function connect(): void {
   socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = `Round — tap Ready when seated`;
-    readyBtn.hidden = false;
+    phaseLabel.textContent = "Waiting for players…";
+    readyBtn.hidden = true;
     send({
       type: "join",
       matchId: activeLobbyId,
@@ -709,6 +712,7 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
   clearMatchChatLog();
   setChatChannel("lobby");
   disconnectUniversalChat();
+  showMatchShell();
   connect();
 }
 
@@ -1275,14 +1279,38 @@ function renderPortraitSlots(): void {
   applyPortraitFill(matchPortraitFill);
 }
 
+function renderWaitingLobby(): void {
+  if (!publicState || publicState.phase !== "lobby") {
+    lobbyWaitingPanel.hidden = true;
+    matchStage.classList.remove("match-stage--dimmed");
+    return;
+  }
+  const { fillCount, required } = publicState.lobby;
+  lobbyWaitingPanel.hidden = false;
+  matchStage.classList.add("match-stage--dimmed");
+  lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
+  phaseBannerText.textContent = "Waiting for players";
+  phaseLabel.textContent =
+    fillCount < required
+      ? `${required - fillCount} more to start`
+      : "Deal — shuffling seats…";
+}
+
 function render(): void {
   if (!publicState) return;
   updatePhaseBanner();
   startCountdown();
+  renderWaitingLobby();
+  if (publicState.phase === "lobby") {
+    readyBtn.hidden = true;
+    renderCircle();
+    renderPortraitSlots();
+    return;
+  }
   phaseLabel.textContent = `Round ${publicState.round}${
     publicState.winner ? ` · Winner: ${publicState.winner.winner}` : ""
   }`;
-  readyBtn.hidden = publicState.phase !== "lobby";
+  readyBtn.hidden = true;
   if (publicState.phase !== "day" || publicState.day.subphase !== "vote") {
     pendingVoteTarget = undefined;
   }
