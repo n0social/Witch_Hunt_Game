@@ -7,7 +7,7 @@
 | 4 | Wayfarer | `wayfarer` | Pilgrim |
 | 1 | Sister of Salves | `herbalist` | Pilgrim |
 | 1 | Seer | `seer` | Pilgrim |
-| 2 | Night Acolyte | `acolyte` | Coven |
+| 2 | Witch | `acolyte` | Coven |
 
 **Four unique secret role types** at 8 players (Wayfarer is duplicated four times as deck filler). Full 23-role index: [`roles.md`](./roles.md).
 
@@ -28,10 +28,10 @@ With **8** of **12** slots visible, hide slots 9–12 in `slots.json`. Even spac
 
 Suggested emphasis (art QA):
   - Seer + Sister often opposite arc (easier UI pointer sweeps)
-  - Acolytes never share same teen silhouette keys if possible
+  - Witches never share same teen silhouette keys if possible
 ```
 
-**Semi-open lobby copy** (matches rules): “This circle includes a **Seer** and **Sister of Salves**.” Do **not** hint Acolyte count in v1.
+**Semi-open lobby copy** (matches rules): “This circle includes a **Seer** and **Sister of Salves**.” Do **not** hint Witch count in v1.
 
 **Night wake order** (subset): Sister of Salves → Coven kill → Seer — see full order in [`../../roles.md#night-wake-order`](../../roles.md#night-wake-order).
 
@@ -69,7 +69,7 @@ Road fellowship in pixel RPG inns; *Oregon Trail* party portraits; pilgrims in b
 ### 32px production notes
 
 - Export four **silhouette regression tests** in one row—must tell apart at 24px display height on rug ([`../../level-design.md#qa-checklist`](../../level-design.md#qa-checklist)).
-- Wayfarer is the **palette anchor** for “normal pilgrim”; keep saturated accents off Wayfarers so **Seer purple** and **acolyte green cuff** pop by contrast when they transform.
+- Wayfarer is the **palette anchor** for “normal pilgrim”; keep saturated accents off Wayfarers so **Seer purple** and **Witch green cuff** (`acolyte` skin) pop by contrast when they transform.
 
 ### Station
 
@@ -175,7 +175,7 @@ Slightly “chosen” teen: optional **single** amethyst pin on cloak (day only,
 
 ### 8p art brief
 
-Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.” Marketing still: Seer centered, four Wayfarer silhouettes behind, **no** acolyte faces shown.
+Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.” Marketing still: Seer centered, four Wayfarer silhouettes behind, **no** Witch faces shown.
 
 ### Mood keywords
 
@@ -183,17 +183,17 @@ Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.
 
 ---
 
-## 4. Night Acolyte (×2)
+## 4. Witch (×2)
 
 | | |
 | --- | --- |
 | **`role_id`** | `acolyte` |
-| **Display title** | Night Acolyte |
+| **Display title** | Witch |
 | **Copies at 8p** | 2 |
 
 ### Visual archetype
 
-Two wolves among six sheep—**identical role skin**, **different teen days** mandatory. Coven kill UI shows **living silhouettes on the circle** + **name list** for conspirators ([`../../roles.md`](../../roles.md)); never render partner’s acolyte sprite on your client.
+Two wolves among six sheep—**identical role skin**, **different teen days** mandatory. Coven kill UI shows **living silhouettes on the circle** + **name list** for conspirators ([`../../roles.md`](../../roles.md)); never render partner’s Witch sprite on your client.
 
 ### Design references
 
@@ -214,9 +214,9 @@ Two teens that **contradict** each other in silhouette (e.g. wide hat + narrow s
 
 ### 32px production notes
 
-- **One** acolyte role sheet reused for both seats; differentiation = `teen_id` only.
-- Coven kill confirm: VFX at `cauldron_e` — green steam burst; silhouettes on rug **do not** change to witch forms.
-- If both acolytes alive, UI name panel lists two **display names**; art for banner uses text only, no dual portrait.
+- **One** Witch (`acolyte`) role sheet reused for both seats; differentiation = `teen_id` only.
+- Coven kill confirm: VFX at `cauldron_e` — green steam burst; silhouettes on rug **do not** change to role forms for other clients.
+- If both Witches alive, UI name panel lists two **display names**; art for banner uses text only, no dual portrait.
 
 ### Station
 
@@ -228,7 +228,7 @@ Card: hooded figure **from behind** toward cauldron (no face). Card back for Cov
 
 ### Mood keywords
 
-`two acolytes`, `same skin two teens`, `green cuff left`, `cauldron east`, `silhouette kill UI`, `hidden among six pilgrims`
+`two witches`, `same skin two teens`, `green cuff left`, `cauldron east`, `silhouette kill UI`, `hidden among six pilgrims`
 
 ---
 
@@ -239,7 +239,7 @@ Card: hooded figure **from behind** toward cauldron (no face). Card back for Cov
 | Wayfarer (×4) | Earth tunics, varied | — | Rug warm wood |
 | Sister of Salves | Teal-gray apron hint | Teal vial glow | SW desk emissive |
 | Seer | Neutral teen + tiny pin | Purple + white eyes | Crystal emissive |
-| Night Acolyte (×2) | Neutral teens | Green cuff + void hood | Cauldron emissive |
+| Witch (×2) | Neutral teens | Green cuff + void hood | Cauldron emissive |
 
 Global night: **−35–45%** ambient, purple grade, moonbeam on rug — [`../../level-design.md#phase-night`](../../level-design.md#phase-night). Owner role accents sit **above** grade, never on other players.
 
@@ -250,7 +250,7 @@ Global night: **−35–45%** ambient, purple grade, moonbeam on rug — [`../..
 1. **12 teens** + silhouette pass (Wayfarer seats depend on this).
 2. **4 role skins:** `herbalist`, `seer`, `acolyte` (+ no skin for `wayfarer`).
 3. Sanctum interactables emissive: `crystal_sw`, `cauldron_e`, potion desk, rug pentacle pulse.
-4. Owner `transform_in` for Seer → Acolyte → Sister (order by dramatic read in tutorial).
+4. Owner `transform_in` for Seer → Witch → Sister (order by dramatic read in tutorial).
 
 Defer non-8p roles per [`roles.md`](./roles.md) until lobby expands past 8.
 

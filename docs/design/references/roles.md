@@ -4,7 +4,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Related:** [`../../character-design.md`](../../character-design.md) (32×32 pixel rules) · [`../../level-design.md`](../../level-design.md) (sanctum stations & interactables) · [`roles-8p-deck.md`](./roles-8p-deck.md) (v1 default **8-player** lineup depth)
 
-**v1 lobby:** Fixed **8 players** per match. Default deck: **4 Wayfarer** + **Sister of Salves** + **Seer** + **2 Night Acolyte** (see [`../../roles.md#default-deck-v1--8-players-only`](../../roles.md#default-deck-v1--8-players-only)). Shorthand: [`roles-8p-deck.md`](./roles-8p-deck.md).
+**v1 lobby:** Fixed **8 players** per match. Default deck: **4 Wayfarer** + **Sister of Salves** + **Seer** + **2 Witch** (see [`../../roles.md#default-deck-v1--8-players-only`](../../roles.md#default-deck-v1--8-players-only)). Shorthand: [`roles-8p-deck.md`](./roles-8p-deck.md).
 
 ---
 
@@ -293,12 +293,12 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 ## Coven — shared ritual kill
 
-### Night Acolyte
+### Witch
 
 | | |
 | --- | --- |
-| **`role_id`** | `acolyte` |
-| **Display title** | Night Acolyte |
+| **`role_id`** | `acolyte` (stable code id; UI display **Witch**) |
+| **Display title** | Witch |
 | **8-player deck** | **in-v1-deck-8p** (×2) |
 
 **Visual archetype:** By day, another pilgrim on the rug; by night (owner view), hooded apprentice of the attic’s true faith—green cuff marks the covenant.
@@ -307,11 +307,11 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Night transform:** **Deep hood** (face void); **black-violet robe** (`#1a1528` / `#2d2540`); **green cuff band** on visible wrist (`#3d9a5c`, 2px tall band); hands steepled or one claw-forward for kill UI.
 
-**32px notes:** Hood bump = key silhouette; **never** show acolyte sprite on other living players—kill UI uses **silhouettes + name panel** ([`../../roles.md`](../../roles.md)).
+**32px notes:** Hood bump = key silhouette; **never** show partner’s Witch (`acolyte`) sprite on other living players—kill UI uses **silhouettes + name panel** ([`../../roles.md`](../../roles.md)).
 
 **Station:** **Cauldron** (`cauldron_e`).
 
-**Mood keywords:** `hooded acolyte`, `green cuff`, `cult initiate`, `cauldron`, `coven kill`, `masked pilgrim`
+**Mood keywords:** `hooded witch`, `green cuff`, `coven witch`, `cauldron`, `coven kill`, `masked pilgrim`
 
 ---
 
@@ -389,7 +389,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | **Display title** | False Witness |
 | **8-player deck** | **not-in-v1-deck-8p** |
 
-**Visual archetype:** Snitch in pilgrim skin—smudged mask at night, planting false acolyte shapes in others’ visions.
+**Visual archetype:** Snitch in pilgrim skin—smudged mask at night, planting false **Witch** card reads in investigators’ visions.
 
 **Design references:** Smear campaign / tabloid woodcuts; *Ace Attorney* false testimony vibe; masked black outfit sample; greasepaint job interview gone wrong; Salem false accusation narratives (respectful).
 
@@ -399,7 +399,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Station:** **Bookshelf** (north-east seating wall).
 
-**Mood keywords:** `false witness`, `smudged mask`, `frame job`, `fake acolyte`, `bookshelf whisper`, `snitch`
+**Mood keywords:** `false witness`, `smudged mask`, `frame job`, `fake witch card`, `bookshelf whisper`, `snitch`
 
 ---
 
@@ -483,7 +483,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Design references:** Double agent spy posters; *Among Us* emergency tone **without** meme copy; pilgrim + subtle wrong detail (upside-down pin); wolf-in-sheep’s-clothing woodcut **symbol**.
 
-**Night transform:** **Fake acolyte overlay** UI skin (green cuff **ghosted** 50%) on still-teen body; optional split palette left pilgrim / right dark.
+**Night transform:** **Fake Witch overlay** UI skin (green cuff **ghosted** 50%) on still-teen body; optional split palette left pilgrim / right dark.
 
 **32px notes:** Sprite may stay teen; transform = UI chrome primarily per anti-datamine goals.
 
@@ -523,13 +523,13 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | **Display title** | Rival Cultist |
 | **8-player deck** | **not-in-v1-deck-8p** |
 
-**Visual archetype:** Second hidden circle—similar hood to acolyte but **crimson** accent and competing insignia; eliminates other evils then fights for parity.
+**Visual archetype:** Second hidden circle—similar hood to Witch (`acolyte`) but **crimson** accent and competing insignia; eliminates other evils then fights for parity.
 
 **Design references:** Rival gang colors in pixel beat-em-ups; two cults folklore; *Hellsing* opposing orders **simplified**; red vs green faction coding in RTS games; schismatic chapel imagery.
 
-**Night transform:** Hooded like acolyte but **crimson cuff** (`#9a3d3d`) and **split chevron** badge on chest (2×3 px).
+**Night transform:** Hooded like Witch (`acolyte`) but **crimson cuff** (`#9a3d3d`) and **split chevron** badge on chest (2×3 px).
 
-**32px notes:** Must silhouette-differ from acolyte at thumbnail (crimson band + chevron).
+**32px notes:** Must silhouette-differ from Witch (`acolyte`) at thumbnail (crimson band + chevron).
 
 **Station:** **Cauldron** (alternate VFX palette crimson steam).
 
@@ -553,7 +553,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | `elder` | Elder | out |
 | `binder` | Stockade Binder | out |
 | `confessor` | Confessor | out |
-| `acolyte` | Night Acolyte | in |
+| `acolyte` | Witch | in |
 | `hex_thief` | Hex Snatcher | out |
 | `matriarch` | Coven Mother | out |
 | `black_scribe` | Black Ledger Scribe | out |

@@ -172,7 +172,7 @@ At night the room **dims** (moonbeam on the rug, cauldron/crystal emissive). Gam
 | Viewer state | Other living teens | Your own teen |
 | --- | --- | --- |
 | **You are not awake this night step** | **Silhouette / blacked-out** teen (same pose, no role art, no readable shirt runes) | Your teen also silhouette **except** during your wake window |
-| **Your role is awake** (ability or Coven meet) | Others remain **silhouette only** | **Transform** into your **role form** (Oracle, Initiate, Matriarch, etc.) for the action UI |
+| **Your role is awake** (ability or Coven meet) | Others remain **silhouette only** | **Transform** into your **role form** (Seer, Witch, Coven Mother, etc.) for the action UI |
 | **You are eliminated** | N/A | Spectator; no transforms |
 
 **Critical secrecy rule:** You **never** see another living player’s role transformation—only their **silhouette**. If they are awake on the server, you still see a blacked-out teen (optional: subtle “awake” shimmer on *all* silhouettes so timing isn’t leaked by art).

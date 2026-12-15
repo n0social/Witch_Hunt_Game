@@ -30,7 +30,7 @@ A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, a
 | [assets/reference/ui-medieval-kit.png](assets/reference/ui-medieval-kit.png) | UI kit reference |
 | [assets/reference/ui-buttons-kit.png](assets/reference/ui-buttons-kit.png) | Buttons / settings UI kit |
 
-**v1 lobby:** fixed **8 players** (4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte); server **random** secret roles and **distinct** teen avatars (T01–T12) per match at Deal—no lobby pick.
+**v1 lobby:** fixed **8 players** (4 Wayfarer + Sister of Salves + Seer + 2 Witch); server **random** secret roles and **distinct** teen avatars (T01–T12) per match at Deal—no lobby pick.
 
 ## Sources (research)
 

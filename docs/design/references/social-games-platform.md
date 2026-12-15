@@ -153,7 +153,7 @@ References: [Mafiagg rules](https://mafiagg.com/en/guides/how-to-play-mafia), [M
 | --- | --- | --- |
 | FB Mafia community / canvas lore | 10, 16 tables ([level-design.md](../../level-design.md)) | **8** — readability on mobile circle, faster sessions |
 | Modern auto-Mafia | 5–16; **7–9** “classic party” ([hosting guide](https://mafiagg.com/en/guides/host-a-mafia-night)) | **8** matches classic 2-Mafia tables at ManyMini scale |
-| Deck table | — | 4 Wayfarer + Salves + Seer vs 2 Acolyte ([roles.md](../../roles.md)) |
+| Deck table | — | 4 Wayfarer + Salves + Seer vs 2 Witch ([roles.md](../../roles.md)) |
 
 **No Cantor seat:** narrator is not +1 player ([automated-cantor.md](../../automated-cantor.md)).
 

@@ -32,7 +32,7 @@ You do **not** need multiple full room paintings for day and night—use one mas
 
 ## Player count (v1 locked)
 
-**Witch Hunt v1** ships **exactly 8** pilgrim seats on the binding rug—no flexible 6–12 lobby. Deck: **4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte** ([`roles.md`](./roles.md)). Matchmaking always targets **8** ([`platform.md`](./platform.md)).
+**Witch Hunt v1** ships **exactly 8** pilgrim seats on the binding rug—no flexible 6–12 lobby. Deck: **4 Wayfarer + Sister of Salves + Seer + 2 Witch** ([`roles.md`](./roles.md)). Matchmaking always targets **8** ([`platform.md`](./platform.md)).
 
 Rationale: Facebook Mafia–style tables often played **8–10**; a fixed **8** keeps mobile UI, silhouettes, and deal math simple for first ship. Lobby is **only players** (no Cantor seat).
 

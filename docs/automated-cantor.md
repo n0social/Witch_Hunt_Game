@@ -43,7 +43,7 @@ stateDiagram-v2
 
 ### Deal
 
-- Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)): 4 `wayfarer`, 1 `herbalist`, 1 `seer`, 2 `acolyte`.
+- Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)): 4 `wayfarer`, 1 `herbalist`, 1 `seer`, 2 `witch`.
 - Server **shuffles** and deals each seat a unique **`role_id`**—no player choice; roles stay secret gameplay.
 - Independently (same Deal pass or a second server shuffle): assign **`teen_id`** from **T01–T12** so the match uses **8 distinct** teens—no duplicate avatars on the circle. **Teen is cosmetic only** (display name/sprite); **no correlation** with `role_id` (true random on server; clients cannot seed or predict pairings).
 - Each client receives **private** `role_id`, faction, night-action rules, and **own** `teen_id`; other seats show assigned teen sprites on the circle without revealing roles.
@@ -134,7 +134,7 @@ Voice-over optional; text log is authoritative.
 
 | Players in match | Roles dealt |
 | ---: | --- |
-| **8** (v1 only) | 4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte ([roles.md](./roles.md#default-deck-v1--8-players-only)) |
+| **8** (v1 only) | 4 Wayfarer + Sister of Salves + Seer + 2 Witch ([roles.md](./roles.md#default-deck-v1--8-players-only)) |
 
 **8 is even**; day vote ties are handled by [tie policy](#day-vote-ui) above.
 

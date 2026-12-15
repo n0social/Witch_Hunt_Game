@@ -101,7 +101,7 @@ Derived from **6-up class sample** — use as **costume vocabulary**, not final 
 | Blond hero / red shirt | Wayfarer (unchanged at night = no transform) |
 | Grey helm + cape | **Constable**, **Bulwark** |
 | Purple witch hat + robes | **Seer**, Coven adepts |
-| Masked black outfit | **Night Acolyte**, **Hex Snatcher**, **False Witness** |
+| Masked black outfit | **Witch** (`witch`), **Hex Snatcher**, **False Witness** |
 | Green tunic + buckle | **Witch-Finder**, forest pilgrim teens |
 | Elf / gown + jewel | **Nymph**, **Elder** (softened) |
 
@@ -111,7 +111,7 @@ Derived from **6-up class sample** — use as **costume vocabulary**, not final 
 | --- | ---: | --- |
 | No transform | 2 | Wayfarer, Doubter |
 | Pilgrim powers | 10 | Seer, Elder, Nymph, … |
-| Coven | 8 | Acolyte, Coven Mother, … |
+| Coven | 8 | Witch (`witch`), Coven Mother, … |
 | Oddballs | 3 | False Convert, etc. |
 | **Total role skins** | **23** | See [`roles.md`](./roles.md) totals |
 

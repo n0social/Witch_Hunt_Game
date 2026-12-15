@@ -649,7 +649,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 | C1 spiky blond | **T06 Brett** hair shape | Red hero vest literal |
 | C2 helm + cape | **T07 Marissa** cloak **drape length** on one side only | Helm, shoulder width |
 | C3 witch hat | — | Hat / robes |
-| C4 ninja mask | — | Mask (reserved Acolyte night) |
+| C4 ninja mask | — | Mask (reserved Witch / `witch` night) |
 | C5 green tunic + buckle | **T08 Miguel** flannel palette | Cowlick → **T04** if needed |
 | C6 elf gown | **T09 Aisha** asymmetry logic | Ears, gown |
 

@@ -13,7 +13,7 @@ Mechanics match Mafia / Werewolf. **Flavor:** a dozen **1980s high-schoolers** a
 | Faction | Who they are | Win condition |
 | --- | --- | --- |
 | **Pilgrims** | Travelers of the host—innocent of the hidden craft | Eliminate every **Coven** player |
-| **Coven** | Witches and acolytes wearing pilgrim shapes | Coven alive ≥ Pilgrims alive |
+| **Coven** | Witches wearing pilgrim shapes | Coven alive ≥ Pilgrims alive |
 | **Lone Heretic** *(optional)* | Neutral pilgrim with their own omen | Special parity — [gameplay.md](./gameplay.md) |
 | **Rival Cult** *(optional)* | Second hidden circle | Eliminate other evils, then parity |
 
@@ -83,11 +83,11 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 | `role_id` | Display title | Ability | Transform (you only) | Station |
 | --- | --- | --- | --- | --- |
-| `acolyte` | **Night Acolyte** | Join Coven kill vote | Hooded **acolyte**, green cuff | Cauldron |
+| `witch` | **Witch** | Join Coven kill vote | Hooded **Witch** night skin, green cuff | Cauldron |
 | `hex_thief` | **Hex Snatcher** | Block one night ability | Shadow from fingers | Floor crack |
 | `matriarch` | **Coven Mother** | Silence one player next day (named at dawn) | Crown + veil | Grimoire |
 | `black_scribe` | **Black Ledger Scribe** | Investigate one (private) | Floating script | Altar |
-| `false_witness` | **False Witness** | Smear one; investigators see fake Acolyte | Smudged mask | Bookshelf |
+| `false_witness` | **False Witness** | Smear one; investigators see fake **Witch** card | Smudged mask | Bookshelf |
 | `mad_prophet` | **Mad Prophet** | Independent kill | Jagged aura | Cauldron |
 | `mourning_witch` | **Mourning Witch** | Kill non-Wayfarer only | Veil + thorns | Hearth |
 | `mesmerist` | **Circle Mesmerist** | Control one vote next day | Spiral eyes | Rug |
@@ -113,13 +113,13 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Pilgrim — baseline | 2 | Wayfarer, Doubter |
 | Pilgrim — specialists | 5 | Sister of Salves, Bulwark, **Nymph**, Two-by-Two Witness, **Constable** |
 | Pilgrim — leaders (*pick 1 per game*) | 5 | **Seer**, Witch-Finder, **Elder**, Stockade Binder, Confessor |
-| Coven | 8 | Night Acolyte, Hex Snatcher, Coven Mother, Black Ledger Scribe, False Witness, Mad Prophet, Mourning Witch, Circle Mesmerist |
+| Coven | 8 | Witch, Hex Snatcher, Coven Mother, Black Ledger Scribe, False Witness, Mad Prophet, Mourning Witch, Circle Mesmerist |
 | Optional neutrals | 3 | False Convert, Lone Heretic, Rival Cultist |
 | **Secret roles total** | **23** | All rows above |
 | Teen avatars (cosmetic) | 12 | T01–T12 — not secret roles |
 | Host (non-card) | 1 | Cantor |
 
-**Per active game (v1 default — 8 players):** 4 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 Night Acolyte = **8 seats** — only **4 unique role types** beyond filler, plus Wayfarer copies.
+**Per active game (v1 default — 8 players):** 4 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 **Witch** = **8 seats** — only **4 unique role types** beyond filler, plus Wayfarer copies.
 
 **Night skins to ship (full roster):** 23 role transforms + 12 teen silhouettes (+ Cantor optional).
 
@@ -140,7 +140,7 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Marshal / Sheriff | **Constable** |
 | Judge | **Elder** |
 | Jailer | **Stockade Binder** |
-| Initiate / Thug | **Night Acolyte** |
+| Initiate / Thug | **Witch** (`witch`) |
 | Godfather | **Coven Mother** |
 | Lawyer | **Black Ledger Scribe** |
 | Snitch | **False Witness** |
@@ -155,7 +155,7 @@ Matchmaking and deal logic use **one** table at ship. Larger tables are out of s
 
 | Players | Pilgrim line | Coven line |
 | ---: | --- | --- |
-| **8** | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 **Night Acolyte** |
+| **8** | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 **Witch** |
 
 Semi-open lobby copy example: “This circle includes a **Seer** and **Sister of Salves**.”
 
@@ -187,8 +187,8 @@ Details: [automated-cantor.md](./automated-cantor.md).
 
 ```text
 faction:     pilgrim | coven | neutral
-role_id:     wayfarer | seer | nymph | herbalist | acolyte | matriarch | ...
-display_key: UI string — "Seer", "Nymph", "Night Acolyte", …
+role_id:     wayfarer | seer | nymph | herbalist | witch | matriarch | ...
+display_key: UI string — "Seer", "Nymph", "Witch", …
 teen_id:     T01..T12
 night_skin:  role_id + variant — owner client only
 silhouette:  teen_id + "_night"

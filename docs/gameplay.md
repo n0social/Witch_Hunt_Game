@@ -16,7 +16,7 @@ There is **no town overworld** in v1—only this room.
 | Mafia idiom | Pilgrim / Coven title |
 | --- | --- |
 | Civilian / Villager | **Wayfarer** (Pilgrim) |
-| Mafia / Thug | **Night Acolyte** (Coven) |
+| Mafia / Thug | **Witch** (Coven; `role_id` `witch`) |
 | Mobster | Coven adept (Hex Snatcher, Coven Mother, …) |
 | Detective / Seer | **Seer** |
 | Godfather | **Coven Mother** |
@@ -63,7 +63,7 @@ Details: [automated-cantor.md](./automated-cantor.md).
 | Wayfarer | 4 |
 | Sister of Salves | 1 |
 | Seer | 1 |
-| Night Acolyte | 2 |
+| Witch | 2 |
 
 **Automated flow:** Night (ordered actions + Coven kill) → Dawn log → Day chat + vote. **No kill night 1**. Full role roster for future modes: [roles.md](./roles.md) · art direction: [design/references/roles.md](./design/references/roles.md).
 
@@ -83,7 +83,7 @@ Resolve roles in order. Skip roles not in the deck. After all wakes, night ends.
 | 4 | Sister of Salves | `herbalist` |
 | 5 | Bulwark | `bulwark` |
 | 6 | Black Ledger Scribe | `black_scribe` |
-| 7 | **Coven — choose victim** | `acolyte` + adepts |
+| 7 | **Coven — choose victim** | `witch` + adepts |
 | 8 | Rival Cult kill | `rival` (optional) |
 | 9 | Leader wake | `seer`, `witchfinder`, `elder`, `binder`, `confessor` |
 | 10 | Mad Prophet | `mad_prophet` |
@@ -103,7 +103,7 @@ Resolve roles in order. Skip roles not in the deck. After all wakes, night ends.
 All **display titles**, abilities, and `role_id` values live in [roles.md](./roles.md). Summary:
 
 - **Pilgrims:** **Wayfarers** (vote only) plus specialists (**Sister of Salves**, **Bulwark**, **Nymph**, **Two-by-Two Witness**, **Constable**) and one **leader** (**Seer**, **Witch-Finder**, **Elder**, **Stockade Binder**, or **Confessor**).
-- **Coven:** **Night Acolytes** (shared kill) plus adepts (**Hex Snatcher**, **Coven Mother**, **Black Ledger Scribe**, **False Witness**, **Mad Prophet**, **Mourning Witch**, **Circle Mesmerist**).
+- **Coven:** **Witches** (`witch`, shared kill) plus adepts (**Hex Snatcher**, **Coven Mother**, **Black Ledger Scribe**, **False Witness**, **Mad Prophet**, **Mourning Witch**, **Circle Mesmerist**).
 
 ---
 

@@ -61,7 +61,7 @@ SOUTH  └───────────────────────�
 
 | Landmark | Position | Volumes / materials | Gameplay / flavor |
 | --- | --- | --- | --- |
-| **Cauldron** | Mid-east on stone pad | Black iron lip (foreground layer), green brew surface | **Night Acolyte** kill confirm VFX (`cauldron_e`) |
+| **Cauldron** | Mid-east on stone pad | Black iron lip (foreground layer), green brew surface | **Witch** / Coven kill confirm VFX (`cauldron_e`) |
 | **Hearth fire** | Under/side of cauldron | Orange embers, low flame | Warm fill; stronger emissive at night |
 | **Skull staff** | Leans on cauldron | Bone skull topper, gnarled wood | Silhouette read; no interact |
 
