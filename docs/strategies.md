@@ -1,0 +1,149 @@
+# Witch Hunt — Strategies
+
+Social deduction in Witch Hunt rewards **logic**, **performance**, and **team coordination** under incomplete information. Mechanics match Mafia/Werewolf; this document translates classic faction strategy into the Witch Hunt theme.
+
+---
+
+## Information basics
+
+| What you know | Town | Coven |
+| --- | --- | --- |
+| Your own role | Yes | Yes |
+| Teammates | No (unless Mason-like roles added) | Yes, after night 1 meet |
+| Night kill target before dawn | No | Yes (when voting) |
+| Truth of claims | Only after kills / Oracle (if revealed) | You know Coven truth |
+
+**Fundamental lemma:** A living player’s claim is **cheap**. A revealed card is **evidence**. Play accordingly.
+
+---
+
+## Town strategy
+
+### Day 1 without deaths (first night no kill)
+
+- Watch **voting blocs** and **reluctance to accuse**.
+- Coven often **matches Town energy**—too agreeable, or pushing a weak mislynch.
+- Oracle usually **stays quiet** early; a Day 1 “perfect Oracle” list is often a Coven bluff.
+
+### Voting and ties
+
+- Under **Vendetta ties**, a divided Town wastes a day—Coven gains tempo. Pick a compromise suspect or split nominations intentionally to force Coven to take sides.
+- Under **majority lynch**, hesitation lets wolves hide in the abstainers. Track who never commits.
+
+### Reading behavior (soft tells)
+
+Research and tables vary; treat tells as **hints**, not proof:
+
+- Long-term **stress** from lying can show as over-explaining or shifting stories (Moore/Wired observation on sustained deception).
+- **Over-synchronization** with one player may indicate Coven—or deep Town trust.
+- **Parking votes** on easy targets (“lynch the quiet one”) is a classic wolf tactic.
+
+> Experienced groups: note-taking is devastating to Coven. Many hosts ban pens for balance.
+
+### Power roles
+
+| Role | Strategy |
+| --- | --- |
+| **Oracle** | Build a secret **trust chain** (1–2 players) before hard claiming. Full reveal when death is worth trading (e.g. two confirmed Coven if you will die next night). Beware Snitch smear. |
+| **Healer / Ward** | Self-protect rules vary; if allowed, self-heal only when you are a known headache. Protect revealed power or consensus “clear” players. |
+| **Jailer** | Jail removes vote and night power—strong but announces at dawn. Good on high sus, not on whims. |
+| **Judge** | Use double vote on pivotal days; stay hidden until it swings execution. |
+| **Marshal** | Night kills help Town but risk mis-shot; coordinate only if meta allows whispering (usually it does not). |
+
+### When to claim
+
+- **Claim Oracle** when you can **get a mislynch or secure parity** before the next night kill—not when you only have one red herring reading.
+- **Counter-claim wars** (two Oracles): Town must eliminate one; usually vote the claimant with weaker story or worse vote record.
+
+---
+
+## Coven strategy
+
+### Night kills
+
+| Target priority | Reason |
+| --- | --- |
+| Claimed Oracle / Judge | Removes verification |
+| Confirmed healers on clear targets | Opens kills later |
+| Loud coordinators | Town loses direction |
+| Avoid | Obvious no-info kills on lovers/siblings if those roles exist |
+
+**Spread suspicion:** Kill players who accused Coven members—frames accusers as “obvious revenge.”
+
+### Day play
+
+- **Anchor narratives:** “If I were Coven, would I X?” is effective because X is often meaningless.
+- **Bus** (vote fellow Coven) rarely on Day 1; save for when a teammate is doomed and you need Town credit.
+- **Fake power:** Oracle claims with **one true minus-one false** reading can sound credible across two days.
+- **Silence Matriarch** on a loud Town voter before a critical vote.
+
+### Numbers awareness
+
+Track **living count**. Coven wins at parity—sometimes **stop killing** (if rules allow no majority kill) is wrong; usually you still kill to reach parity faster. Know the exact threshold:
+
+$$\text{Coven win when: } |Coven| \geq |Town|$$
+
+Example: 3 Town, 2 Coven → one day mislynch + one night kill → 2 vs 2 → Coven wins.
+
+### Coordination without speaking (live)
+
+- Agree in night 1 on **daytime signals** (risky if Town watches).
+- Prefer **consistent kill pattern** over chaotic kills that look “random.”
+
+---
+
+## Role-specific traps
+
+| Situation | Town trap | Coven exploit |
+| --- | --- | --- |
+| Snitch in deck | Trust single Oracle reads | Smear the player Oracle will check |
+| Pretender | Think extra Coven in count | Fake parity math |
+| Mesmerist | Split votes look like apathy | Force hammer on mislynch |
+| Widow | “She didn’t kill me so I’m clear” | Avoid Villagers, kill power roles |
+| Mystery mode | No flips | Bluff past endgame; Town must track logic only |
+
+---
+
+## Advanced concepts
+
+### Probability (table sizing)
+
+Classic models suggest Coven count scales with $\sqrt{N}$ for balanced win rates in simplified theory; live games often favor Town slightly because discussion exposes inconsistencies. Adjust Coven count (2 vs 3 in 15+) if Town wins too often.
+
+### Modified coordination (theory)
+
+When day votes are random in simulations, Coven can sometimes improve odds by **coordinating day votes** against a designated Town player if a Coven member would be eliminated—real tables are not random; still, **vote as a bloc** when safe.
+
+### Metagame (repeat players)
+
+Davidoff noted repeat groups reward **reputation** over one-game deceit. Long-running Witch Hunt nights: being believed when Town matters more than one Coven win.
+
+---
+
+## Facilitator tips (fair, dramatic games)
+
+- Keep night **snappy**; day **bounded** (timer) to avoid fatigue.
+- Enforce ghost silence strictly—one dead whisper can ruin a game.
+- At parity, **announce Coven win** immediately; do not drag out performative votes.
+- For new players: standard reveals, first night no kill, semi-open role list.
+
+---
+
+## Strategy by game length
+
+| Stage | Town focus | Coven focus |
+| --- | --- | --- |
+| Early | Observe; avoid panic mislynch | Blend; light accusations |
+| Mid | Press claims; protect Oracle info pipeline | Remove specialists; sow doubt |
+| Late | Count roles; force claim resolutions | Reach parity; may openly coordinate |
+
+---
+
+## Summary
+
+- **Town** wins by **structured elimination** of Coven, not by winning every argument.
+- **Coven** wins by **parity**, not by perfect stealth—one good day is enough.
+- **Power roles** win by **information tempo**: when to hide, when to reveal, whom to save.
+- **Roleplay** is a weapon: in-character lies feel true; stay in genre and keep the table fun.
+
+See [rules.md](./rules.md) for mechanics and [gameplay.md](./gameplay.md) for roles and night order.
