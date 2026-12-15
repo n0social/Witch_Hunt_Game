@@ -172,7 +172,7 @@ export class MatchRoom {
         this.engine.advanceNightStep();
       }
     } else if (this.engine.state.phase === "day") {
-      if (this.engine.state.dayVotes.size === 0) {
+      if (!this.engine.state.dayVoteOpen) {
         this.engine.openDayVote();
       } else {
         this.engine.resolveDayVote();
@@ -227,10 +227,13 @@ export class MatchRoom {
         semiOpenHint: SEMI_OPEN_LOBBY_HINT,
       },
       day: {
+        subphase:
+          phase === "day" ? (st.dayVoteOpen ? "vote" : "discussion") : null,
         discussionEndsAtMs:
-          phase === "day" && st.dayVotes.size === 0 ? st.phaseEndsAtMs : null,
-        voteEndsAtMs:
-          phase === "day" && st.dayVotes.size > 0 ? st.phaseEndsAtMs : null,
+          phase === "day" && !st.dayVoteOpen ? st.phaseEndsAtMs : null,
+        voteEndsAtMs: phase === "day" && st.dayVoteOpen ? st.phaseEndsAtMs : null,
+        votesSubmitted: st.dayVoteLocked.size,
+        votesEligible: st.seats.filter((s) => s.alive && s.playerId).length,
         lastVoteTally: st.lastVoteTally,
       },
     };
@@ -266,12 +269,21 @@ export class MatchRoom {
         ? (this.engine.state.pendingSeerResults.get(seat.seatIndex) ?? null)
         : null;
 
+    const engSt = this.engine.state;
+    const voteLocked = seat !== undefined && engSt.dayVoteLocked.has(seat.seatIndex);
+    const myVoteTarget =
+      seat !== undefined ? (engSt.dayVotes.get(seat.seatIndex) ?? null) : null;
+
     return {
       type: "private_state",
       seatIndex: seat?.seatIndex ?? null,
       roleId: seat?.roleId ?? null,
       faction: seat?.roleId ? factionOf(seat.roleId) : null,
       teenId: seat?.teenId ?? null,
+      day: {
+        voteLocked,
+        myVoteTarget: voteLocked ? myVoteTarget : null,
+      },
       night: {
         stepId: cur?.id ?? null,
         legalTargets,

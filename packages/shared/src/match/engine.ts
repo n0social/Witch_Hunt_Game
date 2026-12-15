@@ -35,6 +35,8 @@ export type MatchEngineState = {
   dayVoteLocked: Set<number>;
   lastVoteTally: Record<number, number> | null;
   phaseEndsAtMs: number | null;
+  /** Discussion vs vote within day phase */
+  dayVoteOpen: boolean;
   lastNightRitualFailed: boolean;
 };
 
@@ -72,6 +74,7 @@ export class MatchEngine {
       dayVoteLocked: new Set(),
       lastVoteTally: null,
       phaseEndsAtMs: null,
+      dayVoteOpen: false,
       lastNightRitualFailed: false,
     };
   }
@@ -273,6 +276,7 @@ export class MatchEngine {
     this.state.dayVotes = new Map();
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
+    this.state.dayVoteOpen = false;
     this.log("Speak your conscience.");
     this.state.phaseEndsAtMs = this.schedule(this.config.discussionMs);
   }
@@ -280,6 +284,7 @@ export class MatchEngine {
   /** Transition discussion → vote (server timer or stub skip) */
   openDayVote(): void {
     if (this.state.phase !== "day") return;
+    this.state.dayVoteOpen = true;
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
   }
 

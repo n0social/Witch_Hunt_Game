@@ -23,12 +23,13 @@ const displayName =
 
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
+const phaseBannerText = document.getElementById("phase-banner-text")!;
+const countdownEl = document.getElementById("countdown")!;
 const phaseLabel = document.getElementById("phase-label")!;
 const roleHint = document.getElementById("role-hint")!;
 const readyBtn = document.getElementById("ready-btn") as HTMLButtonElement;
 const cantorLog = document.getElementById("cantor-log")!;
 const nightActions = document.getElementById("night-actions")!;
-const dayVote = document.getElementById("day-vote")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
 const lobbyDev = document.getElementById("lobby-dev")!;
 const createLobbyBtn = document.getElementById("create-lobby-btn") as HTMLButtonElement;
@@ -37,6 +38,14 @@ const lobbyIdInput = document.getElementById("lobby-id-input") as HTMLInputEleme
 const displayNameInput = document.getElementById("display-name-input") as HTMLInputElement;
 const lobbyDevMsg = document.getElementById("lobby-dev-msg")!;
 
+const voteOverlay = document.getElementById("vote-overlay")!;
+const voteSeatList = document.getElementById("vote-seat-list")!;
+const voteStatus = document.getElementById("vote-status")!;
+const voteSubmitBtn = document.getElementById("vote-submit-btn") as HTMLButtonElement;
+const voteAbstainBtn = document.getElementById("vote-abstain-btn") as HTMLButtonElement;
+const voteTallyPanel = document.getElementById("vote-tally")!;
+const voteTallyList = document.getElementById("vote-tally-list")!;
+
 let publicState: PublicEnvelope | null = null;
 let privateState: PrivateEnvelope | null = null;
 let socket: WebSocket | undefined;
@@ -44,6 +53,12 @@ let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
 let activePlayerId = playerId;
 let activeDisplayName = displayName;
+
+/** Pending selection before confirm (vote subphase only) */
+let pendingVoteTarget: number | null | undefined = undefined;
+
+let countdownTimer: ReturnType<typeof setInterval> | null = null;
+let lastCantorLen = 0;
 
 const TEEN_COLORS: Record<TeenId, string> = {
   T01: "#6b8cce",
@@ -93,17 +108,83 @@ function buildWsUrl(): string {
   return `${proto}://${location.host}/ws?${q.toString()}`;
 }
 
+function startCountdown(): void {
+  if (countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = setInterval(updateCountdown, 250);
+  updateCountdown();
+}
+
+function phaseEndsAtMs(): number | null {
+  if (!publicState) return null;
+  if (publicState.phase === "day") {
+    return (
+      publicState.day.voteEndsAtMs ??
+      publicState.day.discussionEndsAtMs ??
+      null
+    );
+  }
+  return null;
+}
+
+function formatCountdown(msLeft: number): string {
+  const totalSec = Math.max(0, Math.ceil(msLeft / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function updateCountdown(): void {
+  const ends = phaseEndsAtMs();
+  if (ends === null) {
+    countdownEl.hidden = true;
+    return;
+  }
+  const left = ends - Date.now();
+  if (left <= 0) {
+    countdownEl.textContent = "0:00";
+    countdownEl.hidden = false;
+    return;
+  }
+  countdownEl.textContent = formatCountdown(left);
+  countdownEl.hidden = false;
+}
+
+function bannerForPhase(): string {
+  if (!publicState) return "Connecting…";
+  switch (publicState.phase) {
+    case "lobby":
+      return "Lobby";
+    case "deal":
+      return "Dealing roles";
+    case "dawn":
+      return "Dawn";
+    case "night":
+      return "Night";
+    case "day":
+      if (publicState.day.subphase === "vote") return "Voting";
+      return "Day discussion";
+    case "ended":
+      return publicState.winner
+        ? `Game over — ${publicState.winner.winner} win`
+        : "Game over";
+    default:
+      return String(publicState.phase);
+  }
+}
+
 function connect(): void {
   if (socket && socket.readyState !== WebSocket.CLOSED) {
     socket.close();
   }
   if (!activeLobbyId) {
+    phaseBannerText.textContent = "Lobby";
     phaseLabel.textContent = "Create or join a lobby to play";
     lobbyDev.hidden = false;
     displayNameInput.value = activeDisplayName;
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
+    phaseBannerText.textContent = "Lobby";
     phaseLabel.textContent = "Join via API to get a player token";
     lobbyDev.hidden = false;
     lobbyIdInput.value = activeLobbyId;
@@ -114,7 +195,8 @@ function connect(): void {
   lobbyDev.hidden = true;
   socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
-    phaseLabel.textContent = "Lobby — tap Ready";
+    phaseBannerText.textContent = "Lobby";
+    phaseLabel.textContent = `Round — tap Ready when seated`;
     readyBtn.hidden = false;
     send({
       type: "join",
@@ -127,13 +209,27 @@ function connect(): void {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
     if (msg.type === "state_snapshot") {
       publicState = msg;
+      syncCantorFromSnapshot(msg);
       render();
     } else if (msg.type === "private_state") {
       privateState = msg;
       renderRole();
       renderNight();
+      renderDayVote();
     } else if (msg.type === "cantor_line") {
       appendLog(msg.text);
+    } else if (msg.type === "phase_tick") {
+      if (publicState && publicState.phase === msg.phase) {
+        if (msg.endsAtMs !== null && publicState.phase === "day") {
+          if (publicState.day.subphase === "vote") {
+            publicState.day.voteEndsAtMs = msg.endsAtMs;
+          } else {
+            publicState.day.discussionEndsAtMs = msg.endsAtMs;
+          }
+        }
+        updateCountdown();
+        updatePhaseBanner();
+      }
     } else if (msg.type === "error") {
       appendLog(`Error: ${msg.message}`);
     }
@@ -141,6 +237,15 @@ function connect(): void {
   socket.addEventListener("close", () => {
     appendLog("Disconnected from server");
   });
+}
+
+function syncCantorFromSnapshot(msg: PublicEnvelope): void {
+  if (msg.cantorLog.length > lastCantorLen) {
+    for (let i = lastCantorLen; i < msg.cantorLog.length; i++) {
+      appendLog(msg.cantorLog[i], false);
+    }
+    lastCantorLen = msg.cantorLog.length;
+  }
 }
 
 async function apiPost<T>(path: string, body?: object): Promise<T> {
@@ -211,11 +316,26 @@ readyBtn.addEventListener("click", () => {
   readyBtn.disabled = true;
 });
 
-function appendLog(text: string): void {
+voteSubmitBtn.addEventListener("click", () => {
+  if (pendingVoteTarget === undefined || privateState?.day.voteLocked) return;
+  send({ type: "day_vote", targetSeatIndex: pendingVoteTarget });
+  pendingVoteTarget = undefined;
+});
+
+voteAbstainBtn.addEventListener("click", () => {
+  if (privateState?.day.voteLocked) return;
+  pendingVoteTarget = null;
+  send({ type: "day_vote", targetSeatIndex: null });
+  pendingVoteTarget = undefined;
+});
+
+function appendLog(text: string, scroll = true): void {
   const li = document.createElement("li");
   li.textContent = text;
   cantorLog.appendChild(li);
-  cantorLog.scrollTop = cantorLog.scrollHeight;
+  if (scroll) {
+    cantorLog.scrollTop = cantorLog.scrollHeight;
+  }
 }
 
 function renderRole(): void {
@@ -230,56 +350,186 @@ function renderRole(): void {
   }
 }
 
+function nightActionTitle(roleId: string, stepId: string | null): string {
+  if (stepId?.includes("coven_kill") || stepId?.includes("kill")) {
+    return "Coven kill vote";
+  }
+  switch (roleId) {
+    case "herbalist":
+      return "Heal a pilgrim";
+    case "seer":
+      return "Inspect a soul";
+    case "witch":
+      return "Coven action";
+    case "bulwark":
+      return "Shield a seat";
+    default:
+      return "Night action";
+  }
+}
+
 function renderNight(): void {
   nightActions.innerHTML = "";
   nightActions.hidden = true;
   if (!publicState || publicState.phase !== "night" || !privateState?.night.stepId) return;
-  if (privateState.night.legalTargets.length === 0 && !privateState.night.canPass) {
-    if (privateState.night.covenAllySeatIndices.length) {
-      const p = document.createElement("p");
-      p.textContent = `Coven allies at seats: ${privateState.night.covenAllySeatIndices.join(", ")}`;
-      nightActions.appendChild(p);
+
+  const { roleId, night } = privateState;
+  if (!roleId) return;
+
+  if (night.legalTargets.length === 0 && !night.canPass) {
+    if (night.covenAllySeatIndices.length) {
       nightActions.hidden = false;
+      const h = document.createElement("h3");
+      h.textContent = "Coven meet";
+      nightActions.appendChild(h);
+      const p = document.createElement("p");
+      p.className = "muted";
+      const names = night.covenAllySeatIndices.map((i) => seatLabel(i)).join(", ");
+      p.textContent = `Allies: ${names}`;
+      nightActions.appendChild(p);
     }
     return;
   }
+
   nightActions.hidden = false;
-  const stepId = privateState.night.stepId;
-  if (privateState.night.canPass) {
+  const title = document.createElement("h3");
+  title.textContent = nightActionTitle(roleId, night.stepId);
+  nightActions.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "action-grid";
+
+  if (night.canPass) {
     const pass = document.createElement("button");
-    pass.textContent = "Pass";
-    pass.onclick = () => send({ type: "night_action", stepId, action: { kind: "pass" } });
-    nightActions.appendChild(pass);
+    pass.type = "button";
+    pass.textContent = roleId === "herbalist" ? "Skip heal" : "Pass";
+    pass.onclick = () =>
+      send({ type: "night_action", stepId: night.stepId!, action: { kind: "pass" } });
+    grid.appendChild(pass);
   }
-  for (const seatIndex of privateState.night.legalTargets) {
+
+  const verb =
+    roleId === "herbalist"
+      ? "Heal"
+      : roleId === "seer"
+        ? "Inspect"
+        : roleId === "witch"
+          ? "Mark"
+          : "Target";
+
+  for (const seatIndex of night.legalTargets) {
     const btn = document.createElement("button");
+    btn.type = "button";
+    const seat = publicState.seats[seatIndex];
+    const teen = seat?.teenId ?? "";
     const name = seatLabel(seatIndex);
-    btn.textContent = `Target ${name}`;
+    btn.innerHTML = `<span>${verb} ${name}</span><span class="seat-teen">${teen}</span>`;
     btn.onclick = () =>
-      send({ type: "night_action", stepId, action: { kind: "target", seatIndex } });
-    nightActions.appendChild(btn);
+      send({
+        type: "night_action",
+        stepId: night.stepId!,
+        action: { kind: "target", seatIndex },
+      });
+    grid.appendChild(btn);
+  }
+  nightActions.appendChild(grid);
+
+  if (night.seerResult) {
+    const reveal = document.createElement("p");
+    reveal.className = "muted";
+    reveal.textContent = `Last vision: ${seatLabel(night.seerResult.targetSeatIndex)} is ${night.seerResult.faction}`;
+    nightActions.appendChild(reveal);
   }
 }
 
 function renderDayVote(): void {
-  dayVote.innerHTML = "";
-  dayVote.hidden = publicState?.phase !== "day";
-  if (!publicState || publicState.phase !== "day" || !privateState?.seatIndex) return;
-  const me = publicState.seats[privateState.seatIndex];
-  if (!me?.alive) return;
+  voteSeatList.innerHTML = "";
+  voteOverlay.hidden = true;
+  voteTallyPanel.hidden = true;
+  voteTallyList.innerHTML = "";
+
+  if (!publicState || publicState.phase !== "day") {
+    pendingVoteTarget = undefined;
+    return;
+  }
+
+  const tally = publicState.day.lastVoteTally;
+  if (tally && Object.keys(tally).length > 0) {
+    voteTallyPanel.hidden = false;
+    for (const [seatStr, count] of Object.entries(tally)) {
+      const idx = Number(seatStr);
+      const li = document.createElement("li");
+      li.textContent = `${seatLabel(idx)}: ${count} vote${count === 1 ? "" : "s"}`;
+      voteTallyList.appendChild(li);
+    }
+  }
+
+  if (publicState.day.subphase !== "vote") return;
+
+  const meIdx = privateState?.seatIndex;
+  const me = meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
+  const voteLocked = privateState?.day.voteLocked ?? false;
+  const myVote = privateState?.day.myVoteTarget;
+
+  if (!me?.alive) {
+    voteOverlay.hidden = true;
+    voteStatus.textContent = "You have been cast out — you cannot vote.";
+    return;
+  }
+
+  voteOverlay.hidden = false;
+
   for (const seat of publicState.seats) {
-    if (!seat.alive || seat.seatIndex === privateState.seatIndex) continue;
+    if (!seat.alive) continue;
+    if (seat.seatIndex === meIdx) continue;
+
+    const li = document.createElement("li");
     const btn = document.createElement("button");
-    btn.textContent = `Vote ${seatLabel(seat.seatIndex)}`;
-    btn.onclick = () => send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
-    dayVote.appendChild(btn);
+    btn.type = "button";
+    const teen = seat.teenId ?? "—";
+    const name = seat.displayName ?? seatLabel(seat.seatIndex);
+    btn.innerHTML = `<span><span class="seat-teen">${teen}</span> ${name}</span>`;
+    const selected =
+      voteLocked && myVote === seat.seatIndex
+        ? true
+        : !voteLocked && pendingVoteTarget === seat.seatIndex;
+    if (selected) btn.classList.add("selected");
+    btn.disabled = voteLocked;
+    btn.onclick = () => {
+      pendingVoteTarget = seat.seatIndex;
+      renderDayVote();
+    };
+    li.appendChild(btn);
+    voteSeatList.appendChild(li);
+  }
+
+  voteSubmitBtn.disabled = voteLocked || typeof pendingVoteTarget !== "number";
+  voteAbstainBtn.disabled = voteLocked;
+
+  if (voteLocked) {
+    const targetLabel =
+      myVote === null
+        ? "abstained"
+        : myVote !== undefined
+          ? seatLabel(myVote)
+          : "submitted";
+    const { votesSubmitted, votesEligible } = publicState.day;
+    voteStatus.textContent =
+      votesSubmitted >= votesEligible
+        ? `You voted (${targetLabel}). Tally pending…`
+        : `You voted (${targetLabel}). Waiting for others… (${votesSubmitted}/${votesEligible})`;
+  } else if (pendingVoteTarget !== undefined && pendingVoteTarget !== null) {
+    voteStatus.textContent = `Selected: ${seatLabel(pendingVoteTarget)} — confirm to lock in.`;
+  } else {
+    voteStatus.textContent = "Tap a pilgrim, then confirm — or abstain.";
   }
 }
 
 function seatLabel(seatIndex: number): string {
   const s = publicState?.seats[seatIndex];
   if (!s?.teenId) return `#${seatIndex}`;
-  return TEEN_DISPLAY_NAMES[s.teenId] ?? s.teenId;
+  const name = TEEN_DISPLAY_NAMES[s.teenId] ?? s.teenId;
+  return s.displayName ? `${name} (${s.displayName})` : name;
 }
 
 function renderCircle(): void {
@@ -313,6 +563,12 @@ function renderCircle(): void {
     ctx.arc(x, y, 22, 0, Math.PI * 2);
     ctx.fillStyle = fill;
     ctx.fill();
+    if (isMe) {
+      ctx.strokeStyle = "#c9a86c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
     ctx.fillStyle = seat.alive ? "#eee" : "#666";
     ctx.font = "10px sans-serif";
     ctx.textAlign = "center";
@@ -327,13 +583,21 @@ function renderCircle(): void {
   ctx.fillText("Stub room — Pixel Lab sprites replace circles", w / 2, h - 12);
 }
 
+function updatePhaseBanner(): void {
+  phaseBannerText.textContent = bannerForPhase();
+}
+
 function render(): void {
   if (!publicState) return;
-  phaseLabel.textContent = `Phase: ${publicState.phase} · Round ${publicState.round}`;
-  if (publicState.winner) {
-    phaseLabel.textContent += ` · Winner: ${publicState.winner.winner}`;
-  }
+  updatePhaseBanner();
+  startCountdown();
+  phaseLabel.textContent = `Round ${publicState.round}${
+    publicState.winner ? ` · Winner: ${publicState.winner.winner}` : ""
+  }`;
   readyBtn.hidden = publicState.phase !== "lobby";
+  if (publicState.phase !== "day" || publicState.day.subphase !== "vote") {
+    pendingVoteTarget = undefined;
+  }
   renderRole();
   renderNight();
   renderDayVote();

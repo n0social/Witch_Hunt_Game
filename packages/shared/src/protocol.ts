@@ -45,9 +45,12 @@ export type PublicEnvelope = {
     semiOpenHint: string;
   };
   day: {
+    subphase: "discussion" | "vote" | null;
     discussionEndsAtMs: number | null;
     voteEndsAtMs: number | null;
-    /** Hidden until vote close in v1 — only populated after day vote resolves */
+    votesSubmitted: number;
+    votesEligible: number;
+    /** Populated after day vote resolves (before next night) */
     lastVoteTally: Record<number, number> | null;
   };
 };
@@ -70,5 +73,9 @@ export type PrivateEnvelope = {
     covenAllySeatIndices: number[];
     /** Seer only — last investigation this night / dawn reveal */
     seerResult: { targetSeatIndex: number; faction: Faction } | null;
+  };
+  day: {
+    voteLocked: boolean;
+    myVoteTarget: number | null;
   };
 };

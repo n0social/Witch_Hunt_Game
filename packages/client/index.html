@@ -8,7 +8,11 @@
   </head>
   <body>
     <div class="app">
-      <div class="hud panel">
+      <header class="phase-banner" id="phase-banner" aria-live="polite">
+        <span id="phase-banner-text">Connecting…</span>
+        <span id="countdown" class="countdown" hidden></span>
+      </header>
+      <aside class="hud panel">
         <h1>Attic Sanctum</h1>
         <div id="lobby-dev" class="lobby-dev" hidden>
           <p class="muted">Lobby</p>
@@ -24,20 +28,39 @@
           <button id="join-lobby-btn" type="button">Join lobby</button>
           <p id="lobby-dev-msg" class="muted"></p>
         </div>
-        <p id="phase-label">Connecting…</p>
+        <p id="phase-label" class="muted phase-meta"></p>
         <p id="role-hint" class="muted"></p>
-        <button id="ready-btn" type="button" hidden>Ready</button>
-        <section id="night-actions" hidden></section>
-        <section id="day-vote" hidden></section>
-      </div>
+        <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
+        <section id="night-actions" class="action-panel" hidden></section>
+      </aside>
       <div class="main">
         <canvas id="room" width="640" height="480" aria-label="Circle stub"></canvas>
-        <div class="panel log">
+        <div class="panel log-panel">
           <h2>Cantor</h2>
-          <ol id="cantor-log"></ol>
+          <ol id="cantor-log" class="cantor-scroll"></ol>
         </div>
       </div>
     </div>
+    <div id="vote-overlay" class="vote-overlay" hidden aria-modal="true">
+      <div class="vote-sheet panel">
+        <header class="vote-sheet-header">
+          <h2>Day vote</h2>
+          <p class="muted">Choose who to cast out</p>
+        </header>
+        <ul id="vote-seat-list" class="vote-seat-list"></ul>
+        <p id="vote-status" class="vote-status muted"></p>
+        <div class="vote-actions">
+          <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
+            Confirm vote
+          </button>
+          <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
+        </div>
+      </div>
+    </div>
+    <section id="vote-tally" class="vote-tally panel" hidden>
+      <h3>Vote results</h3>
+      <ul id="vote-tally-list"></ul>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
