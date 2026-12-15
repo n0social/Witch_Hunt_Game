@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate witch sprite sheet + demo GIF for Witch Hunt (Witch / role_id witch, Coven Mother)."""
+"""Generate witch sprite sheet + demo GIF for Witch Hunt (role_id `witch` only)."""
 
 from __future__ import annotations
 
@@ -364,37 +364,28 @@ def main() -> None:
         ("xfm 2", draw_transform_frame(2)),
         ("xfm 3", draw_transform_frame(3)),
         ("witch", draw_witch_front("idle")),
-        ("matriarch", draw_matriarch()),
     ]
 
     sheet = compose_sheet(cells, scale=2)
     sheet_path = OUT / "witch-sprite-sheet.png"
     sheet.save(sheet_path)
 
-    # GIF: teen sil → flash x3 → idle bob/glow
+    # GIF: witch idle vertical bob only (no transform / VFX)
     gif_frames: list[Image.Image] = []
-    teen = draw_teen_silhouette()
-    for _ in range(4):
-        gif_frames.append(teen)
-    gif_frames.append(draw_transform_frame(1))
-    gif_frames.append(draw_transform_frame(2))
-    gif_frames.append(draw_transform_frame(3))
-    witch_idle = draw_witch_front()
+    witch_idle = draw_witch_front("idle")
     for i in range(8):
-        pulse = (i % 4) / 3.0
         dy = -1 if i % 2 == 0 else 0
-        framed = add_glow_layer(bob_shift(witch_idle, dy), pulse)
-        gif_frames.append(scale_nearest(framed, 2))
+        gif_frames.append(scale_nearest(bob_shift(witch_idle, dy), 2))
 
     gif_path = OUT / "witch-demo.gif"
-    build_gif(gif_frames, duration_ms=180, path=gif_path)
+    build_gif(gif_frames, duration_ms=200, path=gif_path)
 
     sheet.save(ARTIFACTS / "witch-sprite-sheet.png")
-    build_gif(gif_frames, duration_ms=180, path=ARTIFACTS / "witch-demo.gif")
+    build_gif(gif_frames, duration_ms=200, path=ARTIFACTS / "witch-demo.gif")
 
     readme = """# Generated witch assets (owner night form)
 
-Primary **Witch** (`role_id` `witch`) — the default Coven skin players see on their own client at night. **Coven Mother** (`matriarch`) included as an optional variant column.
+**Witch** (`role_id` `witch`) — the default Coven skin players see on their own client at night.
 
 ## `witch-sprite-sheet.png`
 
@@ -405,15 +396,14 @@ Each cell is **32×32** art scaled **2×** (nearest-neighbor) inside a labeled r
 | idle front | Hooded Witch, void face, steepled hands, **green cuff** on character's left wrist |
 | ¾ side | Profile-readable hood bump, forward arm with cuff |
 | silhouette | Witch (`witch`) shape as `#0d0d12` fill + `#2a2a35` rim |
-| xfm 1–3 | Owner `transform_in`: pilgrim flash → burst → robe lock-in |
+| xfm 1–3 | Optional owner `transform_in` frames (pilgrim flash → burst → robe lock-in); not used in the demo GIF |
 | witch | Same as idle front (sheet anchor; `role_id` `witch`) |
-| matriarch | Crown + lace veil variant on shared robe palette |
 
 Palette: robe `#1a1528` / `#2d2540`, cuff `#3d9a5c`, outline `#1a1a2e`.
 
 ## `witch-demo.gif`
 
-Loop (~2.5s): generic **teen night silhouette** (4 holds) → **3 transform frames** → **8-frame** Witch idle with 1px vertical bob and green cuff / hood pulse.
+Loop (~1.6s): **8-frame** Witch idle only — 1px vertical bob (`dy` alternates -1 and 0), scaled **2×** nearest-neighbor. No transform, particles, or glow pulses.
 
 Source: `build_witch_assets.py` (Pillow). Re-run to regenerate.
 """
