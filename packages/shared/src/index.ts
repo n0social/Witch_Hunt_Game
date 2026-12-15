@@ -1,4 +1,5 @@
 export * from "./auth/join-claims.js";
+export * from "./auth/session-claims.js";
 export * from "./constants.js";
 export * from "./win.js";
 export * from "./protocol.js";

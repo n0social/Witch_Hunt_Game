@@ -1,0 +1,130 @@
+import { randomUUID } from "node:crypto";
+import type { SessionPlatform } from "@witch-hunt/shared";
+
+export type PlatformAuthSuccess = {
+  playerId: string;
+  displayName: string;
+  platform: SessionPlatform;
+};
+
+export type PlatformAuthResult =
+  | { ok: true; identity: PlatformAuthSuccess }
+  | { ok: false; code: "not_configured" | "bad_token" | "bad_request"; message: string };
+
+export type DevSessionBody = {
+  platform: "dev";
+  displayName: string;
+  playerId?: string;
+};
+
+export type FacebookSessionBody = {
+  platform: "facebook";
+  platformToken: string;
+};
+
+export type RedditSessionBody = {
+  platform: "reddit";
+  platformToken: string;
+};
+
+export type SessionRequestBody = DevSessionBody | FacebookSessionBody | RedditSessionBody;
+
+function parseDevFbRedditTestToken(
+  platform: "facebook" | "reddit",
+  platformToken: string
+): PlatformAuthSuccess | null {
+  const prefix = platform === "facebook" ? "dev-fb:" : "dev-reddit:";
+  if (!platformToken.startsWith(prefix)) return null;
+  const rest = platformToken.slice(prefix.length);
+  const colon = rest.indexOf(":");
+  if (colon <= 0) return null;
+  const playerId = rest.slice(0, colon);
+  const displayName = rest.slice(colon + 1);
+  if (!playerId || !displayName) return null;
+  return { playerId, displayName: displayName.slice(0, 32), platform };
+}
+
+export function verifyPlatformSession(body: unknown): PlatformAuthResult {
+  if (!body || typeof body !== "object") {
+    return { ok: false, code: "bad_request", message: "JSON body required" };
+  }
+  const platform = (body as { platform?: string }).platform;
+
+  if (platform === "dev") {
+    const b = body as DevSessionBody;
+    const displayName =
+      typeof b.displayName === "string" && b.displayName.trim()
+        ? b.displayName.trim().slice(0, 32)
+        : "Pilgrim";
+    const playerId =
+      typeof b.playerId === "string" && b.playerId.trim()
+        ? b.playerId.trim()
+        : randomUUID();
+    return { ok: true, identity: { playerId, displayName, platform: "dev" } };
+  }
+
+  if (platform === "facebook") {
+    const secret = process.env.FB_APP_SECRET;
+    if (!secret) {
+      return {
+        ok: false,
+        code: "not_configured",
+        message: "Facebook auth requires FB_APP_SECRET (set to dev for local test tokens)",
+      };
+    }
+    const platformToken = (body as FacebookSessionBody).platformToken;
+    if (typeof platformToken !== "string" || !platformToken.trim()) {
+      return { ok: false, code: "bad_request", message: "platformToken required" };
+    }
+    if (secret === "dev") {
+      const identity = parseDevFbRedditTestToken("facebook", platformToken.trim());
+      if (!identity) {
+        return {
+          ok: false,
+          code: "bad_token",
+          message: 'With FB_APP_SECRET=dev use platformToken "dev-fb:{playerId}:{displayName}"',
+        };
+      }
+      return { ok: true, identity };
+    }
+    return {
+      ok: false,
+      code: "not_configured",
+      message: "Facebook SignedPlayerInfo verification not implemented in this build",
+    };
+  }
+
+  if (platform === "reddit") {
+    const clientId = process.env.REDDIT_CLIENT_ID;
+    if (!clientId) {
+      return {
+        ok: false,
+        code: "not_configured",
+        message: "Reddit auth requires REDDIT_CLIENT_ID (set to dev for local test tokens)",
+      };
+    }
+    const platformToken = (body as RedditSessionBody).platformToken;
+    if (typeof platformToken !== "string" || !platformToken.trim()) {
+      return { ok: false, code: "bad_request", message: "platformToken required" };
+    }
+    if (clientId === "dev") {
+      const identity = parseDevFbRedditTestToken("reddit", platformToken.trim());
+      if (!identity) {
+        return {
+          ok: false,
+          code: "bad_token",
+          message:
+            'With REDDIT_CLIENT_ID=dev use platformToken "dev-reddit:{playerId}:{displayName}"',
+        };
+      }
+      return { ok: true, identity };
+    }
+    return {
+      ok: false,
+      code: "not_configured",
+      message: "Reddit OAuth token verification not implemented in this build",
+    };
+  }
+
+  return { ok: false, code: "bad_request", message: "platform must be facebook, reddit, or dev" };
+}
