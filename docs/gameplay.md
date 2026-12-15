@@ -83,7 +83,7 @@ Resolve roles in order. Skip roles not in the deck. After all wakes, night ends.
 | 4 | Sister of Salves | `herbalist` |
 | 5 | Bulwark | `bulwark` |
 | 6 | Black Ledger Scribe | `black_scribe` |
-| 7 | **Coven — choose victim** | `witch` + adepts |
+| 7 | **Coven — choose victim** | witches + adepts |
 | 8 | Rival Cult kill | `rival` (optional) |
 | 9 | Leader wake | `seer`, `witchfinder`, `elder`, `binder`, `confessor` |
 | 10 | Mad Prophet | `mad_prophet` |

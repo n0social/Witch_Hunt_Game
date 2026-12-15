@@ -66,8 +66,8 @@ def draw_feet(img: Image.Image, cx: int = 16) -> None:
         px(img, x + 2, 30, OL)
 
 
-def draw_acolyte_front(pose: str = "idle") -> Image.Image:
-    """Front / ¾-front Witch (`acolyte`) — hood void, green cuff on character's left wrist."""
+def draw_witch_front(pose: str = "idle") -> Image.Image:
+    """Front / ¾-front Witch (`witch`) — hood void, green cuff on character's left wrist."""
     img = blank_rgba()
     # Hood peak
     px(img, 15, 2, OL)
@@ -141,7 +141,7 @@ def draw_acolyte_front(pose: str = "idle") -> Image.Image:
     return img
 
 
-def draw_acolyte_side() -> Image.Image:
+def draw_witch_side() -> Image.Image:
     """¾ view — hood bump reads in profile."""
     img = blank_rgba()
     # Peak offset left (facing right)
@@ -194,9 +194,9 @@ def draw_acolyte_side() -> Image.Image:
     return img
 
 
-def draw_role_silhouette(acolyte_shape: bool = True) -> Image.Image:
-    """Owner-night acolyte as single-fill + rim (readable hood bump)."""
-    base = draw_acolyte_front()
+def draw_role_silhouette(witch_shape: bool = True) -> Image.Image:
+    """Owner-night Witch as single-fill + rim (readable hood bump)."""
+    base = draw_witch_front()
     img = blank_rgba()
     for y in range(H):
         for x in range(W):
@@ -255,8 +255,8 @@ def draw_transform_frame(n: int) -> Image.Image:
             px(img, x, 8, ROBE)
             px(img, x, 9, VOID)
         return img
-  # frame 3: mostly formed acolyte, eyes still void
-    img = draw_acolyte_front()
+    # frame 3: mostly formed Witch, eyes still void
+    img = draw_witch_front()
     overlay = blank_rgba()
     for y in range(10, 18):
         for x in range(12, 20):
@@ -266,8 +266,8 @@ def draw_transform_frame(n: int) -> Image.Image:
 
 
 def draw_matriarch() -> Image.Image:
-    """Coven Mother — crown + veil on acolyte base palette."""
-    img = draw_acolyte_front()
+    """Coven Mother — crown + veil on Witch base palette."""
+    img = draw_witch_front()
     # Veil over right side of hood (screen left of face)
     for y in range(7, 14):
         for x in range(11, 16):
@@ -357,13 +357,13 @@ def main() -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
 
     cells = [
-        ("idle front", draw_acolyte_front("idle")),
-        ("¾ side", draw_acolyte_side()),
+        ("idle front", draw_witch_front("idle")),
+        ("¾ side", draw_witch_side()),
         ("silhouette", draw_role_silhouette()),
         ("xfm 1", draw_transform_frame(1)),
         ("xfm 2", draw_transform_frame(2)),
         ("xfm 3", draw_transform_frame(3)),
-        ("witch", draw_acolyte_front("idle")),
+        ("witch", draw_witch_front("idle")),
         ("matriarch", draw_matriarch()),
     ]
 
@@ -379,11 +379,11 @@ def main() -> None:
     gif_frames.append(draw_transform_frame(1))
     gif_frames.append(draw_transform_frame(2))
     gif_frames.append(draw_transform_frame(3))
-    acolyte = draw_acolyte_front()
+    witch_idle = draw_witch_front()
     for i in range(8):
         pulse = (i % 4) / 3.0
         dy = -1 if i % 2 == 0 else 0
-        framed = add_glow_layer(bob_shift(acolyte, dy), pulse)
+        framed = add_glow_layer(bob_shift(witch_idle, dy), pulse)
         gif_frames.append(scale_nearest(framed, 2))
 
     gif_path = OUT / "witch-demo.gif"
