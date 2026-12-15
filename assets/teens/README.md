@@ -6,14 +6,15 @@ Sliced from Sky’s **12 × 8** seated roster sheet. Facing is keyed by **`seatI
 
 | File | Description |
 | --- | --- |
-| [`source/teen-roster-sheet.jpg`](./source/teen-roster-sheet.jpg) | Master sheet (JPG, 768×1024) |
+| [`source/teen-roster-sheet-v2-no-pillows.jpg`](./source/teen-roster-sheet-v2-no-pillows.jpg) | Master sheet (JPG, 864×1152, seated on floor — no pillows) |
+| [`source/teen-roster-sheet.jpg`](./source/teen-roster-sheet.jpg) | Legacy sheet (768×1024) |
 | [`grid-detect.json`](./grid-detect.json) | Last auto-detected column/row bounds (px) |
 
 Re-slice after sheet updates:
 
 ```bash
 python3 assets/pipeline/slice_teen_sheet.py \
-  assets/teens/source/teen-roster-sheet.jpg \
+  assets/teens/source/teen-roster-sheet-v2-no-pillows.jpg \
   --remove-bg
 ```
 

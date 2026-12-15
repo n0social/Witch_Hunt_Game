@@ -33,6 +33,38 @@ SEAT_TO_COLUMN: dict[int, str] = {
     8: "S",
 }
 
+# Delivered sheet layouts (px). Label column is left of ``col_edges[0]``.
+# v2 (no pillows): 864×1152, 9 grid columns (label + 8 directions), ~84px teen rows.
+SHEET_V2_SIZE: tuple[int, int] = (864, 1152)
+SHEET_V2_ROW_EDGES: tuple[int, ...] = (
+    118,
+    204,
+    288,
+    374,
+    457,
+    542,
+    627,
+    711,
+    796,
+    881,
+    965,
+    1050,
+    1134,
+)
+SHEET_V2_COL_EDGES: tuple[int, ...] = (
+    195,
+    276,
+    358,
+    439,
+    520,
+    601,
+    683,
+    764,
+    845,
+)
+# Legacy v1 reference sheet (768×1024)
+SHEET_V1_COL_EDGES: tuple[int, ...] = (101, 182, 264, 345, 426, 508, 589, 670, 751)
+
 TEENS: tuple[tuple[str, str], ...] = (
     ("T01", "marcus"),
     ("T02", "courtney"),
@@ -74,6 +106,39 @@ def _cluster_lines(indices: list[int], max_gap: int = 4) -> list[int]:
         else:
             clusters.append([i])
     return [sum(c) // len(c) for c in clusters]
+
+
+def _detect_row_edges_grey_grid(gray, x_l: int, x_r: int, y_lo: int = 110, y_hi: int | None = None) -> list[int] | None:
+    """Horizontal grid lines (light grey) → row edges; header row + 12 teens."""
+    import numpy as np
+
+    if y_hi is None:
+        y_hi = gray.shape[0] - 8
+    grey_ys: list[int] = []
+    for y in range(y_lo, min(y_hi, gray.shape[0])):
+        seg = gray[y, x_l:x_r]
+        if seg.std() < 12 and 200 <= seg.mean() <= 245:
+            grey_ys.append(y)
+    if not grey_ys:
+        return None
+    clusters: list[list[int]] = []
+    for y in grey_ys:
+        if clusters and y - clusters[-1][-1] <= 3:
+            clusters[-1].append(y)
+        else:
+            clusters.append([y])
+    centers = [sum(c) // len(c) for c in clusters]
+    merged = [centers[0]]
+    for c in centers[1:]:
+        if c - merged[-1] < 8:
+            merged[-1] = (merged[-1] + c) // 2
+        else:
+            merged.append(c)
+    # Expect title top, header bottom, then 12 teen row lines
+    if len(merged) < 13:
+        return None
+    # First line below title; 12 teen bands ⇒ 13 edges from merged[0] .. merged[12]
+    return merged[:13]
 
 
 def _detect_row_edges_ink(
@@ -145,13 +210,52 @@ def _merge_close_lines(lines: list[int], min_sep: int = 12) -> list[int]:
     return out
 
 
+def grid_bounds_for_v2_sheet() -> GridBounds:
+    """Fixed bounds for 864×1152 no-pillow teen roster (validated crops)."""
+    col = list(SHEET_V2_COL_EDGES)
+    rows = list(SHEET_V2_ROW_EDGES)
+    return GridBounds(left=col[0], top=rows[0], right=col[-1], bottom=rows[-1], col_edges=col, row_edges=rows)
+
+
 def detect_grid(img: Image.Image) -> GridBounds:
-    """Auto-detect grid lines on Sky's grey sheet (768×1024 reference)."""
+    """Auto-detect grid lines on Sky's grey roster sheet."""
     import numpy as np
 
     arr = np.array(img.convert("RGB"))
     gray = arr.mean(axis=2)
     h, w = gray.shape
+
+    if (w, h) == SHEET_V2_SIZE:
+        x_l, x_r = SHEET_V2_COL_EDGES[0], SHEET_V2_COL_EDGES[-1]
+        row_edges = _detect_row_edges_grey_grid(gray, 114, 845)
+        col_edges: list[int] | None = None
+        # Vertical lines between label column and right margin
+        y0, y1 = 70, h - 20
+        band = gray[y0:y1, :]
+        dark = band < 200
+        col_frac = dark.mean(axis=0)
+        vx = _cluster_lines([x for x in range(w) if col_frac[x] > 0.22])
+        vx = _merge_close_lines(vx, min_sep=10)
+        for i in range(len(vx) - 8):
+            seg = vx[i : i + 9]
+            gaps = [seg[j + 1] - seg[j] for j in range(8)]
+            if all(78 <= g <= 85 for g in gaps) and seg[0] >= 180:
+                col_edges = seg
+                break
+        if col_edges is None:
+            col_edges = list(SHEET_V2_COL_EDGES)
+        if row_edges is None or len(row_edges) != 13:
+            row_edges = list(SHEET_V2_ROW_EDGES)
+        else:
+            row_edges[-1] = SHEET_V2_ROW_EDGES[-1]
+        return GridBounds(
+            left=col_edges[0],
+            top=row_edges[0],
+            right=col_edges[-1],
+            bottom=row_edges[-1],
+            col_edges=col_edges,
+            row_edges=row_edges,
+        )
 
     # Vertical lines: full grid height (below title)
     y0, y1 = 70, h - 20
@@ -170,11 +274,12 @@ def detect_grid(img: Image.Image) -> GridBounds:
             col_edges = seg
             break
     if col_edges is None:
-        # Fallback tuned for delivered 768×1024 sheet
-        col_edges = [101, 182, 264, 345, 426, 508, 589, 670, 751]
+        col_edges = list(SHEET_V1_COL_EDGES)
 
     x_l, x_r = col_edges[0], col_edges[-1]
-    row_edges = _detect_row_edges_ink(gray, x_l, x_r, h)
+    row_edges = _detect_row_edges_grey_grid(gray, max(0, x_l - 80), min(w, x_r + 20))
+    if row_edges is None or len(row_edges) != 13:
+        row_edges = _detect_row_edges_ink(gray, x_l, x_r, h)
 
     return GridBounds(
         left=col_edges[0],
@@ -275,7 +380,7 @@ def main() -> None:
         "source",
         type=Path,
         nargs="?",
-        default=ROOT / "assets" / "teens" / "source" / "teen-roster-sheet.jpg",
+        default=ROOT / "assets" / "teens" / "source" / "teen-roster-sheet-v2-no-pillows.jpg",
     )
     parser.add_argument(
         "-o",
