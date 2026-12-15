@@ -259,11 +259,43 @@ export const CIRCLE_SLOTS: readonly CircleSlotDef[] = [1, 2, 3, 4, 5, 6, 7, 8].m
   buildCircleSlot,
 );
 
+/**
+ * Match engine + wire protocol use **0–7** array indices for seats.
+ * Art, pillows, and `CIRCLE_SLOTS` use **1–8** (see character-seat-angles.md).
+ */
+export function displaySeatIndex(engineSeatIndex: number): number {
+  return engineSeatIndex + 1;
+}
+
+/** Feet anchor on attic-sanctum-play.jpg (normalized 0–1). Tuned in assets/pipeline/render_seating_example.py */
+export const STAGE_SEAT_ANCHORS: Readonly<
+  Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, { readonly x: number; readonly y: number }>
+> = {
+  1: { x: 0.605, y: 0.655 },
+  2: { x: 0.628, y: 0.545 },
+  3: { x: 0.585, y: 0.465 },
+  4: { x: 0.5, y: 0.43 },
+  5: { x: 0.415, y: 0.465 },
+  6: { x: 0.352, y: 0.545 },
+  7: { x: 0.395, y: 0.655 },
+  8: { x: 0.5, y: 0.705 },
+};
+
+export function stageSeatPixel(
+  engineSeatIndex: number,
+  width: number,
+  height: number,
+): { x: number; y: number; displaySeat: number } {
+  const displaySeat = displaySeatIndex(engineSeatIndex) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  const a = STAGE_SEAT_ANCHORS[displaySeat];
+  return { x: width * a.x, y: height * a.y, displaySeat };
+}
+
 function seatSuffix(seatIndex: number): string {
   return String(seatIndex).padStart(2, "0");
 }
 
-/** Pixel Lab / asset paths — cosmetic only; seatIndex sets facing (see character-seat-angles.md) */
+/** Pixel Lab / asset paths — pass **display** seat **1–8** (use `displaySeatIndex` on engine seat). */
 export function teenSpriteKey(teenId: TeenId, seatIndex: number): string {
   return `assets/teens/${teenId.toLowerCase()}_seat${seatSuffix(seatIndex)}_day.png`;
 }

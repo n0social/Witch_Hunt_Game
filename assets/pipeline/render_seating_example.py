@@ -53,16 +53,16 @@ SEAT_TO_COLUMN = {
 FACING_DEG = {1: 315, 2: 270, 3: 225, 4: 180, 5: 135, 6: 90, 7: 45, 8: 0}
 
 
-# Normalized (x, y) feet centers on attic-sanctum-play.jpg — tuned to visible cushions.
+# Keep in sync with STAGE_SEAT_ANCHORS in packages/shared/src/constants.ts
 SEAT_ANCHOR_NORM: dict[int, tuple[float, float]] = {
-    4: (0.500, 0.430),  # N · dark blue
-    3: (0.585, 0.465),  # NE · green
-    2: (0.628, 0.545),  # E · yellow
     1: (0.605, 0.655),  # SE · magenta
-    8: (0.500, 0.705),  # S · purple
-    7: (0.395, 0.655),  # SW · cyan
-    6: (0.352, 0.545),  # W · orange
+    2: (0.628, 0.545),  # E · yellow
+    3: (0.585, 0.465),  # NE · green
+    4: (0.500, 0.430),  # N · dark blue
     5: (0.415, 0.465),  # NW · red
+    6: (0.352, 0.545),  # W · orange
+    7: (0.395, 0.655),  # SW · cyan
+    8: (0.500, 0.705),  # S · purple
 }
 
 

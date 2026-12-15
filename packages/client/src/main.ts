@@ -9,6 +9,7 @@ import type {
 import {
   DISPLAY_NAME_MAX,
   TEEN_DISPLAY_NAMES,
+  stageSeatPixel,
   teenSpriteKey,
   teenSilhouetteKey,
   validateDisplayName,
@@ -1129,72 +1130,74 @@ function renderCircle(): void {
     ctx.fillStyle = "#0f0c14";
     ctx.fillRect(0, 0, w, h);
   }
-  ctx.strokeStyle = "#4a3d55";
-  ctx.beginPath();
-  ctx.arc(w / 2, h / 2, 140, 0, Math.PI * 2);
-  ctx.stroke();
-
-  const seats = publicState.seats.filter((s) => s.teenId);
-  const n = seats.length || 8;
   const isNight = publicState.phase === "night";
+  const spriteH = Math.round(h * 0.11);
 
   let drewSprites = false;
 
-  for (let i = 0; i < n; i++) {
-    const seat = seats[i] ?? publicState.seats[i];
-    if (!seat) continue;
-    const seatIndex = seat.seatIndex ?? i + 1;
-    const angle = ((seatIndex - 1) / 8) * Math.PI * 2 - Math.PI / 2;
-    const x = w / 2 + Math.cos(angle) * 140;
-    const y = h / 2 + Math.sin(angle) * 140;
+  for (let i = 0; i < publicState.seats.length; i++) {
+    const seat = publicState.seats[i];
+    if (!seat?.teenId && !seat?.playerId) continue;
+    const engineSeat = seat.seatIndex ?? i;
+    const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h);
     const teenId = (seat.teenId ?? "T01") as TeenId;
     const isMe = seat.seatIndex === privateState?.seatIndex;
     const spritePath =
       isNight && !isMe
-        ? teenSilhouetteKey(teenId, seatIndex)
-        : teenSpriteKey(teenId, seatIndex);
+        ? teenSilhouetteKey(teenId, displaySeat)
+        : teenSpriteKey(teenId, displaySeat);
     const sprite = loadTeenSpriteAsset(spritePath);
     const useDaySprite = !isNight || isMe;
     const spriteReady =
       useDaySprite && sprite.complete && sprite.naturalWidth > 0;
 
+    let sh = spriteH;
     if (spriteReady) {
       drewSprites = true;
-      const sz = 52;
-      ctx.drawImage(sprite, x - sz / 2, y - sz / 2, sz, sz);
+      const ratio = spriteH / sprite.naturalHeight;
+      const sw = Math.round(sprite.naturalWidth * ratio);
+      sh = spriteH;
+      const drawX = x - sw / 2;
+      const drawY = y - sh * 0.92;
+      ctx.drawImage(sprite, drawX, drawY, sw, sh);
       if (!seat.alive) {
         ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+        ctx.fillRect(drawX, drawY, sw, sh);
+      }
+      if (isMe) {
+        ctx.strokeStyle = "#c9a86c";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(drawX - 2, drawY - 2, sw + 4, sh + 4);
+        ctx.lineWidth = 1;
       }
     } else {
       let fill = TEEN_COLORS[teenId] ?? "#888";
       if (!seat.alive) fill = "#444";
       else if (isNight && !isMe) fill = "#1a1a1a";
       ctx.beginPath();
-      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.arc(x, y - spriteH * 0.45, 22, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
-    }
-    if (isMe) {
-      ctx.strokeStyle = "#c9a86c";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 1;
-    }
-    if (!spriteReady) {
+      if (isMe) {
+        ctx.strokeStyle = "#c9a86c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y - spriteH * 0.45, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
       ctx.fillStyle = seat.alive ? "#eee" : "#666";
       ctx.font = "10px monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(seat.teenId ?? "", x, y + 4);
+      ctx.fillText(seat.teenId ?? "", x, y - spriteH * 0.45 + 4);
     }
     const nametag =
       seat.displayName?.trim() ||
       (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
     if (nametag) {
-      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, y - 30, seat.alive);
+      const tagY = spriteReady ? y - sh * 0.92 - 6 : y - spriteH * 0.92 - 6;
+      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, tagY, seat.alive);
     }
   }
 
