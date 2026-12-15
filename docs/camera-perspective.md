@@ -99,8 +99,8 @@ Tune once on reference resolution; keep ratios.
 
 | Element | Target height (px @ 320×180 logical upscale) |
 | --- | ---: |
-| Teen sprite (standing) | **24–28** px tall |
-| Role form (night transform) | **28–34** px (slightly more readable) |
+| Teen sprite (standing) | **24–32** px tall (see [character-design.md](./character-design.md)) |
+| Role form (night transform) | **28–36** px (same feet anchor) |
 | Rug outer diameter | **~96–112** px |
 | Door / archway | **40–48** px tall opening |
 | Bookshelf | **56–64** px |

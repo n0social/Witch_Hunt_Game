@@ -11,7 +11,9 @@ A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, a
 | [docs/platform.md](docs/platform.md) | **Facebook / Reddit embed**, server authority, hosting |
 | [docs/gameplay.md](docs/gameplay.md) | Sanctum setting, setup, night sequence |
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
-| [docs/camera-perspective.md](docs/camera-perspective.md) | **Map camera angle** & circle layout |
+| [docs/level-design.md](docs/level-design.md) | **Sanctum level architecture**, day/night/dawn |
+| [docs/character-design.md](docs/character-design.md) | **Pixel character** specs & sprite structure |
+| [docs/camera-perspective.md](docs/camera-perspective.md) | Map camera angle & circle layout |
 | [docs/strategies.md](docs/strategies.md) | Pilgrim, Coven, and power-role tactics |
 | [assets/reference/witch-lair-room.jpg](assets/reference/witch-lair-room.jpg) | Room art reference |
 
