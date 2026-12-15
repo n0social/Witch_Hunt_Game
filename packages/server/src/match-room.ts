@@ -233,7 +233,7 @@ export class MatchRoom {
         message: "WebSocket playerId does not match token",
       };
     }
-    return { ok: true, playerId: claims.playerId, seatIndex: claims.seatIndex };
+    return { ok: true, playerId: claims.playerId, seatIndex: claims.seatIndex ?? null };
   }
 
   private buildPublic(): PublicEnvelope {
