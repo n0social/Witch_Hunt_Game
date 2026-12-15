@@ -7,7 +7,7 @@ Pilgrim **teens** (day) and **role forms** (night, owner-only) share one **chibi
 | Teen / pilgrim body types | [`../assets/reference/pixel-teens-sample.jpg`](../assets/reference/pixel-teens-sample.jpg) |
 | Role / class silhouettes | [`../assets/reference/pixel-roles-sample.jpg`](../assets/reference/pixel-roles-sample.jpg) |
 
-**Gameplay roster:** [`roles.md`](./roles.md) · **Silhouette rules:** [`rules.md`](./rules.md) · **Circle placement:** [`level-design.md`](./level-design.md)
+**Gameplay roster:** [`roles.md`](./roles.md) · **Silhouette rules:** [`rules.md`](./rules.md) · **Circle placement:** [`level-design.md`](./level-design.md) · **Seat facings (Pixel Lab):** [`design/character-seat-angles.md`](./design/character-seat-angles.md)
 
 ---
 
@@ -33,7 +33,7 @@ Pilgrim **teens** (day) and **role forms** (night, owner-only) share one **chibi
 | **Head : body** | ~**50%** height — chibi / big head |
 | **Outline** | **1 px** near-black (`#1a1a2e` or pure black), closed shapes |
 | **Eyes** | Two vertical **1×2** px blocks; **2 px** gap; no mouth required |
-| **Facing** | **Front or ¾ front** toward camera (matches oblique room) |
+| **Facing** | **¾ front toward rug hub** — per `seatIndex` bearing ([`design/character-seat-angles.md`](./design/character-seat-angles.md)); not a free 8-way walk |
 | **Feet** | Separate **1–2 px** shoes; feet = sort anchor |
 
 ```text
@@ -164,6 +164,7 @@ Metadata JSON:
 - [ ] Test on sanctum rug: day + night + dawn
 - [ ] Color-blind: distinguish teens by **shape** not hue alone
 - [ ] Align feet to [`level-design.md`](./level-design.md) circle slots
+- [ ] Eight seat facings + Pixel Lab names per [`design/character-seat-angles.md`](./design/character-seat-angles.md)
 
 ---
 

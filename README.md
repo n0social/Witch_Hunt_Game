@@ -49,6 +49,7 @@ Open 8 browser tabs with unique `?playerId=` / `?name=` query params, click **Re
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
 | [docs/level-design.md](docs/level-design.md) | **Sanctum level architecture**, day/night/dawn |
 | [docs/character-design.md](docs/character-design.md) | **Pixel character** specs & sprite structure |
+| [docs/design/character-seat-angles.md](docs/design/character-seat-angles.md) | **Seat → facing** brief for Pixel Lab (8 circle angles) |
 | [docs/camera-perspective.md](docs/camera-perspective.md) | Map camera angle & circle layout |
 | [docs/strategies.md](docs/strategies.md) | Pilgrim, Coven, and power-role tactics |
 | [assets/reference/witch-lair-room.jpg](assets/reference/witch-lair-room.jpg) | Room art reference |

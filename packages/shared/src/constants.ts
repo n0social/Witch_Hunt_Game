@@ -182,15 +182,96 @@ export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [
 export const SEMI_OPEN_LOBBY_HINT =
   "This circle includes a Seer and Sister of Salves.";
 
-/** Pixel Lab / asset paths — cosmetic only */
-export function teenSpriteKey(teenId: TeenId): string {
-  return `assets/teens/${teenId.toLowerCase()}_day.png`;
+/** Attic circle — docs/design/character-seat-angles.md · design/references/room.md */
+export const TILE_PX = 16;
+export const CIRCLE_CENTER_TILES = { x: 10.0, y: 8.0 } as const;
+export const CIRCLE_RADIUS_TILES = 4.0;
+
+export type Facing8 =
+  | "N"
+  | "NE"
+  | "E"
+  | "SE"
+  | "S"
+  | "SW"
+  | "W"
+  | "NW";
+
+export type CircleSlotDef = {
+  /** 1–8, counter-clockwise from above; slot 1 = south-east */
+  seatIndex: number;
+  /** Cushion compass position on the ring */
+  positionLabel: Facing8;
+  /** Sprite look direction toward hub — 0° = north, clockwise */
+  facingDeg: number;
+  facing8: Facing8;
+  /** Bearing from +east, CCW (placement math) */
+  thetaPosDeg: number;
+  xTiles: number;
+  yTiles: number;
+  feetPx: { x: number; y: number };
+};
+
+function compass8FromDeg(deg: number): Facing8 {
+  const labels: Facing8[] = [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+  ];
+  const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+  return labels[idx]!;
 }
 
-export function teenSilhouetteKey(teenId: TeenId): string {
-  return `assets/teens/${teenId.toLowerCase()}_night.png`;
+function buildCircleSlot(seatIndex: number): CircleSlotDef {
+  const cx = CIRCLE_CENTER_TILES.x;
+  const cy = CIRCLE_CENTER_TILES.y;
+  const r = CIRCLE_RADIUS_TILES;
+  const thetaPosDeg = -45 + (seatIndex - 1) * 45;
+  const rad = (thetaPosDeg * Math.PI) / 180;
+  const xTiles = cx + r * Math.cos(rad);
+  const yTiles = cy - r * Math.sin(rad);
+  const dx = cx - xTiles;
+  const dyScreenDown = yTiles - cy;
+  const facingDeg =
+    ((Math.atan2(dx, dyScreenDown) * 180) / Math.PI + 360) % 360;
+  const positionDeg = ((90 - thetaPosDeg) % 360 + 360) % 360;
+  return {
+    seatIndex,
+    positionLabel: compass8FromDeg(positionDeg),
+    facingDeg: Math.round(facingDeg),
+    facing8: compass8FromDeg(facingDeg),
+    thetaPosDeg,
+    xTiles: Math.round(xTiles * 100) / 100,
+    yTiles: Math.round(yTiles * 100) / 100,
+    feetPx: {
+      x: Math.round(xTiles * TILE_PX),
+      y: Math.round(yTiles * TILE_PX),
+    },
+  };
 }
 
-export function roleNightSkinKey(roleId: RoleId): string {
-  return `assets/roles/${roleId}_night.png`;
+export const CIRCLE_SLOTS: readonly CircleSlotDef[] = [1, 2, 3, 4, 5, 6, 7, 8].map(
+  buildCircleSlot,
+);
+
+function seatSuffix(seatIndex: number): string {
+  return String(seatIndex).padStart(2, "0");
+}
+
+/** Pixel Lab / asset paths — cosmetic only; seatIndex sets facing (see character-seat-angles.md) */
+export function teenSpriteKey(teenId: TeenId, seatIndex: number): string {
+  return `assets/teens/${teenId.toLowerCase()}_seat${seatSuffix(seatIndex)}_day.png`;
+}
+
+export function teenSilhouetteKey(teenId: TeenId, seatIndex: number): string {
+  return `assets/teens/${teenId.toLowerCase()}_seat${seatSuffix(seatIndex)}_silhouette.png`;
+}
+
+export function roleNightSkinKey(roleId: RoleId, seatIndex: number): string {
+  return `assets/roles/${roleId}_seat${seatSuffix(seatIndex)}_night.png`;
 }
