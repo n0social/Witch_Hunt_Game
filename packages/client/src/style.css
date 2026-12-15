@@ -1022,14 +1022,30 @@ button:disabled {
 
 .vote-progress {
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   margin: 0;
-  font-size: 0.65rem;
-  line-height: 1.25;
+  min-width: 3.25rem;
   text-align: center;
-  letter-spacing: 0.02em;
-  color: var(--accent);
   font-variant-numeric: tabular-nums;
-  min-width: 4.5rem;
+}
+
+.vote-progress-count {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #f5ebe0;
+}
+
+.vote-progress-meta {
+  margin-top: 3px;
+  font-size: 0.58rem;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  color: var(--accent);
 }
 
 .vote-tile {

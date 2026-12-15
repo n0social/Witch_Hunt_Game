@@ -260,9 +260,17 @@
                 role="group"
                 aria-label="Choose who to vote out"
               ></div>
-              <p id="vote-progress" class="vote-progress pixel-text" aria-live="polite">
-                0/8 Voted
-              </p>
+              <div
+                id="vote-progress"
+                class="vote-progress pixel-text"
+                aria-live="polite"
+                aria-label="Votes submitted"
+              >
+                <span id="vote-progress-count" class="vote-progress-count">0</span>
+                <span class="vote-progress-meta"
+                  >/ <span id="vote-progress-total">8</span> Voted</span
+                >
+              </div>
             </div>
             <p id="vote-status" class="vote-status muted pixel-text"></p>
           </div>

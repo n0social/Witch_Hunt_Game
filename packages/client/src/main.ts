@@ -151,6 +151,8 @@ const matchStage = document.querySelector(".match-stage") as HTMLElement;
 
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
 const voteProgress = document.getElementById("vote-progress")!;
+const voteProgressCount = document.getElementById("vote-progress-count")!;
+const voteProgressTotal = document.getElementById("vote-progress-total")!;
 const voteStatus = document.getElementById("vote-status")!;
 const voteTallyPanel = document.getElementById("vote-tally")!;
 const voteTallyList = document.getElementById("vote-tally-list")!;
@@ -1071,7 +1073,12 @@ function renderDayVote(): void {
 
   const voteTotal = publicState.lobby.required;
   const { votesSubmitted } = publicState.day;
-  voteProgress.textContent = `${votesSubmitted}/${voteTotal} Voted`;
+  voteProgressCount.textContent = String(votesSubmitted);
+  voteProgressTotal.textContent = String(voteTotal);
+  voteProgress.setAttribute(
+    "aria-label",
+    `${votesSubmitted} of ${voteTotal} voted`
+  );
 
   const meIdx = privateState?.seatIndex;
   const me = meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
@@ -1399,8 +1406,76 @@ try {
 } catch {
   /* ignore */
 }
+function runVoteUiPreview(): boolean {
+  if (!devMode || params.get("previewVote") !== "1") return false;
+  const previewTeens: TeenId[] = [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T07",
+    "T08",
+  ];
+  publicState = {
+    type: "state_snapshot",
+    matchId: "preview",
+    phase: "day",
+    round: 2,
+    nightStepId: null,
+    seats: previewTeens.map((teenId, seatIndex) => ({
+      seatIndex,
+      playerId: `preview-${seatIndex}`,
+      displayName: TEEN_DISPLAY_NAMES[teenId],
+      teenId,
+      alive: true,
+      revealedRoleId: null,
+      ready: true,
+    })),
+    cantorLog: ["Everyone is seated.", "Speak your conscience."],
+    winner: null,
+    lobby: {
+      fillCount: 8,
+      readyCount: 8,
+      required: 8,
+      semiOpenHint: "",
+    },
+    day: {
+      subphase: "vote",
+      discussionEndsAtMs: null,
+      voteEndsAtMs: Date.now() + 45_000,
+      votesSubmitted: 3,
+      votesEligible: 8,
+      lastVoteTally: null,
+    },
+  };
+  privateState = {
+    type: "private_state",
+    seatIndex: 0,
+    roleId: "wayfarer",
+    faction: "pilgrim",
+    teenId: "T01",
+    night: {
+      stepId: null,
+      legalTargets: [],
+      canPass: false,
+      covenAllySeatIndices: [],
+      seerResult: null,
+    },
+    day: { voteLocked: false, myVoteTarget: null },
+  };
+  activeDisplayName = "Preview";
+  showShell("match");
+  matchChatStack.classList.remove("chat-collapsed");
+  render();
+  return true;
+}
+
 if (playerToken && lobbyId) {
   connect();
+} else if (runVoteUiPreview()) {
+  /* dev vote UI preview */
 } else {
   showIntroShell();
   ensureUniversalChat();
