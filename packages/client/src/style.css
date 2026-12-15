@@ -41,21 +41,33 @@ body {
   border: 0;
 }
 
-/* —— Intro shell —— */
-.shell-intro {
-  position: relative;
-  min-height: 100vh;
+/* —— Open shell (intro + lobby): single full-bleed room layer —— */
+.shell-open-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
-  background: #0f0c14;
+  pointer-events: none;
 }
 
-.shell-intro-bg {
+.shell-open-backdrop[hidden] {
+  display: none;
+}
+
+.intro-room-bg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 0;
+}
+
+.shell-intro {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  overflow: hidden;
+  background: transparent;
 }
 
 .shell-intro-chrome {
@@ -195,7 +207,7 @@ body {
 }
 
 .chat-stack--shell:not(.chat-open) #shell-chat-panel {
-  display: none;
+  display: none !important;
 }
 
 .chat-stack--in-rail {
@@ -207,7 +219,11 @@ body {
 }
 
 .chat-stack--in-rail.chat-collapsed .chat-panel {
-  display: none;
+  display: none !important;
+}
+
+.chat-stack--in-rail:not(.chat-collapsed) .chat-stack-toggle {
+  margin-top: 0.15rem;
 }
 
 .chat-stack-toggle {

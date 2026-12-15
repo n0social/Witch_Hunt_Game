@@ -22,7 +22,7 @@ Label anything from Mob/Mafia Wars as **analog (canvas chrome)**; Among Us as **
 
 ### 1.2 Target UX principles (Sky)
 
-1. **Intro / lobby browser:** **Room is the hero** — full-bleed sanctum; **title plaque center-top** on intro; **Play / Settings / Quit** **center-bottom**. **Play** → `#shell-lobby` (no portrait): top-left **lobby rows** on stretched `title-plaque.png` with fill `0/8`; bottom-right **Play** (join selected) + **Cancel** (back to intro). Data: `GET /api/lobbies`.
+1. **Intro / lobby browser:** **Room is the hero** — single `#shell-open-backdrop` / `intro-room-bg` full-bleed sanctum; **title plaque center-top** on intro; **Play / Settings / Quit** **center-bottom**. **Play** → `#shell-lobby` (no portrait): top-left **lobby rows** on stretched `title-plaque.png` with fill `0/8`; bottom-right **Play** (join selected) + **Cancel** (back to intro). Data: `GET /api/lobbies` only in v1 (no player Create — dev `?dev=1` or REST).
 2. **In-match:** **Left/center** = WebGL/canvas sanctum + teen sprites. **Right rail** = transparent stack: **Cantor log → day chat → vote list** (vote panel promoted during vote phase, not a blocking modal).
 3. **Typography:** Text-forward overlays — **1px dark stroke / soft shadow** on pixel or bitmap font; panel fill **~15–35% opacity** dark brown/black; crisp borders optional (medieval kit corners).
 4. **FB Instant Games:** Respect top safe area; keep tap targets ≥ 44px ([ui-style-guide.md](./ui-style-guide.md)).
@@ -134,7 +134,7 @@ Canonical paths: [`assets/ui/kit/`](../../../assets/ui/kit/) · [`README.md`](..
 
 | Export | File | Client mount |
 | --- | --- | --- |
-| Room BG | `intro-room-bg.jpg` (copy of `assets/reference/witch-lair-room.jpg`) | `#shell-intro .shell-intro-bg` |
+| Room BG | `intro-room-bg.jpg` (copy of `assets/reference/witch-lair-room.jpg`) | `#shell-open-backdrop .intro-room-bg` (one layer for intro + lobby) |
 | Title plaque | `title-plaque.png` | `.intro-title-plaque` + `.intro-title-text` |
 | Play / Settings / Quit | `btn-play.png`, `btn-settings.png`, `btn-quit.png` | `.intro-menu` kit buttons |
 | Chat toggle | `btn-chat.png` | `#shell-chat-toggle` / `#match-chat-toggle` (stacked under panel) |

@@ -10,6 +10,7 @@ import { TEEN_DISPLAY_NAMES } from "@witch-hunt/shared";
 
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
+const devMode = params.get("dev") === "1";
 const legacyMatchId = params.get("matchId");
 const stored = loadLobbySession();
 
@@ -34,6 +35,7 @@ const cantorLog = document.getElementById("cantor-log")!;
 const nightActions = document.getElementById("night-actions")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
 const shellIntro = document.getElementById("shell-intro")!;
+const shellOpenBackdrop = document.getElementById("shell-open-backdrop")!;
 const shellMatch = document.getElementById("shell-match")!;
 const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
 const introSettingsBtn = document.getElementById("intro-settings-btn") as HTMLButtonElement;
@@ -222,6 +224,7 @@ function showShell(view: ShellView): void {
   shellIntro.hidden = view !== "intro";
   shellLobby.hidden = view !== "lobby";
   shellMatch.hidden = view !== "match";
+  shellOpenBackdrop.hidden = view === "match";
   shellChatStack.hidden = view === "match";
   const hash =
     view === "intro" ? "#shell-intro" : view === "lobby" ? "#shell-lobby" : "#shell-match";
@@ -248,9 +251,16 @@ function showMatchShell(): void {
 }
 
 function toggleShellChat(open?: boolean): void {
-  const wantOpen = open ?? shellChatPanel.hidden;
+  const wantOpen =
+    open ?? !shellChatStack.classList.contains("chat-open");
   shellChatPanel.hidden = !wantOpen;
   shellChatStack.classList.toggle("chat-open", wantOpen);
+}
+
+function toggleMatchChat(open?: boolean): void {
+  const wantOpen =
+    open ?? matchChatStack.classList.contains("chat-collapsed");
+  matchChatStack.classList.toggle("chat-collapsed", !wantOpen);
 }
 
 function setChatChannel(channel: ChatChannel): void {
@@ -332,7 +342,7 @@ async function refreshLobbyList(): Promise<void> {
   try {
     const data = await apiGet<{ lobbies: LobbyListRow[] }>("/api/lobbies");
     if (!data.lobbies.length) {
-      lobbyListMsg.textContent = "No open lobbies — tap Create to start one.";
+      lobbyListMsg.textContent = "No open lobbies — check back soon or use Quick match when available.";
       return;
     }
     lobbyListMsg.textContent = "";
@@ -378,7 +388,7 @@ function connect(): void {
   if (!activeLobbyId) {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = "Create or join a lobby to play";
+    phaseLabel.textContent = "Select a lobby from Play to join";
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
@@ -487,7 +497,12 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
   connect();
 }
 
+if (devMode) {
+  lobbyCreateBtn.hidden = false;
+}
+
 lobbyCreateBtn.addEventListener("click", async () => {
+  if (!devMode) return;
   lobbyListMsg.textContent = "Creating…";
   try {
     const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
@@ -532,7 +547,7 @@ introQuitBtn.addEventListener("click", () => {
   }
 });
 
-shellChatToggle.addEventListener("click", () => toggleShellChat(true));
+shellChatToggle.addEventListener("click", () => toggleShellChat());
 shellChatClose.addEventListener("click", () => toggleShellChat(false));
 
 shellChatInput.addEventListener("keydown", (ev) => {
@@ -549,12 +564,8 @@ matchChatInput.addEventListener("keydown", (ev) => {
   }
 });
 
-matchChatToggle.addEventListener("click", () => {
-  matchChatStack.classList.remove("chat-collapsed");
-});
-matchChatCollapse.addEventListener("click", () => {
-  matchChatStack.classList.add("chat-collapsed");
-});
+matchChatToggle.addEventListener("click", () => toggleMatchChat());
+matchChatCollapse.addEventListener("click", () => toggleMatchChat(false));
 
 function send(msg: object): void {
   socket?.send(JSON.stringify(msg));

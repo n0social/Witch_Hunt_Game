@@ -38,14 +38,14 @@ npm run dev                           # server :8787 + client :5173
 ### Lobbies (API + WebSocket)
 
 1. Start `npm run dev` (client proxies `/api` and `/ws` to `:8787`).
-2. In the client HUD, **Create lobby** → **Join lobby** (repeat in up to **8** tabs with the same `lobbyId`, different display names).
+2. **v1 player UI** has no create-your-own lobby: open **Play** → pick a row from `GET /api/lobbies` → **Play** (join). For local multi-tab dev, use `?dev=1` on the client to show **Create**, or `POST /api/lobbies` via curl/REST. Repeat join in up to **8** tabs (same `lobbyId`, different display names).
 3. Each join calls `POST /api/lobbies/:id/join` and stores `playerToken` in the URL/session.
 4. WebSocket: `GET /ws?lobbyId=&playerToken=` then send `join` with the same token.
 5. **Ready** is WebSocket-only (`{ type: "ready" }`) — not exposed over REST.
 
 | REST | Purpose |
 | --- | --- |
-| `POST /api/lobbies` | Create lobby → `{ lobbyId }` |
+| `POST /api/lobbies` | Create lobby → `{ lobbyId }` — **not exposed in v1 player UI** (dev `?dev=1`, REST, or matchmaking auto-create) |
 | `GET /api/lobbies` | List open lobbies on this worker → `{ lobbies: [...] }` |
 | `POST /api/lobbies/:id/join` | Body `{ displayName }` → `{ playerToken, seatIndex, playerId }` |
 | `GET /api/lobbies/:id` | Public fill count + phase |

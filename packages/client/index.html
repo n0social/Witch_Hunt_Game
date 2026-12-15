@@ -8,15 +8,18 @@
   </head>
   <body>
     <!-- v2 UI (docs/design/references/facebook-mafia-ui.md) -->
-    <section id="shell-intro" class="shell-intro" aria-label="Witch Hunt">
+    <div id="shell-open-backdrop" class="shell-open-backdrop" aria-hidden="true">
       <img
-        class="shell-intro-bg"
+        class="intro-room-bg"
         src="/ui-kit/intro-room-bg.jpg"
         alt=""
         width="552"
         height="362"
         fetchpriority="high"
       />
+    </div>
+
+    <section id="shell-intro" class="shell-intro" aria-label="Witch Hunt">
       <div class="shell-intro-chrome">
         <div class="intro-portrait" aria-label="Your pilgrim">
           <img
@@ -63,20 +66,19 @@
     </section>
 
     <section id="shell-lobby" class="shell-lobby shell-intro" hidden aria-label="Choose a lobby">
-      <img
-        class="shell-intro-bg"
-        src="/ui-kit/intro-room-bg.jpg"
-        alt=""
-        width="552"
-        height="362"
-      />
       <div class="shell-lobby-chrome">
         <div class="lobby-browser" role="listbox" aria-label="Open lobbies">
           <ul id="lobby-list" class="lobby-list"></ul>
           <p id="lobby-list-msg" class="muted lobby-list-msg"></p>
         </div>
         <nav class="lobby-actions" aria-label="Lobby actions">
-          <button id="lobby-create-btn" type="button" class="kit-btn kit-btn--compact" title="Create lobby">
+          <button
+            id="lobby-create-btn"
+            type="button"
+            class="kit-btn kit-btn--compact"
+            title="Create lobby (dev only)"
+            hidden
+          >
             <span class="lobby-action-text">Create</span>
           </button>
           <button id="lobby-play-btn" type="button" class="kit-btn" title="Join selected lobby">

@@ -180,7 +180,13 @@ Role reveal (Deal phase) reuses same modal frame with full **role card** artwork
 
 Witch Hunt v2 chrome should feel like **classic FB Canvas social games**: **full-bleed room**, **title center-top**, **Play / Settings / Quit center-bottom**, **lobby browser** (`#shell-lobby`) with title-plaque rows, and in-match **transparent right-rail** stacks (Cantor → chat → vote) over the sanctum — not the opaque left dev HUD.
 
+**Chat column (intro / lobby / match):** One **toggle** (`btn-chat.png`) anchors **bottom-right** of the chat column. The **log panel** (`panel-rail--compact`) stacks **directly above** the button — same shell overlay, not a modal or second full-bleed room. Intro and lobby share `#shell-chat-stack` (fixed right); in-match `.chat-stack--in-rail` sits in the right rail under Cantor, same stack order (panel above button).
+
 **Chat channels:** before lobby join, **Global** universal chat; after seat + `playerToken`, **Lobby** chat on the match WebSocket. Channel label on the title-plaque chat header.
+
+**Lobby v1:** Players **select** from `GET /api/lobbies` only — no **Create lobby** in the shipped HUD. Engineers use `?dev=1` for a dev Create button, `POST /api/lobbies`, or matchmaking queue fill.
+
+**Open-shell background:** Single `#shell-open-backdrop` / `.intro-room-bg` image layer for intro + lobby (not duplicated per shell).
 
 Full wireframes, gap list vs `packages/client`, and labeled reference screenshots: **[facebook-mafia-ui.md](./facebook-mafia-ui.md)** · [`assets/reference/ui/SOURCES.md`](../../../assets/reference/ui/SOURCES.md).
 
