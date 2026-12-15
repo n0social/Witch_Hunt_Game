@@ -18,10 +18,11 @@ There is **no town overworld** in v1—only this room.
 | Civilian / Villager | **Wayfarer** (Pilgrim) |
 | Mafia / Thug | **Night Acolyte** (Coven) |
 | Mobster | Coven adept (Hex Snatcher, Coven Mother, …) |
-| Detective / Seer | **Seer of the Host** |
+| Detective / Seer | **Seer** |
 | Godfather | **Coven Mother** |
 | Nurse | **Sister of Salves** |
-| Sheriff | **Constable of the Host** |
+| Sheriff | **Constable** |
+| Vixen | **Nymph** |
 
 Full roster and `role_id` map: [roles.md](./roles.md). Characters can claim any title; elimination reveals the card.
 
@@ -64,7 +65,7 @@ Best for first-time players, 7–11 seats:
 | --- | --- |
 | Cantor (moderator) | 1 (not in vote) |
 | Coven (Werewolf analog) | 2 |
-| Seer of the Host | 1 |
+| Seer | 1 |
 | Wayfarer | All remainder |
 
 Flow: Night (Coven kill → Oracle investigate) → Day (majority lynch). **No** first-night exemption in the pure Plotkin rules; many groups add **no kill night 1** anyway.
@@ -83,7 +84,7 @@ Flow: Night (Coven kill → Oracle investigate) → Day (majority lynch). **No**
 | 13 | 6 | 2 | 1 | 3 | 1 |
 | 14+ | Scale per Setup Reference pattern: ~1 leader, 1–3 specialists, remainder townsfolk; Coven ≈ ⅓ of table rounded, split thug/adept |
 
-**First game casting tip:** **Seer** + **Sister of Salves** + **Bulwark**; add **Binding Hymnist**, **Hex Snatcher**, **Black Ledger Scribe** as you scale.
+**First game casting tip:** **Seer** + **Sister of Salves** + **Bulwark**; add **Nymph**, **Hex Snatcher**, **Black Ledger Scribe** as you scale.
 
 ---
 
@@ -93,22 +94,22 @@ Resolve roles in order. Skip roles not in the deck. After all wakes, night ends.
 
 **Witch Hunt order** (aligned to Mafia: Vendetta night card):
 
-| Order | Role (Witch Hunt) | Original analog |
+| Order | Role (display title) | `role_id` / analog |
 | ---: | --- | --- |
-| 1 | Siren | Vixen |
-| 2 | Hex Thief | Thief |
-| 3 | Snitch | Snitch |
-| 4 | Healer | Nurse |
-| 5 | Ward | Bodyguard |
-| 6 | Covenant Lawyer | Lawyer |
-| 7 | **Coven — choose victim** | Mafia kill |
-| 8 | Rival Circle kill | Yakuza (optional) |
-| 9 | Town leader wake | Detective / Priest / Judge / Sheriff / Jailer |
-| 10 | Lunatic | Psycho |
-| 11 | Widow | Femme Fatale |
-| 12 | Gossip | Journalist |
-| 13 | Matriarch | Godfather |
-| 14 | Mesmerist | Hypnotist |
+| 1 | **Nymph** | `nymph` / Vixen |
+| 2 | Hex Snatcher | `hex_thief` |
+| 3 | False Witness | `false_witness` |
+| 4 | Sister of Salves | `herbalist` |
+| 5 | Bulwark | `bulwark` |
+| 6 | Black Ledger Scribe | `black_scribe` |
+| 7 | **Coven — choose victim** | `acolyte` + adepts |
+| 8 | Rival Cult kill | `rival` (optional) |
+| 9 | Leader wake | `seer`, `witchfinder`, `elder`, `binder`, `confessor` |
+| 10 | Mad Prophet | `mad_prophet` |
+| 11 | Mourning Witch | `mourning_witch` |
+| 12 | Two-by-Two Witness | `two_witness` |
+| 13 | Coven Mother | `matriarch` |
+| 14 | Circle Mesmerist | `mesmerist` |
 
 **Coven block:** Facilitator: “The Coven wakes.” All Coven open eyes, confirm teammates (every night), choose victim (night 2+). Silent majority → facilitator acknowledges → “The Coven sleeps.”
 
@@ -131,7 +132,7 @@ At dawn, never leak Oracle results unless a variant says so.
 
 All **display titles**, abilities, and `role_id` values live in [roles.md](./roles.md). Summary:
 
-- **Pilgrims:** **Wayfarers** (vote only) plus specialists (**Sister of Salves**, **Bulwark**, **Binding Hymnist**, **Two-by-Two Witness**, **Constable**) and one **leader** (**Seer**, **Witch-Finder**, **Elder**, **Stockade Binder**, or **Confessor**).
+- **Pilgrims:** **Wayfarers** (vote only) plus specialists (**Sister of Salves**, **Bulwark**, **Nymph**, **Two-by-Two Witness**, **Constable**) and one **leader** (**Seer**, **Witch-Finder**, **Elder**, **Stockade Binder**, or **Confessor**).
 - **Coven:** **Night Acolytes** (shared kill) plus adepts (**Hex Snatcher**, **Coven Mother**, **Black Ledger Scribe**, **False Witness**, **Mad Prophet**, **Mourning Witch**, **Circle Mesmerist**).
 
 ---

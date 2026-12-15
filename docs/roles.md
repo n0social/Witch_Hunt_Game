@@ -63,17 +63,17 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 | --- | --- | --- | --- | --- |
 | `herbalist` | **Sister of Salves** | Protect one from one kill | Hands over **salve vials** (SW desk) | Potion desk |
 | `bulwark` | **Bulwark** | Protect one; you die instead | Wide stance, mantle shield | Rug edge |
-| `hymnist` | **Binding Hymnist** | Seduce one: cannot act or be killed | Glowing stave, muted hymn FX | Rug edge |
+| `nymph` | **Nymph** | Seduce one: cannot act or be killed | Soft glow, binding glamour FX (Vixen) | Rug edge |
 | `two_witness` | **Two-by-Two Witness** | Point at two; nod if same faction | Twin thread-lines from hands | Any |
-| `constable` | **Constable of the Host** | Kill one at night | **Witch-hunter sash**, relic sidearm (spark) | Hearth |
+| `constable` | **Constable** | Kill one at night | Witch-hunter sash, relic sidearm (spark) | Hearth |
 
 ### Pilgrims — leaders (*one per game*)
 
 | `role_id` | Display title | Ability | Transform (you only) | Station |
 | --- | --- | --- | --- | --- |
-| `seer` | **Seer of the Host** | Investigate **or** kill one | White eyes, **crystal** UI | Crystal ball |
+| `seer` | **Seer** | Investigate **or** kill one | White eyes, **crystal** UI | Crystal ball |
 | `witchfinder` | **Witch-Finder** | Investigate **or** kill one | Lantern + drawn hood | North altar |
-| `elder` | **Elder of the Host** | Investigate; day vote counts **2** | Scales shimmer on hands | Rug center |
+| `elder` | **Elder** | Investigate; day vote counts **2** | Scales shimmer on hands | Rug center |
 | `binder` | **Stockade Binder** | Investigate; if Coven, bound (no vote/night act) | Iron cuffs rune | Skull arch |
 | `confessor` | **Confessor** | Investigate or kill; target learns your teen face | Soft gold aura | Moonbeam |
 
@@ -102,18 +102,41 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 ---
 
+## Role roster totals
+
+Use this for **art, cards, and night-skin** alignment. Numbers are **distinct secret roles**, not how many sit at the table.
+
+| Bucket | Count | Roles |
+| --- | ---: | --- |
+| Pilgrim — baseline | 2 | Wayfarer, Doubter |
+| Pilgrim — specialists | 5 | Sister of Salves, Bulwark, **Nymph**, Two-by-Two Witness, **Constable** |
+| Pilgrim — leaders (*pick 1 per game*) | 5 | **Seer**, Witch-Finder, **Elder**, Stockade Binder, Confessor |
+| Coven | 8 | Night Acolyte, Hex Snatcher, Coven Mother, Black Ledger Scribe, False Witness, Mad Prophet, Mourning Witch, Circle Mesmerist |
+| Optional neutrals | 3 | False Convert, Lone Heretic, Rival Cultist |
+| **Secret roles total** | **23** | All rows above |
+| Teen avatars (cosmetic) | 12 | T01–T12 — not secret roles |
+| Host (non-card) | 1 | Cantor |
+
+**Per active game (typical 9-player):** 5 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 Night Acolyte = **9 seats** — only **4 unique role types** beyond filler, plus many copies of Wayfarer.
+
+**Night skins to ship (full roster):** 23 role transforms + 12 teen silhouettes (+ Cantor optional).
+
+**Leader rule:** Exactly **one** card from the five Pilgrim leaders is in the deck each game; the other four leader titles are unused that session.
+
+---
+
 ## Legacy name map (docs ↔ code)
 
 | Old / mechanical | Pilgrim or Coven title |
 | --- | --- |
 | Guest / Villager | **Wayfarer** |
-| Oracle | **Seer of the Host** |
+| Oracle | **Seer** |
 | Vega / Healer | **Sister of Salves** |
 | Ward / Bodyguard | **Bulwark** |
-| Siren / Vixen | **Binding Hymnist** |
+| Siren / Vixen | **Nymph** (`nymph`) |
 | Gossip / Journalist | **Two-by-Two Witness** |
-| Marshal / Sheriff | **Constable of the Host** |
-| Judge | **Elder of the Host** |
+| Marshal / Sheriff | **Constable** |
+| Judge | **Elder** |
 | Jailer | **Stockade Binder** |
 | Initiate / Thug | **Night Acolyte** |
 | Godfather | **Coven Mother** |
@@ -140,7 +163,7 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 ## Night wake order
 
-**Binding Hymnist** → **Hex Snatcher** → **False Witness** → **Sister of Salves** → **Bulwark** → **Black Ledger Scribe** → **Coven kill** → leader wake (**Seer** / **Witch-Finder** / **Elder** / **Binder** / **Confessor**) → **Mad Prophet** → **Mourning Witch** → **Two-by-Two Witness** → **Coven Mother** → **Circle Mesmerist**.
+**Nymph** → **Hex Snatcher** → **False Witness** → **Sister of Salves** → **Bulwark** → **Black Ledger Scribe** → **Coven kill** → leader wake (**Seer** / **Witch-Finder** / **Elder** / **Stockade Binder** / **Confessor**) → **Mad Prophet** → **Mourning Witch** → **Two-by-Two Witness** → **Coven Mother** → **Circle Mesmerist**.
 
 ---
 
@@ -167,8 +190,8 @@ Cantor sees mechanical state for disputes.
 
 ```text
 faction:     pilgrim | coven | neutral
-role_id:     wayfarer | seer | herbalist | acolyte | matriarch | ...
-display_key: UI string — "Seer of the Host", "Night Acolyte", …
+role_id:     wayfarer | seer | nymph | herbalist | acolyte | matriarch | ...
+display_key: UI string — "Seer", "Nymph", "Night Acolyte", …
 teen_id:     T01..T12
 night_skin:  role_id + variant — owner client only
 silhouette:  teen_id + "_night"

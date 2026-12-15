@@ -44,10 +44,10 @@ Research and tables vary; treat tells as **hints**, not proof:
 
 | Role | Strategy |
 | --- | --- |
-| **Seer of the Host** | Build a secret **trust chain** (1–2 players) before hard claiming. Full reveal when death is worth trading (e.g. two confirmed Coven if you will die next night). Beware **False Witness** smear. |
+| **Seer** | Build a secret **trust chain** (1–2 players) before hard claiming. Full reveal when death is worth trading (e.g. two confirmed Coven if you will die next night). Beware **False Witness** smear. |
 | **Sister of Salves / Bulwark** | Self-protect rules vary; if allowed, self-heal only when you are a known headache. Protect revealed power or consensus “clear” players. |
 | **Stockade Binder** | Binding removes vote and night power—strong but announces at dawn. Good on high sus, not on whims. |
-| **Elder of the Host** | Use double vote on pivotal days; stay hidden until it swings execution. |
+| **Elder** | Use double vote on pivotal days; stay hidden until it swings execution. |
 | **Constable** | Night kills help Pilgrims but risk mis-shot; coordinate only if meta allows whispering (usually it does not). |
 
 ### When to claim
