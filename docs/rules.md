@@ -20,9 +20,7 @@ Witch Hunt replaces crime-family flavor with a **witch-hunt setting** and **role
 
 | Requirement | Detail |
 | --- | --- |
-| **Minimum players** | **6** in lobby (all are players with roles) |
-| **Recommended** | **9–11** for balance |
-| **Maximum (v1)** | **12** seated on the circle |
+| **Players (v1)** | **8** per lobby — all seated on the circle with secret roles |
 | **Cantor** | **Automated** — server runs phases, timers, night order, vote tally, win checks ([automated-cantor.md](./automated-cantor.md)) |
 
 There is **no +1 host seat**. Narration and enforcement live on the **game server** (Facebook / Reddit embed + hosting — [platform.md](./platform.md)), like **Facebook Mafia**.

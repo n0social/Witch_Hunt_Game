@@ -51,38 +51,21 @@ Details: [automated-cantor.md](./automated-cantor.md).
 ## Setup checklist
 
 1. **Lobby:** **8** players pick teen avatar; ready up (8/8).
-2. **Server** builds the **8-player** deck ([roles.md](./roles.md#default-decks-by-player-count)); show semi-open role hints.
+2. **Server** builds the **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)); show semi-open role hints.
 3. **Deal** roles to clients (private).
 4. **Night 1** (automated): Coven meet in UI; no kill.
 5. **Dawn → Day → Night** loop until win.
 
-### Classic minimal deck (Plotkin Werewolf)
-
-Best for first-time players, 7–11 seats:
+### v1 deck (8 players only)
 
 | Role | Count |
 | --- | --- |
-| Night Acolyte | 2 |
+| Wayfarer | 4 |
+| Sister of Salves | 1 |
 | Seer | 1 |
-| Wayfarer | All remainder |
+| Night Acolyte | 2 |
 
-**Automated flow:** Night (ordered actions + Coven kill) → Dawn log → Day chat + vote. **No kill night 1** (product default). **No extra host seat** in lobby count.
-
-### Recommended starter deck (Vendetta-style)
-
-| Players | Wayfarer | Pilgrim specialists | Pilgrim leader | Coven acolytes | Coven adept |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 6 | 4 | 0 | 1 Oracle | 1 | 0 |
-| 7 | 4 | 0 | 1 | 2 | 0 |
-| 8 | 4 | 1 | 1 | 2 | 0 |
-| 9 | 5 | 1 | 1 | 2 | 0 |
-| 10 | 4 | 2 | 1 | 2 | 1 |
-| 11 | 6 | 1 | 1 | 2 | 1 |
-| 12 | 6 | 2 | 1 | 2 | 1 |
-| 13 | 6 | 2 | 1 | 3 | 1 |
-| 14+ | Scale per Setup Reference pattern: ~1 leader, 1–3 specialists, remainder townsfolk; Coven ≈ ⅓ of table rounded, split thug/adept |
-
-**First game casting tip:** **Seer** + **Sister of Salves** + **Bulwark**; add **Nymph**, **Hex Snatcher**, **Black Ledger Scribe** as you scale.
+**Automated flow:** Night (ordered actions + Coven kill) → Dawn log → Day chat + vote. **No kill night 1**. Full role roster for future modes: [roles.md](./roles.md) · art direction: [design/references/roles.md](./design/references/roles.md).
 
 ---
 

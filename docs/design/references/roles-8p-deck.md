@@ -99,7 +99,7 @@ The **only protective specialist** in the 8p deck—the host’s medic on a dang
 
 ### Design references
 
-Infirmary sister + traveling herbalist; alchemy woodcut bottles; *Darkest Dungeon* support class **silhouette only**; SW potion desk cluster in [`witch-lair-room.jpg`](../../assets/reference/witch-lair-room.jpg) mood.
+Infirmary sister + traveling herbalist; alchemy woodcut bottles; *Darkest Dungeon* support class **silhouette only**; SW potion desk cluster in [`witch-lair-room.jpg`](../../../assets/reference/witch-lair-room.jpg) mood.
 
 ### Day look
 

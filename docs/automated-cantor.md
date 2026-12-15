@@ -12,7 +12,7 @@ Witch Hunt is a **Facebook / Reddit-style** social game ([platform.md](./platfor
 | Night order & ability resolution | **Game server** |
 | Vote tally & win detection | **Game server** |
 | Flavor text & timers | **Client UI** (copy from server events) |
-| **Lobby size** | **8 players** (v1 lock; deck tables 6–12 remain for future modes) |
+| **Lobby size** | **8 players** (v1 lock — no variable count) |
 
 **Presentation:** Optional in-world sprite at the north desk ([camera-perspective.md](./camera-perspective.md)); players mainly see **banner text**, **phase timer**, and **Cantor lines** ([roles.md](./roles.md#cantor-automated--not-a-player)).
 
@@ -43,7 +43,7 @@ stateDiagram-v2
 
 ### Deal
 
-- Server builds deck from [default tables](./roles.md#default-decks-by-player-count).
+- Server builds the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)).
 - Each client receives **private** `role_id`, faction, and night-action rules.
 - Cantor line: *“The host is seated. Bow your heads—the first night begins.”*
 
