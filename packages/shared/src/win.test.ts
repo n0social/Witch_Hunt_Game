@@ -10,6 +10,14 @@ describe("checkWin", () => {
     expect(r?.winner).toBe("pilgrim");
   });
 
+  it("coven wins when no pilgrims remain", () => {
+    const r = checkWin([
+      { seatIndex: 0, alive: false, roleId: "wayfarer" },
+      { seatIndex: 1, alive: true, roleId: "witch" },
+    ]);
+    expect(r?.winner).toBe("coven");
+  });
+
   it("coven wins at parity 2v2", () => {
     const r = checkWin([
       { seatIndex: 0, alive: true, roleId: "wayfarer" },

@@ -35,6 +35,9 @@ export function checkWin(roster: SeatRoster[]): WinResult {
   if (coven === 0) {
     return { winner: "pilgrim", reason: "All Coven eliminated." };
   }
+  if (pilgrim === 0 && coven > 0) {
+    return { winner: "coven", reason: "No pilgrims remain." };
+  }
   if (coven >= pilgrim) {
     return { winner: "coven", reason: "Coven reached parity." };
   }

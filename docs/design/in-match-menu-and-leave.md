@@ -1,7 +1,11 @@
 # In-match menu (cog) — Resume & Leave
 
-**Status:** Design for v1+ (UI + server not fully wired yet)  
+**Status:** Server v1 — disconnect = leave; cog UI pending  
 **Audience:** Sky / eng — replaces shell **Back** as the primary “exit match” pattern once in play.
+
+### v1 reconnect policy
+
+**No reconnect.** If a player’s WebSocket drops (tab close, network loss, device sleep), they are **gone** — same as **Leave**. The seat vacates (lobby) or leaves play (`alive: false`, win rechecked). A new session must join as a new player if the lobby is still open.
 
 ---
 
@@ -54,10 +58,11 @@ When a seated player **Leaves**:
 
 ---
 
-## Wire protocol (sketch)
+## Wire protocol
 
-- Client: `{ type: "leave_match" }` from cog → Leave confirm.
-- Server: validate seated player, apply seat departure, `broadcast()`, optional `cantor_line` (“A pilgrim breaks the circle…”).
+- **Disconnect:** `handleDisconnect` on WS `close` → `MatchEngine.playerDeparted`.
+- **Explicit leave (cog):** `{ type: "leave_match" }` → same path.
+- Cantor: *“{name} broke the circle and left the sanctum.”* then win check if applicable.
 
 ---
 

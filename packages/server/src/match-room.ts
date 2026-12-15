@@ -53,6 +53,14 @@ export class MatchRoom {
     this.connections.delete(playerId);
   }
 
+  /** WS close / tab kill — v1 counts as left the match (same as leave_match). */
+  handleDisconnect(playerId: string): void {
+    this.removeConnection(playerId);
+    if (this.engine.playerDeparted(playerId)) {
+      this.broadcast();
+    }
+  }
+
   handleMessage(playerId: string, raw: string): void {
     let msg: ClientMessage;
     try {
@@ -143,6 +151,9 @@ export class MatchRoom {
         }
         break;
       }
+      case "leave_match":
+        this.handleDisconnect(playerId);
+        break;
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }

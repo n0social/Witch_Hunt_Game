@@ -17,7 +17,9 @@ export type ClientMessage =
   | { type: "day_vote"; targetSeatIndex: number | null }
   /** Server routes by connection: universal hub vs lobby match room */
   | { type: "chat"; text: string }
-  | { type: "profile_update"; displayName: string };
+  | { type: "profile_update"; displayName: string }
+  /** Same outcome as WebSocket disconnect in v1 (no reconnect). */
+  | { type: "leave_match" };
 
 /** Real-time chat line — not mixed into Cantor log */
 export type ChatLineMessage = {

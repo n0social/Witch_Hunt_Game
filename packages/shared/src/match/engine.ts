@@ -134,6 +134,47 @@ export class MatchEngine {
     return this.state.seats.find((s) => s.playerId === playerId);
   }
 
+  /**
+   * v1: disconnect / tab close / explicit leave all use this — no reconnect to the same seat.
+   * Lobby: vacate staging slot. In match: seat leaves play (alive false) and win is rechecked.
+   */
+  playerDeparted(playerId: string): boolean {
+    const seat = this.seatByPlayer(playerId);
+    if (!seat) return false;
+
+    if (this.state.phase === "lobby") {
+      seat.playerId = null;
+      seat.displayName = null;
+      seat.ready = false;
+      return true;
+    }
+
+    if (this.state.phase === "ended") {
+      seat.playerId = null;
+      return true;
+    }
+
+    const label = this.seatDisplayName(seat.seatIndex);
+    seat.playerId = null;
+    if (seat.roleId && seat.alive) {
+      seat.alive = false;
+      this.clearSeatParticipation(seat.seatIndex);
+      this.log(`${label} broke the circle and left the sanctum.`);
+    }
+
+    const win = this.checkWinInternal();
+    if (win) {
+      this.enterWin(win);
+    }
+    return true;
+  }
+
+  private clearSeatParticipation(seatIndex: number): void {
+    this.state.dayVotes.delete(seatIndex);
+    this.state.dayVoteLocked.delete(seatIndex);
+    this.state.nightActions.covenVotes.delete(seatIndex);
+  }
+
   /** Force deal for tests */
   forceDeal(rng?: () => number): void {
     this.runDeal(rng);

@@ -151,7 +151,7 @@ wss.on("connection", (ws, req) => {
   });
 
   ws.on("close", () => {
-    room!.removeConnection(playerId);
+    room!.handleDisconnect(playerId);
   });
 
   room.sendTo(playerId, {
