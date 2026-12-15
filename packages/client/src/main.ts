@@ -31,14 +31,29 @@ const readyBtn = document.getElementById("ready-btn") as HTMLButtonElement;
 const cantorLog = document.getElementById("cantor-log")!;
 const nightActions = document.getElementById("night-actions")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
-const lobbyDev = document.getElementById("lobby-dev")!;
+const shellIntro = document.getElementById("shell-intro")!;
+const shellMatch = document.getElementById("shell-match")!;
+const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
+const introSettingsBtn = document.getElementById("intro-settings-btn") as HTMLButtonElement;
+const introQuitBtn = document.getElementById("intro-quit-btn") as HTMLButtonElement;
+const introChatBtn = document.getElementById("intro-chat-btn") as HTMLButtonElement;
+const introChatRail = document.getElementById("intro-chat-rail")!;
+const introChatClose = document.getElementById("intro-chat-close") as HTMLButtonElement;
+const introChatLog = document.getElementById("intro-chat-log")!;
+const introPortraitFill = document.getElementById("intro-portrait-fill")!;
+const matchPortraitFill = document.getElementById("match-portrait-fill")!;
+const lobbyDevDialog = document.getElementById("lobby-dev-dialog") as HTMLDialogElement;
+const matchRightRail = document.getElementById("match-right-rail")!;
+const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
+const matchChatCollapse = document.getElementById("match-chat-collapse") as HTMLButtonElement;
+const voteRail = document.getElementById("vote-rail")!;
+
 const createLobbyBtn = document.getElementById("create-lobby-btn") as HTMLButtonElement;
 const joinLobbyBtn = document.getElementById("join-lobby-btn") as HTMLButtonElement;
 const lobbyIdInput = document.getElementById("lobby-id-input") as HTMLInputElement;
 const displayNameInput = document.getElementById("display-name-input") as HTMLInputElement;
 const lobbyDevMsg = document.getElementById("lobby-dev-msg")!;
 
-const voteOverlay = document.getElementById("vote-overlay")!;
 const voteSeatList = document.getElementById("vote-seat-list")!;
 const voteStatus = document.getElementById("vote-status")!;
 const voteSubmitBtn = document.getElementById("vote-submit-btn") as HTMLButtonElement;
@@ -172,27 +187,49 @@ function bannerForPhase(): string {
   }
 }
 
+function showIntroShell(): void {
+  shellIntro.hidden = false;
+  shellMatch.hidden = true;
+}
+
+function showMatchShell(): void {
+  shellIntro.hidden = true;
+  shellMatch.hidden = false;
+}
+
+function openLobbyDialog(): void {
+  displayNameInput.value = activeDisplayName;
+  if (activeLobbyId) lobbyIdInput.value = activeLobbyId;
+  lobbyDevDialog.showModal();
+}
+
+function toggleIntroChat(open?: boolean): void {
+  const next = open ?? introChatRail.hidden;
+  introChatRail.hidden = !next;
+}
+
 function connect(): void {
   if (socket && socket.readyState !== WebSocket.CLOSED) {
     socket.close();
   }
   if (!activeLobbyId) {
+    showIntroShell();
     phaseBannerText.textContent = "Lobby";
     phaseLabel.textContent = "Create or join a lobby to play";
-    lobbyDev.hidden = false;
     displayNameInput.value = activeDisplayName;
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
+    showIntroShell();
     phaseBannerText.textContent = "Lobby";
     phaseLabel.textContent = "Join via API to get a player token";
-    lobbyDev.hidden = false;
     lobbyIdInput.value = activeLobbyId;
     displayNameInput.value = activeDisplayName;
+    openLobbyDialog();
     return;
   }
 
-  lobbyDev.hidden = true;
+  showMatchShell();
   socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
     phaseBannerText.textContent = "Lobby";
@@ -270,6 +307,37 @@ createLobbyBtn.addEventListener("click", async () => {
   }
 });
 
+introPlayBtn.addEventListener("click", () => openLobbyDialog());
+
+introSettingsBtn.addEventListener("click", () => {
+  appendIntroChatLine("Settings — audio & controls coming soon.");
+  toggleIntroChat(true);
+});
+
+introQuitBtn.addEventListener("click", () => {
+  if (window.confirm("Quit Witch Hunt?")) {
+    window.close();
+    location.href = "about:blank";
+  }
+});
+
+introChatBtn.addEventListener("click", () => toggleIntroChat(true));
+introChatClose.addEventListener("click", () => toggleIntroChat(false));
+
+matchChatToggle.addEventListener("click", () => {
+  matchRightRail.classList.remove("chat-collapsed");
+});
+matchChatCollapse.addEventListener("click", () => {
+  matchRightRail.classList.add("chat-collapsed");
+});
+
+function appendIntroChatLine(text: string): void {
+  const li = document.createElement("li");
+  li.textContent = text;
+  introChatLog.appendChild(li);
+  introChatLog.scrollTop = introChatLog.scrollHeight;
+}
+
 joinLobbyBtn.addEventListener("click", async () => {
   const id = lobbyIdInput.value.trim() || activeLobbyId;
   const name = displayNameInput.value.trim() || activeDisplayName;
@@ -301,6 +369,7 @@ joinLobbyBtn.addEventListener("click", async () => {
     next.searchParams.delete("matchId");
     history.replaceState(null, "", next.toString());
     lobbyDevMsg.textContent = `Seat ${joined.seatIndex} — connecting…`;
+    lobbyDevDialog.close();
     connect();
   } catch (e) {
     lobbyDevMsg.textContent = String(e);
@@ -444,7 +513,7 @@ function renderNight(): void {
 
 function renderDayVote(): void {
   voteSeatList.innerHTML = "";
-  voteOverlay.hidden = true;
+  voteRail.hidden = true;
   voteTallyPanel.hidden = true;
   voteTallyList.innerHTML = "";
 
@@ -472,12 +541,12 @@ function renderDayVote(): void {
   const myVote = privateState?.day.myVoteTarget;
 
   if (!me?.alive) {
-    voteOverlay.hidden = true;
+    voteRail.hidden = true;
     voteStatus.textContent = "You have been cast out — you cannot vote.";
     return;
   }
 
-  voteOverlay.hidden = false;
+  voteRail.hidden = false;
 
   for (const seat of publicState.seats) {
     if (!seat.alive) continue;
@@ -587,6 +656,51 @@ function updatePhaseBanner(): void {
   phaseBannerText.textContent = bannerForPhase();
 }
 
+function portraitClassesForPhase(): string[] {
+  const classes: string[] = [];
+  if (!publicState) return classes;
+
+  const meIdx = privateState?.seatIndex;
+  const me =
+    meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
+  const teenId = (me?.teenId ?? privateState?.teenId ?? "T01") as TeenId;
+
+  if (me && !me.alive) {
+    classes.push("is-ghost");
+    return classes;
+  }
+
+  if (publicState.phase === "night" && privateState?.night.stepId) {
+    classes.push("is-role");
+  } else if (publicState.phase === "night") {
+    classes.push("is-night-silhouette");
+  } else {
+    // day / dawn / lobby — full teen color
+    classes.push(`teen-${teenId}`);
+  }
+  return classes;
+}
+
+function applyPortraitFill(el: HTMLElement): void {
+  const teenId = (privateState?.teenId ??
+    publicState?.seats[privateState?.seatIndex ?? 0]?.teenId ??
+    "T01") as TeenId;
+  el.className = "intro-portrait-fill";
+  for (const c of portraitClassesForPhase()) {
+    el.classList.add(c);
+  }
+  if (!el.classList.contains("is-ghost") && !el.classList.contains("is-role") && !el.classList.contains("is-night-silhouette")) {
+    el.style.background = TEEN_COLORS[teenId] ?? "#6b8cce";
+  } else {
+    el.style.background = "";
+  }
+}
+
+function renderPortraitSlots(): void {
+  applyPortraitFill(introPortraitFill);
+  applyPortraitFill(matchPortraitFill);
+}
+
 function render(): void {
   if (!publicState) return;
   updatePhaseBanner();
@@ -602,6 +716,9 @@ function render(): void {
   renderNight();
   renderDayVote();
   renderCircle();
+  renderPortraitSlots();
 }
 
+introPortraitFill.style.background = TEEN_COLORS.T01;
+showIntroShell();
 connect();

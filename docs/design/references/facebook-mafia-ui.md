@@ -111,14 +111,14 @@ Source of truth today: [`packages/client/index.html`](../../../packages/client/i
 
 | v2 target region | Current implementation | Gap |
 | --- | --- | --- |
-| Full-bleed room intro | `#room` canvas inside `.main` column; page uses **2-column grid** (HUD + main) | No **open shell** state; room not background for title/buttons |
-| Play / Settings / Quit | `#lobby-dev` **Create/Join** form + inputs in left `.hud` | Replace dev form with **three kit buttons**; join behind Settings or deep link |
-| Title center-top | `<h1>Attic Sanctum</h1>` in left HUD | Move to **center-top plaque** over room |
-| Phase banner | `.phase-banner` full-width **opaque** bar | Thinner **overlay strip** or integrate into top safe area |
-| Cantor log | `.log-panel` **below** canvas in main column | Move to **right rail** stack; scrollable strip |
-| Day chat | `chat` WS stub in `main.ts`; **no UI** | New **chat panel** in rail (Among Us-style toggle ok) |
-| Vote UI | `#vote-overlay` **fixed full-screen** sheet | **Dock vote list in right rail** during vote phase; keep confirm in-panel |
-| Vote results | `#vote-tally` fixed bottom-right | Merge into Cantor log or vote panel footer |
+| Full-bleed room intro | `#shell-intro` + `intro-room-bg.jpg` kit BG ([`assets/ui/kit/`](../../../assets/ui/kit/)) | Polish: 1080p BG, lantern decor |
+| Play / Settings / Quit | Kit buttons → **Play** opens `#lobby-dev-dialog`; Settings/Quit stubs | Production invite / quick match modals |
+| Title center-top | `title-plaque.png` + **WITCH HUNT** on intro | Subtitle line (“Eight pilgrims”) |
+| Phase banner | `.phase-banner--overlay` on `#shell-match` | Top safe area / FB Instant Games inset |
+| Cantor log | `.match-rail` stack slot 1 | Collapsible header chrome from kit |
+| Day chat | Intro rail + in-match `#match-chat-panel` (input disabled stub) | WS `chat` wire-up; **dedicated chat window PNG** from Sky |
+| Vote UI | `#vote-rail` in right rail during vote subphase | Portrait grid + kit confirm bar styling |
+| Vote results | `#vote-tally` in rail | Fold into Cantor or vote footer |
 | Night actions | `#night-actions` in left HUD | **Contextual modal** or bottom sheet over canvas (owner-only); HUD stays minimal |
 | Visual style | `system-ui`, opaque `--surface-raised` panels | Transparent rails + **pixel kit** sprites ([ui-medieval-kit](../../../assets/reference/ui-medieval-kit.png)) |
 | Mobile | HUD stacks **under** main | Right rail → **bottom sheet tabs** or swipe drawer; room stays visible |
@@ -127,14 +127,27 @@ Source of truth today: [`packages/client/index.html`](../../../packages/client/i
 
 ---
 
-## 5. Composable UI pieces (Pixel Lab / UI kit exports)
+## 5. Sky v1 kit inventory (in repo)
 
-Components Sky can export once; mount points are logical IDs for a future `packages/client` layout refactor (no rewrite required in this doc pass).
+Canonical paths: [`assets/ui/kit/`](../../../assets/ui/kit/) · [`README.md`](../../../assets/ui/kit/README.md).
+
+| Export | File | Client mount |
+| --- | --- | --- |
+| Room BG | `intro-room-bg.jpg` (copy of `assets/reference/witch-lair-room.jpg`) | `#shell-intro .shell-intro-bg` |
+| Title plaque | `title-plaque.png` | `.intro-title-plaque` + `.intro-title-text` |
+| Play / Settings / Quit | `btn-play.png`, `btn-settings.png`, `btn-quit.png` | `.intro-menu` kit buttons |
+| Chat toggle | `btn-chat.png` | `.intro-chat-toggle` / `#match-chat-toggle` |
+| Portrait frame | `portrait-frame-circle.png` (rect: `portrait-frame.png`) | `.intro-portrait` top-left; day/night rules in kit README + [rules.md](../../rules.md) |
+| Wireframe | `wireframe-play-shell.png` | Docs / QA only |
+
+**Gap for Sky:** semi-transparent **chat log panel** graphic (right rail interior). Client composes `panel-rail` CSS until export lands.
+
+## 6. Composable UI pieces (remaining Pixel Lab exports)
 
 | Component | Kit source | Mount / behavior |
 | --- | --- | --- |
-| **Title plaque** | Buttons kit `TITLE` scale + medieval lanterns | Intro shell: center-top over `#room` |
-| **Button row** | `PLAY`, `SETTINGS` (gear icon), `EXIT` | Intro shell: center-bottom; 3× equal width, max 320px row |
+| **Title plaque** | Delivered `title-plaque.png` | Intro shell: center-top |
+| **Button row** | Delivered play/settings/quit PNGs | Intro shell: vertical stack on rug |
 | **Phase ticker** | Menu plank strip + `ui-progress` | Top overlay: Cantor line + countdown |
 | **Self HUD chip** | `ui-portrait-frame` + dual bars | Bottom-left over canvas; silenced/bound on red bar |
 | **Log strip** | Scroll modal template, collapsed header | Right rail slot 1; subscribes to `cantor_line` |
@@ -146,7 +159,7 @@ Components Sky can export once; mount points are logical IDs for a future `packa
 
 ---
 
-## 6. Implementation pointers
+## 7. Implementation pointers
 
 Lightweight engineering note added in [implementation.md § Target shell layout (v2 UI)](../../implementation.md#target-shell-layout-v2-ui).
 
@@ -154,7 +167,7 @@ HTML shell comment: [`packages/client/index.html`](../../../packages/client/inde
 
 ---
 
-## 7. Reference gallery (in-repo)
+## 8. Reference gallery (in-repo)
 
 | File | Use |
 | --- | --- |

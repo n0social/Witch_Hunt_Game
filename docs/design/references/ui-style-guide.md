@@ -1,13 +1,27 @@
 # Witch Hunt — UI style guide (medieval pixel kit)
 
-Maps the in-repo **medieval RPG pixel UI kits** to Witch Hunt screens. Kits:
+Maps the in-repo **medieval RPG pixel UI kits** and **Sky Pixel Lab v1 exports** to Witch Hunt screens.
 
 | Asset | Path | Contents |
 | --- | --- | --- |
+| **Sky UI kit (v1)** | [`assets/ui/kit/`](../../../assets/ui/kit/) | Intro room BG, title plaque, menu buttons, chat toggle, portrait frames — see [`README.md`](../../../assets/ui/kit/README.md) |
 | **Medieval UI sheet** | [`ui-medieval-kit.png`](../../../assets/reference/ui-medieval-kit.png) | HUD frame, portrait slot, health/mana-style bars, menu plank, scroll, hearts, small tile grid, corner brackets, lanterns |
 | **Buttons & panels** | [`ui-buttons-kit.png`](../../../assets/reference/ui-buttons-kit.png) | Labeled buttons, icon set, progress bars, modals, typography reference |
 
-**Art rules:** 1× pixel scaling on mobile (no blurry upscale); UI sits **above** the sanctum scene ([camera-perspective.md](../../camera-perspective.md)). Palette: warm browns, parchment tan, ember orange accents — match attic candlelight.
+**Art rules:** 1× pixel scaling on mobile (no blurry upscale); UI sits **above** the sanctum scene ([camera-perspective.md](../../camera-perspective.md)). Palette: warm browns, parchment tan, ember orange accents — match attic candlelight. Ship Sky PNGs with `image-rendering: pixelated` (`.pixel-art` in client CSS).
+
+### Portrait frame — day vs night (HUD top-left)
+
+Per [rules.md](../../rules.md) § Online — day & night:
+
+| Phase | `portrait-frame-circle` interior |
+| --- | --- |
+| Lobby / day / dawn | Full-color **teen** sprite (`teen_id`) |
+| Night (idle) | Silhouette / darkened teen |
+| Night (your wake) | **Role art** — owner client only |
+| Eliminated | Greyed teen |
+
+Never show another player’s role transform in the portrait; circle silhouettes handle secrecy for others.
 
 ---
 

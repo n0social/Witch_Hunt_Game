@@ -7,18 +7,68 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- v2 UI target (see docs/design/references/facebook-mafia-ui.md):
-         full-bleed #room; title center-top; Play/Settings/Quit center-bottom;
-         in-match right rail = Cantor log + chat + vote (transparent), not left .hud lobby form. -->
-  <div class="app">
-      <header class="phase-banner" id="phase-banner" aria-live="polite">
-        <span id="phase-banner-text">Connecting…</span>
-        <span id="countdown" class="countdown" hidden></span>
-      </header>
-      <aside class="hud panel">
-        <h1>Attic Sanctum</h1>
-        <div id="lobby-dev" class="lobby-dev" hidden>
-          <p class="muted">Lobby</p>
+    <!-- v2 UI (docs/design/references/facebook-mafia-ui.md) -->
+    <section id="shell-intro" class="shell-intro" aria-label="Witch Hunt">
+      <img
+        class="shell-intro-bg"
+        src="/ui-kit/intro-room-bg.jpg"
+        alt=""
+        width="552"
+        height="362"
+        fetchpriority="high"
+      />
+      <div class="shell-intro-chrome">
+        <div class="intro-portrait" aria-label="Your pilgrim">
+          <img
+            class="pixel-art intro-portrait-frame"
+            src="/ui-kit/portrait-frame-circle.png"
+            alt=""
+            width="64"
+            height="64"
+          />
+          <div id="intro-portrait-fill" class="intro-portrait-fill" title="Teen sprite (day)">
+            <!-- teen tint placeholder; role art at night when awake -->
+          </div>
+        </div>
+
+        <header class="intro-title" aria-label="Title">
+          <img
+            class="pixel-art intro-title-plaque"
+            src="/ui-kit/title-plaque.png"
+            alt=""
+            width="166"
+            height="22"
+          />
+          <h1 class="intro-title-text">WITCH HUNT</h1>
+        </header>
+
+        <nav class="intro-menu" aria-label="Main menu">
+          <button id="intro-play-btn" type="button" class="kit-btn" title="Play">
+            <img class="pixel-art" src="/ui-kit/btn-play.png" alt="Play" width="86" height="30" />
+          </button>
+          <button id="intro-settings-btn" type="button" class="kit-btn" title="Settings">
+            <img
+              class="pixel-art"
+              src="/ui-kit/btn-settings.png"
+              alt="Settings"
+              width="86"
+              height="30"
+            />
+          </button>
+          <button id="intro-quit-btn" type="button" class="kit-btn" title="Quit">
+            <img class="pixel-art" src="/ui-kit/btn-quit.png" alt="Quit" width="86" height="30" />
+          </button>
+        </nav>
+
+        <button id="intro-chat-btn" type="button" class="kit-btn intro-chat-toggle" title="Chat">
+          <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
+        </button>
+      </div>
+
+      <dialog id="lobby-dev-dialog" class="lobby-dev-dialog panel-rail">
+        <h2>Enter the circle</h2>
+        <p class="muted">Dev lobby — create or join with a lobby id.</p>
+        <div id="lobby-dev" class="lobby-dev">
           <button id="create-lobby-btn" type="button">Create lobby</button>
           <label class="lobby-join">
             <span>Lobby id</span>
@@ -28,42 +78,107 @@
             <span>Name</span>
             <input id="display-name-input" type="text" />
           </label>
-          <button id="join-lobby-btn" type="button">Join lobby</button>
+          <button id="join-lobby-btn" type="button" class="btn-primary">Join lobby</button>
           <p id="lobby-dev-msg" class="muted"></p>
         </div>
+        <form method="dialog">
+          <button type="submit" class="btn-ghost">Close</button>
+        </form>
+      </dialog>
+
+      <aside id="intro-chat-rail" class="right-rail panel-rail" hidden aria-label="Chat log">
+        <header class="rail-header">
+          <h2>Chat</h2>
+          <button id="intro-chat-close" type="button" class="btn-ghost rail-close" aria-label="Close chat">
+            ×
+          </button>
+        </header>
+        <ol id="intro-chat-log" class="chat-scroll muted"></ol>
+        <p class="muted rail-footnote">Day-phase chat — stub until match connects.</p>
+      </aside>
+    </section>
+
+    <div class="app shell-match" id="shell-match" hidden>
+      <header class="phase-banner phase-banner--overlay" id="phase-banner" aria-live="polite">
+        <span id="phase-banner-text">Connecting…</span>
+        <span id="countdown" class="countdown" hidden></span>
+      </header>
+
+      <div class="match-stage">
+        <canvas id="room" width="640" height="480" aria-label="Sanctum circle"></canvas>
+
+        <aside class="intro-portrait match-self-portrait" aria-hidden="true">
+          <img
+            class="pixel-art intro-portrait-frame"
+            src="/ui-kit/portrait-frame-circle.png"
+            alt=""
+            width="64"
+            height="64"
+          />
+          <div id="match-portrait-fill" class="intro-portrait-fill"></div>
+        </aside>
+      </div>
+
+      <aside class="right-rail match-rail" id="match-right-rail">
+        <div class="panel-rail log-panel">
+          <header class="rail-header">
+            <h2>Cantor</h2>
+          </header>
+          <ol id="cantor-log" class="cantor-scroll"></ol>
+        </div>
+
+        <div class="panel-rail chat-panel" id="match-chat-panel">
+          <header class="rail-header">
+            <h2>Chat</h2>
+            <button
+              id="match-chat-collapse"
+              type="button"
+              class="btn-ghost rail-close"
+              aria-label="Collapse chat"
+            >
+              −
+            </button>
+          </header>
+          <ol id="match-chat-log" class="chat-scroll"></ol>
+          <label class="chat-compose">
+            <span class="visually-hidden">Message</span>
+            <input id="match-chat-input" type="text" placeholder="Day chat (stub)…" disabled />
+          </label>
+        </div>
+
+        <div class="panel-rail vote-rail" id="vote-rail" hidden>
+          <header class="rail-header">
+            <h2>Day vote</h2>
+            <p class="muted rail-sub">Choose who to cast out</p>
+          </header>
+          <ul id="vote-seat-list" class="vote-seat-list"></ul>
+          <p id="vote-status" class="vote-status muted"></p>
+          <div class="vote-actions">
+            <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
+              Confirm vote
+            </button>
+            <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
+          </div>
+        </div>
+
+        <section id="vote-tally" class="panel-rail vote-tally" hidden>
+          <h3>Vote results</h3>
+          <ul id="vote-tally-list"></ul>
+        </section>
+      </aside>
+
+      <aside class="hud panel hud-minimal">
         <p id="phase-label" class="muted phase-meta"></p>
         <p id="role-hint" class="muted"></p>
         <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
         <section id="night-actions" class="action-panel" hidden></section>
       </aside>
-      <div class="main">
-        <canvas id="room" width="640" height="480" aria-label="Circle stub"></canvas>
-        <div class="panel log-panel">
-          <h2>Cantor</h2>
-          <ol id="cantor-log" class="cantor-scroll"></ol>
-        </div>
-      </div>
+
+      <button id="match-chat-toggle" type="button" class="kit-btn match-chat-fab" title="Chat">
+        <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
+      </button>
     </div>
-    <div id="vote-overlay" class="vote-overlay" hidden aria-modal="true">
-      <div class="vote-sheet panel">
-        <header class="vote-sheet-header">
-          <h2>Day vote</h2>
-          <p class="muted">Choose who to cast out</p>
-        </header>
-        <ul id="vote-seat-list" class="vote-seat-list"></ul>
-        <p id="vote-status" class="vote-status muted"></p>
-        <div class="vote-actions">
-          <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
-            Confirm vote
-          </button>
-          <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
-        </div>
-      </div>
-    </div>
-    <section id="vote-tally" class="vote-tally panel" hidden>
-      <h3>Vote results</h3>
-      <ul id="vote-tally-list"></ul>
-    </section>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
