@@ -56,4 +56,8 @@ export class RedisRoomRegistry implements RoomRegistry {
     }
     return null;
   }
+
+  listLocalLobbyIds(): string[] {
+    return [...this.rooms.keys()];
+  }
 }

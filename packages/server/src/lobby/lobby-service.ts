@@ -122,4 +122,17 @@ export class LobbyService {
   getRoom(lobbyId: string): MatchRoom | undefined {
     return this.registry.getLocalRoom(lobbyId);
   }
+
+  /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */
+  listOpenLobbies(limit = 32): LobbyStatus[] {
+    const ids = this.registry.listLocalLobbyIds();
+    const rows: LobbyStatus[] = [];
+    for (const lobbyId of ids) {
+      const status = this.getStatus(lobbyId);
+      if (!status || status.phase !== "lobby") continue;
+      rows.push(status);
+    }
+    rows.sort((a, b) => b.lobbyId.localeCompare(a.lobbyId));
+    return rows.slice(0, limit);
+  }
 }

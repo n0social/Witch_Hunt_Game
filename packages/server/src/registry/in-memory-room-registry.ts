@@ -29,4 +29,8 @@ export class InMemoryRoomRegistry implements RoomRegistry {
   async resolveRoomHost(_lobbyId: string): Promise<RoomHostInfo | null> {
     return null;
   }
+
+  listLocalLobbyIds(): string[] {
+    return [...this.rooms.keys()];
+  }
 }

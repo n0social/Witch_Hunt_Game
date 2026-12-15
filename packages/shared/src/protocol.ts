@@ -8,12 +8,26 @@ import type { MatchPhase, PublicSeat } from "./match/types.js";
  * Use PrivateEnvelope for per-connection secrets.
  */
 
+export type ChatChannel = "universal" | "lobby";
+
 export type ClientMessage =
   | { type: "join"; matchId: string; playerToken: string; displayName: string }
   | { type: "ready" }
   | { type: "night_action"; stepId: string; action: NightActionPayload }
   | { type: "day_vote"; targetSeatIndex: number | null }
+  /** Server routes by connection: universal hub vs lobby match room */
   | { type: "chat"; text: string };
+
+/** Real-time chat line — not mixed into Cantor log */
+export type ChatLineMessage = {
+  type: "chat_line";
+  channel: ChatChannel;
+  /** Present when channel === "lobby" */
+  lobbyId?: string;
+  senderName: string;
+  text: string;
+  atMs: number;
+};
 
 export type NightActionPayload =
   | { kind: "pass" }
@@ -26,6 +40,7 @@ export type ServerMessage =
   | { type: "error"; code: string; message: string }
   | { type: "cantor_line"; text: string; phase: MatchPhase }
   | { type: "phase_tick"; phase: MatchPhase; round: number; endsAtMs: number | null }
+  | ChatLineMessage
   | PublicEnvelope
   | PrivateEnvelope;
 

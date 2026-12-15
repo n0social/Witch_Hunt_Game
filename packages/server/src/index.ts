@@ -9,6 +9,7 @@ import { MatchmakingService } from "./matchmaking/matchmaking-service.js";
 import type { MatchRoomAuth } from "./match-room.js";
 import { MatchRoom } from "./match-room.js";
 import { createRoomRegistry } from "./registry/create-room-registry.js";
+import { UniversalChatHub } from "./chat/universal-chat-hub.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const JOIN_TOKEN_SECRET =
@@ -64,6 +65,7 @@ const httpServer = createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+const universalChat = new UniversalChatHub();
 
 function resolveConnectionIdentity(
   lobbyId: string,
@@ -84,6 +86,19 @@ function resolveConnectionIdentity(
 
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url ?? "", `http://${req.headers.host}`);
+  const channel = url.searchParams.get("channel");
+
+  if (channel === "universal") {
+    const playerId =
+      url.searchParams.get("playerId")?.trim() ||
+      `anon-${Math.random().toString(36).slice(2, 10)}`;
+    const name =
+      url.searchParams.get("name")?.trim().slice(0, 32) ||
+      `Pilgrim ${playerId.slice(-4)}`;
+    universalChat.addConnection(playerId, name, ws);
+    return;
+  }
+
   const lobbyId =
     url.searchParams.get("lobbyId") ??
     url.searchParams.get("matchId") ??

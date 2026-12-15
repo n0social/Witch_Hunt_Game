@@ -46,8 +46,18 @@ npm run dev                           # server :8787 + client :5173
 | REST | Purpose |
 | --- | --- |
 | `POST /api/lobbies` | Create lobby → `{ lobbyId }` |
+| `GET /api/lobbies` | List open lobbies on this worker → `{ lobbies: [...] }` |
 | `POST /api/lobbies/:id/join` | Body `{ displayName }` → `{ playerToken, seatIndex, playerId }` |
 | `GET /api/lobbies/:id` | Public fill count + phase |
+
+### Chat channels (WebSocket)
+
+| Connection | When | Client → server | Server → clients |
+| --- | --- | --- | --- |
+| `/ws?channel=universal&playerId=&name=` | `#shell-intro` / `#shell-lobby` (no seat yet) | `{ type: "chat", text }` | `chat_line` (`channel: "universal"`) |
+| `/ws?lobbyId=&playerToken=` | After join / in match | `{ type: "chat", text }` | `chat_line` (`channel: "lobby"`, `lobbyId`) |
+
+Universal chat uses `UniversalChatHub` (one room per worker). Lobby chat broadcasts only within the `MatchRoom` for that `lobbyId`. Chat is **not** mixed into Cantor log.
 
 **Legacy dev room:** set server `MATCH_ID=dev-lobby` and open `/?embed=dev&matchId=dev-lobby&playerId=p0&name=Sky` (query `playerId` only; no join API).
 
@@ -101,13 +111,13 @@ Defined in `packages/shared/src/protocol.ts`.
 | `join`, `ready` | Lobby |
 | `night_action` | `{ pass }` or `{ target seatIndex }` for open step |
 | `day_vote` | Execute vote (locked on submit) |
-| `chat` | Stub log line |
+| `chat` | Universal hub or lobby room → `chat_line` broadcast |
 
 | Server → client | Audience |
 | --- | --- |
 | `state_snapshot` | **Public** — seats with `teen_id`, never living `role_id` |
 | `private_state` | **Owner only** — `role_id`, legal targets, Seer result, Coven ally seat indices |
-| `cantor_line`, `phase_tick`, `error` | All |
+| `cantor_line`, `chat_line`, `phase_tick`, `error` | All (chat_line audience = channel) |
 
 Anti-leak rule: other players’ roles and night targets **must not** appear in broadcast payloads (enforced in `MatchRoom.buildPrivate` / `buildPublic`).
 

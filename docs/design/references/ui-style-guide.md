@@ -160,7 +160,7 @@ Role reveal (Deal phase) reuses same modal frame with full **role card** artwork
 
 | Icon | Witch Hunt |
 | --- | --- |
-| Speech bubble | Toggle day chat |
+| Speech bubble (`btn-chat.png`) | Toggle compact chat stack (panel above, button below) |
 | Lock | Bound / silenced state on HUD |
 | Sword | Night action pending (self only) |
 | Shield | Protected hint (flavor, not exact target) |
@@ -178,7 +178,9 @@ Role reveal (Deal phase) reuses same modal frame with full **role card** artwork
 
 ## FB Mafia open shell (layout cross-cut)
 
-Witch Hunt v2 chrome should feel like **classic FB Canvas social games**: **full-bleed room**, **title center-top**, **Play / Settings / Quit center-bottom**, and in-match **transparent right-rail** stacks (Cantor → chat → vote) over the sanctum — not the opaque left dev HUD.
+Witch Hunt v2 chrome should feel like **classic FB Canvas social games**: **full-bleed room**, **title center-top**, **Play / Settings / Quit center-bottom**, **lobby browser** (`#shell-lobby`) with title-plaque rows, and in-match **transparent right-rail** stacks (Cantor → chat → vote) over the sanctum — not the opaque left dev HUD.
+
+**Chat channels:** before lobby join, **Global** universal chat; after seat + `playerToken`, **Lobby** chat on the match WebSocket. Channel label on the title-plaque chat header.
 
 Full wireframes, gap list vs `packages/client`, and labeled reference screenshots: **[facebook-mafia-ui.md](./facebook-mafia-ui.md)** · [`assets/reference/ui/SOURCES.md`](../../../assets/reference/ui/SOURCES.md).
 

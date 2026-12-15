@@ -15,4 +15,6 @@ export interface RoomRegistry {
   resolveRoomHost(lobbyId: string): Promise<RoomHostInfo | null>;
   /** This process worker id (for join routing). */
   workerId(): string;
+  /** Lobby ids with a live MatchRoom on this worker (open-list API). */
+  listLocalLobbyIds(): string[];
 }

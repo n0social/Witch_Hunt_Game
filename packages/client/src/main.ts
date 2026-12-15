@@ -1,4 +1,6 @@
 import type {
+  ChatChannel,
+  ChatLineMessage,
   PrivateEnvelope,
   PublicEnvelope,
   ServerMessage,
@@ -36,23 +38,29 @@ const shellMatch = document.getElementById("shell-match")!;
 const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
 const introSettingsBtn = document.getElementById("intro-settings-btn") as HTMLButtonElement;
 const introQuitBtn = document.getElementById("intro-quit-btn") as HTMLButtonElement;
-const introChatBtn = document.getElementById("intro-chat-btn") as HTMLButtonElement;
-const introChatRail = document.getElementById("intro-chat-rail")!;
-const introChatClose = document.getElementById("intro-chat-close") as HTMLButtonElement;
-const introChatLog = document.getElementById("intro-chat-log")!;
+const shellLobby = document.getElementById("shell-lobby")!;
+const shellChatStack = document.getElementById("shell-chat-stack")!;
+const shellChatPanel = document.getElementById("shell-chat-panel")!;
+const shellChatToggle = document.getElementById("shell-chat-toggle") as HTMLButtonElement;
+const shellChatClose = document.getElementById("shell-chat-close") as HTMLButtonElement;
+const shellChatLog = document.getElementById("shell-chat-log")!;
+const shellChatInput = document.getElementById("shell-chat-input") as HTMLInputElement;
+const shellChatChannel = document.getElementById("shell-chat-channel")!;
 const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchPortraitFill = document.getElementById("match-portrait-fill")!;
-const lobbyDevDialog = document.getElementById("lobby-dev-dialog") as HTMLDialogElement;
-const matchRightRail = document.getElementById("match-right-rail")!;
+const matchChatStack = document.getElementById("match-chat-stack")!;
 const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
 const matchChatCollapse = document.getElementById("match-chat-collapse") as HTMLButtonElement;
+const matchChatLog = document.getElementById("match-chat-log")!;
+const matchChatInput = document.getElementById("match-chat-input") as HTMLInputElement;
+const matchChatChannel = document.getElementById("match-chat-channel")!;
 const voteRail = document.getElementById("vote-rail")!;
 
-const createLobbyBtn = document.getElementById("create-lobby-btn") as HTMLButtonElement;
-const joinLobbyBtn = document.getElementById("join-lobby-btn") as HTMLButtonElement;
-const lobbyIdInput = document.getElementById("lobby-id-input") as HTMLInputElement;
-const displayNameInput = document.getElementById("display-name-input") as HTMLInputElement;
-const lobbyDevMsg = document.getElementById("lobby-dev-msg")!;
+const lobbyList = document.getElementById("lobby-list")!;
+const lobbyListMsg = document.getElementById("lobby-list-msg")!;
+const lobbyPlayBtn = document.getElementById("lobby-play-btn") as HTMLButtonElement;
+const lobbyCancelBtn = document.getElementById("lobby-cancel-btn") as HTMLButtonElement;
+const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
 
 const voteSeatList = document.getElementById("vote-seat-list")!;
 const voteStatus = document.getElementById("vote-status")!;
@@ -64,6 +72,8 @@ const voteTallyList = document.getElementById("vote-tally-list")!;
 let publicState: PublicEnvelope | null = null;
 let privateState: PrivateEnvelope | null = null;
 let socket: WebSocket | undefined;
+let universalChatSocket: WebSocket | undefined;
+let chatChannel: ChatChannel = "universal";
 let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
 let activePlayerId = playerId;
@@ -111,16 +121,35 @@ function saveLobbySession(session: LobbySession): void {
   sessionStorage.setItem("wh-lobby", JSON.stringify(session));
 }
 
+function wsOrigin(): string {
+  const explicit = import.meta.env.VITE_WS_URL as string | undefined;
+  if (explicit) {
+    const u = new URL(explicit);
+    return `${u.protocol}//${u.host}`;
+  }
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${location.host}`;
+}
+
 function buildWsUrl(): string {
   const explicit = import.meta.env.VITE_WS_URL as string | undefined;
-  if (explicit) return explicit;
   const q = new URLSearchParams();
   if (!activeLobbyId) throw new Error("lobbyId missing");
   q.set("lobbyId", activeLobbyId);
   if (activePlayerToken) q.set("playerToken", activePlayerToken);
   else if (embedDev && legacyMatchId) q.set("playerId", activePlayerId);
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  return `${proto}://${location.host}/ws?${q.toString()}`;
+  if (explicit) return `${explicit}?${q.toString()}`;
+  return `${wsOrigin()}/ws?${q.toString()}`;
+}
+
+function buildUniversalChatUrl(): string {
+  const explicit = import.meta.env.VITE_WS_URL as string | undefined;
+  const q = new URLSearchParams();
+  q.set("channel", "universal");
+  q.set("playerId", activePlayerId);
+  q.set("name", activeDisplayName);
+  if (explicit) return `${explicit}?${q.toString()}`;
+  return `${wsOrigin()}/ws?${q.toString()}`;
 }
 
 function startCountdown(): void {
@@ -187,25 +216,159 @@ function bannerForPhase(): string {
   }
 }
 
+type ShellView = "intro" | "lobby" | "match";
+
+function showShell(view: ShellView): void {
+  shellIntro.hidden = view !== "intro";
+  shellLobby.hidden = view !== "lobby";
+  shellMatch.hidden = view !== "match";
+  shellChatStack.hidden = view === "match";
+  const hash =
+    view === "intro" ? "#shell-intro" : view === "lobby" ? "#shell-lobby" : "#shell-match";
+  if (location.hash !== hash) {
+    history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+  }
+}
+
 function showIntroShell(): void {
-  shellIntro.hidden = false;
-  shellMatch.hidden = true;
+  showShell("intro");
+  ensureUniversalChat();
+}
+
+function showLobbyShell(): void {
+  showShell("lobby");
+  ensureUniversalChat();
+  void refreshLobbyList();
 }
 
 function showMatchShell(): void {
-  shellIntro.hidden = true;
-  shellMatch.hidden = false;
+  showShell("match");
+  disconnectUniversalChat();
+  setChatChannel("lobby");
 }
 
-function openLobbyDialog(): void {
-  displayNameInput.value = activeDisplayName;
-  if (activeLobbyId) lobbyIdInput.value = activeLobbyId;
-  lobbyDevDialog.showModal();
+function toggleShellChat(open?: boolean): void {
+  const wantOpen = open ?? shellChatPanel.hidden;
+  shellChatPanel.hidden = !wantOpen;
+  shellChatStack.classList.toggle("chat-open", wantOpen);
 }
 
-function toggleIntroChat(open?: boolean): void {
-  const next = open ?? introChatRail.hidden;
-  introChatRail.hidden = !next;
+function setChatChannel(channel: ChatChannel): void {
+  chatChannel = channel;
+  const label = channel === "universal" ? "Global" : "Lobby";
+  shellChatChannel.textContent = label;
+  matchChatChannel.textContent = label;
+  shellChatInput.placeholder = channel === "universal" ? "Global chat…" : "Lobby chat…";
+}
+
+function clearShellChatLog(): void {
+  shellChatLog.innerHTML = "";
+}
+
+function clearMatchChatLog(): void {
+  matchChatLog.innerHTML = "";
+}
+
+function appendChatLine(
+  target: "shell" | "match",
+  line: Pick<ChatLineMessage, "senderName" | "text">
+): void {
+  const log = target === "shell" ? shellChatLog : matchChatLog;
+  const li = document.createElement("li");
+  li.textContent = `${line.senderName}: ${line.text}`;
+  log.appendChild(li);
+  log.scrollTop = log.scrollHeight;
+}
+
+function disconnectUniversalChat(): void {
+  universalChatSocket?.close();
+  universalChatSocket = undefined;
+}
+
+function ensureUniversalChat(): void {
+  if (activePlayerToken && activeLobbyId) return;
+  if (universalChatSocket && universalChatSocket.readyState <= WebSocket.OPEN) return;
+  setChatChannel("universal");
+  universalChatSocket = new WebSocket(buildUniversalChatUrl());
+  universalChatSocket.addEventListener("message", (ev) => {
+    const msg = JSON.parse(ev.data as string) as ServerMessage;
+    if (msg.type === "chat_line" && msg.channel === "universal") {
+      appendChatLine("shell", msg);
+    }
+  });
+}
+
+function sendChat(text: string): void {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const payload = JSON.stringify({ type: "chat", text: trimmed });
+  if (chatChannel === "universal" && universalChatSocket?.readyState === WebSocket.OPEN) {
+    universalChatSocket.send(payload);
+  } else if (chatChannel === "lobby" && socket?.readyState === WebSocket.OPEN) {
+    socket.send(payload);
+  }
+}
+
+type LobbyListRow = {
+  lobbyId: string;
+  label: string;
+  fillCount: number;
+  required: number;
+};
+
+let selectedLobbyId: string | null = null;
+
+async function apiGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${apiBase}${path}`);
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data;
+}
+
+async function refreshLobbyList(): Promise<void> {
+  lobbyListMsg.textContent = "Loading lobbies…";
+  lobbyList.innerHTML = "";
+  selectedLobbyId = null;
+  try {
+    const data = await apiGet<{ lobbies: LobbyListRow[] }>("/api/lobbies");
+    if (!data.lobbies.length) {
+      lobbyListMsg.textContent = "No open lobbies — tap Create to start one.";
+      return;
+    }
+    lobbyListMsg.textContent = "";
+    for (const row of data.lobbies) {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lobby-row";
+      btn.setAttribute("role", "option");
+      btn.dataset.lobbyId = row.lobbyId;
+      const bg = document.createElement("img");
+      bg.className = "pixel-art lobby-row-bg";
+      bg.src = "/ui-kit/title-plaque.png";
+      bg.alt = "";
+      bg.width = 166;
+      bg.height = 22;
+      const label = document.createElement("span");
+      label.className = "lobby-row-label";
+      label.textContent = row.label;
+      const fill = document.createElement("span");
+      fill.className = "lobby-row-fill";
+      fill.textContent = `${row.fillCount}/${row.required} players`;
+      btn.append(bg, label, fill);
+      btn.addEventListener("click", () => {
+        selectedLobbyId = row.lobbyId;
+        lobbyList.querySelectorAll(".lobby-row").forEach((el) => el.classList.remove("selected"));
+        btn.classList.add("selected");
+      });
+      li.appendChild(btn);
+      lobbyList.appendChild(li);
+    }
+    const first = lobbyList.querySelector<HTMLButtonElement>(".lobby-row");
+    first?.click();
+  } catch (e) {
+    lobbyListMsg.textContent = String(e);
+  }
 }
 
 function connect(): void {
@@ -216,16 +379,13 @@ function connect(): void {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
     phaseLabel.textContent = "Create or join a lobby to play";
-    displayNameInput.value = activeDisplayName;
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
-    showIntroShell();
+    showLobbyShell();
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = "Join via API to get a player token";
-    lobbyIdInput.value = activeLobbyId;
-    displayNameInput.value = activeDisplayName;
-    openLobbyDialog();
+    phaseLabel.textContent = "Select a lobby and tap Play";
+    selectedLobbyId = activeLobbyId;
     return;
   }
 
@@ -267,6 +427,8 @@ function connect(): void {
         updateCountdown();
         updatePhaseBanner();
       }
+    } else if (msg.type === "chat_line" && msg.channel === "lobby") {
+      appendChatLine("match", msg);
     } else if (msg.type === "error") {
       appendLog(`Error: ${msg.message}`);
     }
@@ -296,22 +458,71 @@ async function apiPost<T>(path: string, body?: object): Promise<T> {
   return data;
 }
 
-createLobbyBtn.addEventListener("click", async () => {
-  lobbyDevMsg.textContent = "Creating…";
+async function joinLobbyById(id: string, name: string): Promise<void> {
+  const joined = await apiPost<{
+    lobbyId: string;
+    playerId: string;
+    playerToken: string;
+    seatIndex: number;
+  }>(`/api/lobbies/${encodeURIComponent(id)}/join`, { displayName: name });
+  activeLobbyId = joined.lobbyId;
+  activePlayerId = joined.playerId;
+  activePlayerToken = joined.playerToken;
+  activeDisplayName = name;
+  saveLobbySession({
+    lobbyId: joined.lobbyId,
+    playerId: joined.playerId,
+    playerToken: joined.playerToken,
+    displayName: name,
+  });
+  const next = new URL(location.href);
+  next.searchParams.set("lobbyId", joined.lobbyId);
+  next.searchParams.set("playerToken", joined.playerToken);
+  next.searchParams.delete("matchId");
+  history.replaceState(null, "", next.toString());
+  clearShellChatLog();
+  clearMatchChatLog();
+  setChatChannel("lobby");
+  disconnectUniversalChat();
+  connect();
+}
+
+lobbyCreateBtn.addEventListener("click", async () => {
+  lobbyListMsg.textContent = "Creating…";
   try {
     const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
-    lobbyIdInput.value = created.lobbyId;
-    lobbyDevMsg.textContent = `Lobby ${created.lobbyId} — tap Join`;
+    selectedLobbyId = created.lobbyId;
+    await refreshLobbyList();
+    lobbyListMsg.textContent = "Created — tap Play to join.";
+    lobbyList
+      .querySelectorAll<HTMLButtonElement>(".lobby-row")
+      .forEach((el) => el.classList.toggle("selected", el.dataset.lobbyId === created.lobbyId));
   } catch (e) {
-    lobbyDevMsg.textContent = String(e);
+    lobbyListMsg.textContent = String(e);
   }
 });
 
-introPlayBtn.addEventListener("click", () => openLobbyDialog());
+introPlayBtn.addEventListener("click", () => showLobbyShell());
+
+lobbyCancelBtn.addEventListener("click", () => showIntroShell());
+
+lobbyPlayBtn.addEventListener("click", async () => {
+  const id = selectedLobbyId;
+  if (!id) {
+    lobbyListMsg.textContent = "Select a lobby first.";
+    return;
+  }
+  lobbyListMsg.textContent = "Joining…";
+  try {
+    await joinLobbyById(id, activeDisplayName);
+  } catch (e) {
+    lobbyListMsg.textContent = String(e);
+  }
+});
 
 introSettingsBtn.addEventListener("click", () => {
-  appendIntroChatLine("Settings — audio & controls coming soon.");
-  toggleIntroChat(true);
+  appendChatLine("shell", { senderName: "System", text: "Settings — audio & controls coming soon." });
+  toggleShellChat(true);
 });
 
 introQuitBtn.addEventListener("click", () => {
@@ -321,59 +532,28 @@ introQuitBtn.addEventListener("click", () => {
   }
 });
 
-introChatBtn.addEventListener("click", () => toggleIntroChat(true));
-introChatClose.addEventListener("click", () => toggleIntroChat(false));
+shellChatToggle.addEventListener("click", () => toggleShellChat(true));
+shellChatClose.addEventListener("click", () => toggleShellChat(false));
+
+shellChatInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    sendChat(shellChatInput.value);
+    shellChatInput.value = "";
+  }
+});
+
+matchChatInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    sendChat(matchChatInput.value);
+    matchChatInput.value = "";
+  }
+});
 
 matchChatToggle.addEventListener("click", () => {
-  matchRightRail.classList.remove("chat-collapsed");
+  matchChatStack.classList.remove("chat-collapsed");
 });
 matchChatCollapse.addEventListener("click", () => {
-  matchRightRail.classList.add("chat-collapsed");
-});
-
-function appendIntroChatLine(text: string): void {
-  const li = document.createElement("li");
-  li.textContent = text;
-  introChatLog.appendChild(li);
-  introChatLog.scrollTop = introChatLog.scrollHeight;
-}
-
-joinLobbyBtn.addEventListener("click", async () => {
-  const id = lobbyIdInput.value.trim() || activeLobbyId;
-  const name = displayNameInput.value.trim() || activeDisplayName;
-  if (!id) {
-    lobbyDevMsg.textContent = "Enter a lobby id";
-    return;
-  }
-  lobbyDevMsg.textContent = "Joining…";
-  try {
-    const joined = await apiPost<{
-      lobbyId: string;
-      playerId: string;
-      playerToken: string;
-      seatIndex: number;
-    }>(`/api/lobbies/${encodeURIComponent(id)}/join`, { displayName: name });
-    activeLobbyId = joined.lobbyId;
-    activePlayerId = joined.playerId;
-    activePlayerToken = joined.playerToken;
-    activeDisplayName = name;
-    saveLobbySession({
-      lobbyId: joined.lobbyId,
-      playerId: joined.playerId,
-      playerToken: joined.playerToken,
-      displayName: name,
-    });
-    const next = new URL(location.href);
-    next.searchParams.set("lobbyId", joined.lobbyId);
-    next.searchParams.set("playerToken", joined.playerToken);
-    next.searchParams.delete("matchId");
-    history.replaceState(null, "", next.toString());
-    lobbyDevMsg.textContent = `Seat ${joined.seatIndex} — connecting…`;
-    lobbyDevDialog.close();
-    connect();
-  } catch (e) {
-    lobbyDevMsg.textContent = String(e);
-  }
+  matchChatStack.classList.add("chat-collapsed");
 });
 
 function send(msg: object): void {
@@ -720,5 +900,8 @@ function render(): void {
 }
 
 introPortraitFill.style.background = TEEN_COLORS.T01;
+matchChatInput.disabled = false;
+shellChatInput.disabled = false;
 showIntroShell();
+ensureUniversalChat();
 connect();

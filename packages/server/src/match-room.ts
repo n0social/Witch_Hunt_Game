@@ -112,10 +112,11 @@ export class MatchRoom {
         }
         break;
       }
-      case "chat":
-        this.engine.state.cantorLog.push(`[chat] ${msg.text}`);
-        this.broadcast();
+      case "chat": {
+        const text = msg.text.trim().slice(0, 500);
+        if (text) this.broadcastChatLine(playerId, text);
         break;
+      }
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }
@@ -294,6 +295,28 @@ export class MatchRoom {
         seerResult,
       },
     };
+  }
+
+  private broadcastChatLine(fromPlayerId: string, text: string): void {
+    const seat = this.engine.state.seats.find((s) => s.playerId === fromPlayerId);
+    const senderName =
+      seat?.displayName?.trim() ||
+      fromPlayerId.slice(0, 12) ||
+      "Pilgrim";
+    const line = {
+      type: "chat_line" as const,
+      channel: "lobby" as const,
+      lobbyId: this.engine.state.matchId,
+      senderName,
+      text,
+      atMs: Date.now(),
+    };
+    const payload = JSON.stringify(line);
+    for (const conn of this.connections.values()) {
+      if (conn.ws.readyState === conn.ws.OPEN) {
+        conn.ws.send(payload);
+      }
+    }
   }
 
   broadcast(): void {

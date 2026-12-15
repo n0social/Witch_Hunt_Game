@@ -59,44 +59,68 @@
             <img class="pixel-art" src="/ui-kit/btn-quit.png" alt="Quit" width="86" height="30" />
           </button>
         </nav>
-
-        <button id="intro-chat-btn" type="button" class="kit-btn intro-chat-toggle" title="Chat">
-          <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
-        </button>
       </div>
+    </section>
 
-      <dialog id="lobby-dev-dialog" class="lobby-dev-dialog panel-rail">
-        <h2>Enter the circle</h2>
-        <p class="muted">Dev lobby — create or join with a lobby id.</p>
-        <div id="lobby-dev" class="lobby-dev">
-          <button id="create-lobby-btn" type="button">Create lobby</button>
-          <label class="lobby-join">
-            <span>Lobby id</span>
-            <input id="lobby-id-input" type="text" placeholder="paste lobbyId" />
-          </label>
-          <label class="lobby-join">
-            <span>Name</span>
-            <input id="display-name-input" type="text" />
-          </label>
-          <button id="join-lobby-btn" type="button" class="btn-primary">Join lobby</button>
-          <p id="lobby-dev-msg" class="muted"></p>
+    <section id="shell-lobby" class="shell-lobby shell-intro" hidden aria-label="Choose a lobby">
+      <img
+        class="shell-intro-bg"
+        src="/ui-kit/intro-room-bg.jpg"
+        alt=""
+        width="552"
+        height="362"
+      />
+      <div class="shell-lobby-chrome">
+        <div class="lobby-browser" role="listbox" aria-label="Open lobbies">
+          <ul id="lobby-list" class="lobby-list"></ul>
+          <p id="lobby-list-msg" class="muted lobby-list-msg"></p>
         </div>
-        <form method="dialog">
-          <button type="submit" class="btn-ghost">Close</button>
-        </form>
-      </dialog>
+        <nav class="lobby-actions" aria-label="Lobby actions">
+          <button id="lobby-create-btn" type="button" class="kit-btn kit-btn--compact" title="Create lobby">
+            <span class="lobby-action-text">Create</span>
+          </button>
+          <button id="lobby-play-btn" type="button" class="kit-btn" title="Join selected lobby">
+            <img class="pixel-art" src="/ui-kit/btn-play.png" alt="Play" width="86" height="30" />
+          </button>
+          <button id="lobby-cancel-btn" type="button" class="kit-btn kit-btn--compact" title="Back">
+            <span class="lobby-action-text">Cancel</span>
+          </button>
+        </nav>
+      </div>
+    </section>
 
-      <aside id="intro-chat-rail" class="right-rail panel-rail" hidden aria-label="Chat log">
-        <header class="rail-header">
-          <h2>Chat</h2>
-          <button id="intro-chat-close" type="button" class="btn-ghost rail-close" aria-label="Close chat">
+    <aside id="shell-chat-stack" class="chat-stack chat-stack--shell" aria-label="Chat">
+      <div class="panel-rail chat-panel panel-rail--compact" id="shell-chat-panel" hidden>
+        <header class="rail-header chat-header">
+          <span class="chat-header-plaque">
+            <img
+              class="pixel-art chat-plaque-bg"
+              src="/ui-kit/title-plaque.png"
+              alt=""
+              width="166"
+              height="22"
+            />
+            <span id="shell-chat-channel" class="chat-channel-label">Global</span>
+          </span>
+          <button
+            id="shell-chat-close"
+            type="button"
+            class="btn-ghost rail-close"
+            aria-label="Close chat"
+          >
             ×
           </button>
         </header>
-        <ol id="intro-chat-log" class="chat-scroll muted"></ol>
-        <p class="muted rail-footnote">Day-phase chat — stub until match connects.</p>
-      </aside>
-    </section>
+        <ol id="shell-chat-log" class="chat-scroll pixel-text"></ol>
+        <label class="chat-compose">
+          <span class="visually-hidden">Message</span>
+          <input id="shell-chat-input" type="text" placeholder="Global chat…" />
+        </label>
+      </div>
+      <button id="shell-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
+        <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
+      </button>
+    </aside>
 
     <div class="app shell-match" id="shell-match" hidden>
       <header class="phase-banner phase-banner--overlay" id="phase-banner" aria-live="polite">
@@ -127,23 +151,37 @@
           <ol id="cantor-log" class="cantor-scroll"></ol>
         </div>
 
-        <div class="panel-rail chat-panel" id="match-chat-panel">
-          <header class="rail-header">
-            <h2>Chat</h2>
-            <button
-              id="match-chat-collapse"
-              type="button"
-              class="btn-ghost rail-close"
-              aria-label="Collapse chat"
-            >
-              −
-            </button>
-          </header>
-          <ol id="match-chat-log" class="chat-scroll"></ol>
-          <label class="chat-compose">
-            <span class="visually-hidden">Message</span>
-            <input id="match-chat-input" type="text" placeholder="Day chat (stub)…" disabled />
-          </label>
+        <div class="chat-stack chat-stack--in-rail" id="match-chat-stack">
+          <div class="panel-rail chat-panel panel-rail--compact" id="match-chat-panel">
+            <header class="rail-header chat-header">
+              <span class="chat-header-plaque">
+                <img
+                  class="pixel-art chat-plaque-bg"
+                  src="/ui-kit/title-plaque.png"
+                  alt=""
+                  width="166"
+                  height="22"
+                />
+                <span id="match-chat-channel" class="chat-channel-label">Lobby</span>
+              </span>
+              <button
+                id="match-chat-collapse"
+                type="button"
+                class="btn-ghost rail-close"
+                aria-label="Collapse chat"
+              >
+                −
+              </button>
+            </header>
+            <ol id="match-chat-log" class="chat-scroll pixel-text"></ol>
+            <label class="chat-compose">
+              <span class="visually-hidden">Message</span>
+              <input id="match-chat-input" type="text" placeholder="Say something…" />
+            </label>
+          </div>
+          <button id="match-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
+            <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
+          </button>
         </div>
 
         <div class="panel-rail vote-rail" id="vote-rail" hidden>
@@ -173,10 +211,6 @@
         <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
         <section id="night-actions" class="action-panel" hidden></section>
       </aside>
-
-      <button id="match-chat-toggle" type="button" class="kit-btn match-chat-fab" title="Chat">
-        <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
-      </button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

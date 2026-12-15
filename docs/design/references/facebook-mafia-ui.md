@@ -22,7 +22,7 @@ Label anything from Mob/Mafia Wars as **analog (canvas chrome)**; Among Us as **
 
 ### 1.2 Target UX principles (Sky)
 
-1. **Intro / lobby:** **Room is the hero** — full-bleed sanctum (or attic circle preview); **title plaque center-top**; **Play / Settings / Quit** **center-bottom** (large kit buttons). No lobby id form in player-facing build.
+1. **Intro / lobby browser:** **Room is the hero** — full-bleed sanctum; **title plaque center-top** on intro; **Play / Settings / Quit** **center-bottom**. **Play** → `#shell-lobby` (no portrait): top-left **lobby rows** on stretched `title-plaque.png` with fill `0/8`; bottom-right **Play** (join selected) + **Cancel** (back to intro). Data: `GET /api/lobbies`.
 2. **In-match:** **Left/center** = WebGL/canvas sanctum + teen sprites. **Right rail** = transparent stack: **Cantor log → day chat → vote list** (vote panel promoted during vote phase, not a blocking modal).
 3. **Typography:** Text-forward overlays — **1px dark stroke / soft shadow** on pixel or bitmap font; panel fill **~15–35% opacity** dark brown/black; crisp borders optional (medieval kit corners).
 4. **FB Instant Games:** Respect top safe area; keep tap targets ≥ 44px ([ui-style-guide.md](./ui-style-guide.md)).
@@ -112,11 +112,12 @@ Source of truth today: [`packages/client/index.html`](../../../packages/client/i
 | v2 target region | Current implementation | Gap |
 | --- | --- | --- |
 | Full-bleed room intro | `#shell-intro` + `intro-room-bg.jpg` kit BG ([`assets/ui/kit/`](../../../assets/ui/kit/)) | Polish: 1080p BG, lantern decor |
-| Play / Settings / Quit | Kit buttons → **Play** opens `#lobby-dev-dialog`; Settings/Quit stubs | Production invite / quick match modals |
+| Play / Settings / Quit | Kit buttons → **Play** → `#shell-lobby`; Settings/Quit stubs | Production invite / quick match modals |
+| Lobby browser | `#shell-lobby` + `wireframe-lobby-select.png` | Ranked list / refresh timer |
 | Title center-top | `title-plaque.png` + **WITCH HUNT** on intro | Subtitle line (“Eight pilgrims”) |
 | Phase banner | `.phase-banner--overlay` on `#shell-match` | Top safe area / FB Instant Games inset |
 | Cantor log | `.match-rail` stack slot 1 | Collapsible header chrome from kit |
-| Day chat | Intro rail + in-match `#match-chat-panel` (input disabled stub) | WS `chat` wire-up; **dedicated chat window PNG** from Sky |
+| Day chat | `.chat-stack` — compact panel + `btn-chat.png` **under** panel; label **Global** vs **Lobby** | **dedicated chat window PNG** from Sky (optional) |
 | Vote UI | `#vote-rail` in right rail during vote subphase | Portrait grid + kit confirm bar styling |
 | Vote results | `#vote-tally` in rail | Fold into Cantor or vote footer |
 | Night actions | `#night-actions` in left HUD | **Contextual modal** or bottom sheet over canvas (owner-only); HUD stays minimal |
@@ -136,7 +137,9 @@ Canonical paths: [`assets/ui/kit/`](../../../assets/ui/kit/) · [`README.md`](..
 | Room BG | `intro-room-bg.jpg` (copy of `assets/reference/witch-lair-room.jpg`) | `#shell-intro .shell-intro-bg` |
 | Title plaque | `title-plaque.png` | `.intro-title-plaque` + `.intro-title-text` |
 | Play / Settings / Quit | `btn-play.png`, `btn-settings.png`, `btn-quit.png` | `.intro-menu` kit buttons |
-| Chat toggle | `btn-chat.png` | `.intro-chat-toggle` / `#match-chat-toggle` |
+| Chat toggle | `btn-chat.png` | `#shell-chat-toggle` / `#match-chat-toggle` (stacked under panel) |
+| Lobby row chrome | `title-plaque.png` (stretched) | `.lobby-row` in `#shell-lobby` |
+| Wireframe | `wireframe-lobby-select.png` | Lobby browser layout QA |
 | Portrait frame | `portrait-frame-circle.png` (rect: `portrait-frame.png`) | `.intro-portrait` top-left; day/night rules in kit README + [rules.md](../../rules.md) |
 | Wireframe | `wireframe-play-shell.png` | Docs / QA only |
 

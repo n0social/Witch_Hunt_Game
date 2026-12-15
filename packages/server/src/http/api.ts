@@ -144,6 +144,25 @@ export function createApiHandler(deps: ApiDeps) {
       return true;
     }
 
+    if (req.method === "GET" && path === "/api/lobbies") {
+      const limitParam = url.searchParams.get("limit");
+      const limit =
+        limitParam !== null && /^\d+$/.test(limitParam)
+          ? Math.min(64, Math.max(1, Number(limitParam)))
+          : 32;
+      const open = lobbies.listOpenLobbies(limit);
+      json(res, 200, {
+        lobbies: open.map((row, i) => ({
+          lobbyId: row.lobbyId,
+          label: `Lobby ${i + 1}`,
+          fillCount: row.fillCount,
+          required: row.required,
+          lobbyState: row.lobbyState,
+        })),
+      });
+      return true;
+    }
+
     const lobbyMatch = path.match(/^\/api\/lobbies\/([^/]+)$/);
     if (req.method === "GET" && lobbyMatch) {
       const lobbyId = decodeURIComponent(lobbyMatch[1]!);
