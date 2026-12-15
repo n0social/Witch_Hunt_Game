@@ -30,12 +30,12 @@ Cosmetic **pilgrim youth**—cloaks, satchels, road dust—flavored as **1980s h
 | ID | Name | Archetype | Look (art) | Silhouette note |
 | --- | --- | --- | --- | --- |
 | T01 | **Marcus** | Varsity jock | Black · medium-dark skin; gray pilgrim cloak over **letterman + hoodie dome** | Hood bump |
-| T02 | **Alice** | Cheerleader | White · light skin; **cheer vest** under cloak, sharp popped **collar wings** | Sharp collar |
+| T02 | **Courtney** | Cheerleader | White · light skin; **cheer vest** under cloak, sharp popped **collar wings** | Sharp collar |
 | T03 | **Brian** | AV club / tech nerd | East Asian American · light-medium skin; cream cloak + **AV lanyard** vertical tail | Tall narrow |
 | T04 | **Keisha** | Track star | Black · medium skin; **sweatband** notch, chunky **sneaker** blocks | Headband notch |
 | T05 | **Priya** | Honor society | South Asian American · medium skin; **round glasses**, pen-stained cuffs | Round frames (void) |
 | T06 | **Brett** | Surfer dude | White · light (sun-kissed) skin; **bleached spike** crown, festival **pin tabard** | Spiky short hair |
-| T07 | **Angela** | Punk / new wave | Latina · medium skin; **wide cropped jacket** under heavy pilgrim mantle | Wide shoulders |
+| T07 | **Marissa** | Emo goth | Latina · medium skin; **dark layered hoodie** under cloak, **side-swept hair** + **stripe sleeve** cuffs | Side hair drape |
 | T08 | **Miguel** | Skater | Latino · medium skin; **beanie**, deck loop on pack, wide stance | Short wide stance |
 | T09 | **Aisha** | Drama club | Black · medium skin; **side braid** + scrunchie, friendship **pin tokens** | Asymmetrical hair |
 | T10 | **David** | Auto-shop greaser | Italian American · medium skin; **fingerless gloves**, akimbo idle | Hands on hips |

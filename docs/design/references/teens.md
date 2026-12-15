@@ -44,17 +44,17 @@ pixel-roles-sample (6-up)     → DO NOT copy armor/hats to day teens;
 | Priority shape | Teen(s) | Must read as |
 | --- | --- | --- |
 | **Hood dome** | T01 Marcus | Rounded peak (letterman hood), no brim |
-| **Sharp collar wings** | T02 Alice | Shoulder-level V-notch (cheer vest) |
+| **Sharp collar wings** | T02 Courtney | Shoulder-level V-notch (cheer vest) |
 | **Vertical drape** | T03 Brian | Single tall column (+ lanyard tail) |
 | **Forehead notch** | T04 Keisha | Sweatband gap + sneaker blocks |
 | **Round void (glasses)** | T05 Priya | Eye-level circles (empty at night) |
 | **Top spikes** | T06 Brett | Jagged surfer bleach crown |
-| **Wide cape arc** | T07 Angela | Trapezoid punk-jacket shoulders |
+| **Long side drape** | T07 Marissa | One-sided hair/hood fall past shoulder (emo fringe) |
 | **Low cap + pack bump** | T08 Miguel | Short wide stance, rear deck loop |
 
 Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap**, **(hidden) chest oval**—must still pass silhouette test if all four appear in larger future lobbies.
 
-**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Marcus hood vs Miguel beanie both “round top” → beanie needs **flat brim** + low stance; Angela wide vs Alice collar both “wide shoulders” → collar is **angular**, mantle is **curved**).
+**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Marcus hood vs Miguel beanie both “round top” → beanie needs **flat brim** + low stance; Marissa drape vs Courtney collar both “shoulder mass” → collar is **angular V**, drape is **one-sided vertical fall**; Marissa vs T09 braid both “asym hair” → Marissa = **long side fringe/hood**; Aisha = **compact braid bulge**).
 
 ---
 
@@ -100,12 +100,12 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T07 Angela:** Marcus = **narrow** column under arch; Angela = **broad** trapezoid.
+- vs **T07 Marissa:** Marcus = **narrow** column under arch; Marissa = **side drape** offset to one flank.
 - vs **T03 Brian:** Brian = **tall narrow** + **lanyard tail**; Marcus = compact **rounded top only**.
 
 ---
 
-## T02 — Alice
+## T02 — Courtney
 
 | | |
 | --- | --- |
@@ -142,11 +142,11 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### Silhouette test
 
-- **Must read:** **Winged shoulders** at mid-torso—distinct from cape curve (T07) and spike hair (T06).
+- **Must read:** **Winged shoulders** at mid-torso—distinct from side drape (T07) and spike hair (T06).
 
 ### 8-player differentiation
 
-- vs **T07 Angela:** Alice = **angular** shoulder points; Angela = **smooth wide arc**.
+- vs **T07 Marissa:** Courtney = **angular** shoulder points; Marissa = **one-sided vertical drape**.
 - vs **T06 Brett:** Collar at **shoulder line**; spikes at **hair line** (higher).
 
 ---
@@ -331,53 +331,55 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 ### 8-player differentiation
 
 - vs **T09 Aisha:** Brett = **symmetric spikes**; Aisha = **one-sided braid mass**.
-- vs **T02 Alice:** Spikes **above** ears; collar **at** shoulders.
+- vs **T02 Courtney:** Spikes **above** ears; collar **at** shoulders.
 
 ---
 
-## T07 — Angela
+## T07 — Marissa
 
 | | |
 | --- | --- |
-| **Archetype** | Punk / new wave — safety pins, refuses to whisper. |
-| **80s mood** | *Pretty in Pink* DIY edge; club flyers in coat lining. |
-| **Pilgrim look** | **Heavy mantle** over **wide cropped jacket**—shoulders read loudest. |
+| **Archetype** | Emo goth girl — journal poetry, eyeliner energy, refuses the pep talk. |
+| **80s mood** | *Heathers* dark corner; mall-goth mixtapes, black lace over concert tees. |
+| **Pilgrim look** | **Dark layered hoodie** under travel cloak; **side-swept fringe** + **stripe sleeve** cuffs at wrist. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Leather / denim jacket** width under wool mantle—not armor, cloth trapezoid. |
-| Pixel precedents | Roles sample **C2** cape **width** stripped of helm. |
-| Silhouette hook | **Wide shoulders** — top width **≥ 12 px** on 16 px core. |
+| Costume history | **80s emo / goth street**—hoodie stacks, not costume-of-culture; pilgrim cloak as reluctant outer layer. |
+| Pixel precedents | Sample teen **hair volume** one side; roles **C2** cape drape **length** only—no helm, no shoulder trapezoid. |
+| Silhouette hook | **Side hair drape** — fringe or hood edge falls **2–4 px** past shoulder on **one side** (readable at 32 px). |
 
 ### Layer breakdown
 
 | Layer | Content |
 | --- | --- |
-| **Hair / hat** | Dark undercut with **magenta streak** (day); low puff under mantle |
-| **Torso** | **Mantle** `#4a3f55` / `#2f2838`; jacket lapels peek |
-| **Legs** | Torn-knee jeans read, square boots |
-| **Accessory** | **Chain belt** 1 px (day) |
+| **Hair / hat** | Black **side-swept** bangs covering one eye (day); long strand/hood fringe = night drape |
+| **Torso** | Charcoal hoodie `#2a2830` / `#1e1c24` under brown-black cloak `#4a3a42` / `#322830` |
+| **Legs** | Black jeans, chunky boots |
+| **Accessory** | **Stripe sleeve** cuffs (2 px alternating `#e8e8e8` / `#1a1a1a`, day); **choker** dot optional (omit night) |
 
 ### Day palette (hex)
 
 | Swatch | Hex |
 | --- | --- |
 | Skin | `#c68659` / `#a86a45` |
-| Mantle | `#5c4f68` / `#3a3242` |
-| Jacket | `#2a2a32` / `#6a3060` streak |
-| Pants | `#3d3d42` |
-| Hair | `#252528` |
+| Cloak | `#5a4048` / `#3a2830` |
+| Hoodie / layers | `#2e2c34` / `#18161c` |
+| Stripe cuffs (day) | `#e0e0e0` / `#141414` |
+| Hair | `#1a181c` |
 
 ### Silhouette test
 
-- **Must read:** **Widest upper body**—trapezoid, not spike, not hood peak.
+- **Must read:** **Asymmetric downward drape** on one shoulder flank—not hood **dome** (T01), not **wide trapezoid** shoulders.
+- **Fail if:** Reads as T09 braid bulge—Marissa drape is **longer, lower**, hair/hood **sheet** not coil.
 
 ### 8-player differentiation
 
-- vs **T02 Alice:** Smooth **width** vs **angular collar**.
-- vs **T08 Miguel:** Angela **tall-wide shoulders**; Miguel **low-wide stance**.
+- vs **T02 Courtney:** Marissa = **vertical side fall**; Courtney = **angular collar V**.
+- vs **T08 Miguel:** Marissa **tall narrow** + drape; Miguel **low-wide stance** + brim.
+- vs **T09 Aisha:** Marissa **fringe/hood sheet**; Aisha **braid mass** mid-side.
 
 ---
 
@@ -514,7 +516,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 
 ### 8-player differentiation
 
-- vs **T07 Angela:** David **narrow waist**, elbows out; Angela **solid trapezoid**.
+- vs **T07 Marissa:** David **narrow waist**, elbows out; Marissa **single-side drape** (no waist cut-in).
 - Pool extra—still ship for **9–12** seat future.
 
 ---
@@ -622,7 +624,7 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 | T04 | Forehead notch | Curls + band | Water bottle | Medium-dark |
 | T05 | Eye voids | Braid | Glasses | Medium |
 | T06 | Spike crown | Bleach spikes | Surf pins | Light |
-| T07 | Wide mantle | Undercut | Chain | Medium |
+| T07 | Side drape | Side-swept fringe | Stripe cuffs | Medium |
 | T08 | Cap + wide feet | Beanie | Deck loop | Medium |
 | T09 | Asym braid | Side braid | Playbill | Medium-dark |
 | T10 | Akimbo waist | Pompadour | Gloves | Medium |
@@ -638,14 +640,14 @@ Pool extras **T09–T12** add **asym braid**, **hips-akimbo**, **diagonal strap*
 | `pixel-teens-sample` position | Primary teen direction | Secondary |
 | --- | --- | --- |
 | Top-left, red shirt / teal pants | **T04 Keisha** (body proportions) | Wayfarer palette swap base |
-| Top-right, striped beanie / purple | **T02 Alice** (collar energy) | Beanie palette → **T08 Miguel** |
+| Top-right, striped beanie / purple | **T02 Courtney** (collar energy) | Beanie palette → **T08 Miguel** |
 | Bottom-left, blue hair / yellow shorts | **T09 Aisha** (hair volume) | Hair recolor for other ids |
 | Bottom-right, wide hat / green tunic | **T11 Stephanie** / **T12 Derek** | Stephanie = strap; Derek = no hat, button |
 
 | `pixel-roles-sample` archetype | Borrow for teens (day) | **Do not** use on teens |
 | --- | --- | --- |
 | C1 spiky blond | **T06 Brett** hair shape | Red hero vest literal |
-| C2 helm + cape | **T07 Angela** mantle width only | Helm |
+| C2 helm + cape | **T07 Marissa** cloak **drape length** on one side only | Helm, shoulder width |
 | C3 witch hat | — | Hat / robes |
 | C4 ninja mask | — | Mask (reserved Acolyte night) |
 | C5 green tunic + buckle | **T08 Miguel** flannel palette | Cowlick → **T04** if needed |
