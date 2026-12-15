@@ -10,7 +10,7 @@ A witch-themed social deduction game with the same rules and gameplay as **Mafia
 | [docs/gameplay.md](docs/gameplay.md) | Sanctum setting, setup, night sequence |
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
 | [docs/camera-perspective.md](docs/camera-perspective.md) | **Map camera angle** & circle layout |
-| [docs/strategies.md](docs/strategies.md) | Seeker, Coven, and power-role tactics |
+| [docs/strategies.md](docs/strategies.md) | Pilgrim, Coven, and power-role tactics |
 | [assets/reference/witch-lair-room.jpg](assets/reference/witch-lair-room.jpg) | Room art reference |
 
 ## Sources (research)
