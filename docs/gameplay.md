@@ -50,8 +50,8 @@ Details: [automated-cantor.md](./automated-cantor.md).
 
 ## Setup checklist
 
-1. **Lobby:** 6–12 players pick teen avatar; ready up.
-2. **Server** builds deck for player count (tables below); show semi-open role hints.
+1. **Lobby:** **8** players pick teen avatar; ready up (8/8).
+2. **Server** builds the **8-player** deck ([roles.md](./roles.md#default-decks-by-player-count)); show semi-open role hints.
 3. **Deal** roles to clients (private).
 4. **Night 1** (automated): Coven meet in UI; no kill.
 5. **Dawn → Day → Night** loop until win.

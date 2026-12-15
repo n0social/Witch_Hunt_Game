@@ -12,7 +12,7 @@ Witch Hunt is a **Facebook / Reddit-style** social game ([platform.md](./platfor
 | Night order & ability resolution | **Game server** |
 | Vote tally & win detection | **Game server** |
 | Flavor text & timers | **Client UI** (copy from server events) |
-| **Lobby size** | **N players only** (6–12) |
+| **Lobby size** | **8 players** (v1 lock; deck tables 6–12 remain for future modes) |
 
 **Presentation:** Optional in-world sprite at the north desk ([camera-perspective.md](./camera-perspective.md)); players mainly see **banner text**, **phase timer**, and **Cantor lines** ([roles.md](./roles.md#cantor-automated--not-a-player)).
 
@@ -37,7 +37,7 @@ stateDiagram-v2
 
 ### Lobby
 
-- Players pick **teen avatar**; server waits for **6–12** (or mode config).
+- Players pick **teen avatar** (T01–T08 on circle for v1); server waits for **8** joined + ready.
 - **Semi-open** role hint in UI (e.g. “This circle includes a **Seer** and **Sister of Salves**”).
 - **Start** when ready threshold met (all ready or countdown).
 
@@ -130,8 +130,11 @@ Voice-over optional; text log is authoritative.
 
 ## Player count (no +1 for host)
 
-| Players in match | Roles dealt |
-| ---: | --- |
-| 6–12 | All seats are players with secret roles |
+| v1 | Players in match | Roles dealt |
+| --- | ---: | --- |
+| **Production** | **8** | 4 Wayfarer + Sister of Salves + Seer vs 2 Night Acolyte ([roles.md](./roles.md#default-decks-by-player-count)) |
+| Future | 6–12 | Same tables; variable lobbies not in v1 matchmaking |
 
-Even player counts are fine; ties are handled by [tie policy](#day-vote-ui) above.
+**8 is even**; day vote ties are handled by [tie policy](#day-vote-ui) above.
+
+Reference: [design/references/social-games-platform.md](./design/references/social-games-platform.md).

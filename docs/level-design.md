@@ -38,6 +38,8 @@ Rationale: Facebook Mafia–style tables often played **8–10**; a fixed **8** 
 
 Future versions may add larger circles; art and `slots.json` should not assume more than **8** anchors in v1.
 
+See also [social-games-platform.md](./design/references/social-games-platform.md) · [ui-style-guide.md](./design/references/ui-style-guide.md).
+
 ---
 
 ## Level structure (data model)

@@ -2,7 +2,7 @@
 
 Witch Hunt is a **social-platform game** (Facebook / Reddit and similar embeds)—not an in-person tabletop product. One **server-authoritative** backend runs matches, roles, and the automated Cantor; clients are thin (canvas/WebGL or web UI inside the platform shell).
 
-**Related:** [automated-cantor.md](./automated-cantor.md) · [rules.md](./rules.md)
+**Related:** [automated-cantor.md](./automated-cantor.md) · [rules.md](./rules.md) · [social-games-platform reference](./design/references/social-games-platform.md) · [UI style guide](./design/references/ui-style-guide.md)
 
 ---
 
@@ -92,7 +92,7 @@ API Gateway  →  Auth (platform tokens)
 ## Implementation checklist (v1)
 
 - [ ] Platform OAuth + server session
-- [ ] Create/join lobby (**fixed 8** players — FB Mafia–style), ready gate, auto-deal from [roles.md](./roles.md) v1 deck
+- [ ] Create/join lobby (**fixed 8** players — FB Mafia–style), ready gate (8/8), auto-deal from [roles.md § 8](./roles.md#default-decks-by-player-count)
 - [ ] WebSocket phase sync + chat
 - [ ] Night action UI + Coven kill vote + dawn log
 - [ ] Day discussion timer + vote timer + tie handling
