@@ -199,4 +199,4 @@ Silhouettes mean **you can’t tell who is acting**—all night intent goes to t
 - Freedom of speech for the living; silence for the dead.
 - The core tension: **claims are cheap; corpses tell the truth** (in standard reveal mode).
 
-For teen avatars, role roster, and decks, see [roles.md](./roles.md). For night order and session flow, see [gameplay.md](./gameplay.md). For map angle, see [camera-perspective.md](./camera-perspective.md). For tactics, see [strategies.md](./strategies.md).
+For teen avatars, role roster, and decks, see [roles.md](./roles.md). For night order and session flow, see [gameplay.md](./gameplay.md). For Facebook/Reddit hosting, see [platform.md](./platform.md). For map angle, see [camera-perspective.md](./camera-perspective.md). For tactics, see [strategies.md](./strategies.md).
