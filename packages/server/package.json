@@ -12,6 +12,9 @@
     "@witch-hunt/shared": "*",
     "ws": "^8.18.0"
   },
+  "optionalDependencies": {
+    "ioredis": "^5.4.2"
+  },
   "devDependencies": {
     "@types/ws": "^8.5.13",
     "tsx": "^4.19.2"

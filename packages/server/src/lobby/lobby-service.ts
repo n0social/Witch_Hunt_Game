@@ -13,8 +13,14 @@ export type JoinLobbyResult =
       playerToken: string;
       seatIndex: number;
       lobbyId: string;
+      wsUrl?: string;
     }
-  | { ok: false; code: "not_found" | "lobby_full" | "not_lobby" };
+  | {
+      ok: false;
+      code: "not_found" | "lobby_full" | "not_lobby" | "wrong_worker";
+      wsUrl?: string;
+      workerId?: string;
+    };
 
 export type LobbyStatus = {
   lobbyId: string;
@@ -57,13 +63,24 @@ export class LobbyService {
     return this.defaultLegacyMatchId;
   }
 
-  joinLobby(
+  async joinLobby(
     lobbyId: string,
     displayName: string,
     playerId?: string
-  ): JoinLobbyResult {
-    const room = this.registry.getLocalRoom(lobbyId);
-    if (!room) return { ok: false, code: "not_found" };
+  ): Promise<JoinLobbyResult> {
+    let room = this.registry.getLocalRoom(lobbyId);
+    if (!room) {
+      const host = await this.registry.resolveRoomHost(lobbyId);
+      if (host && host.workerId !== this.registry.workerId()) {
+        return {
+          ok: false,
+          code: "wrong_worker",
+          wsUrl: host.wsBaseUrl,
+          workerId: host.workerId,
+        };
+      }
+      return { ok: false, code: "not_found" };
+    }
 
     const id = playerId ?? randomUUID();
     const seatIndex = room.engine.join(id, displayName.slice(0, 32));
@@ -76,7 +93,9 @@ export class LobbyService {
     const exp = Math.floor(Date.now() / 1000) + JOIN_TOKEN_TTL_SEC;
     const claims: JoinClaims = { playerId: id, lobbyId, seatIndex, exp };
     const playerToken = signJoinToken(claims, this.joinSecret);
-    return { ok: true, playerId: id, playerToken, seatIndex, lobbyId };
+    const host = await this.registry.resolveRoomHost(lobbyId);
+    const wsUrl = host?.wsBaseUrl;
+    return { ok: true, playerId: id, playerToken, seatIndex, lobbyId, wsUrl };
   }
 
   getStatus(lobbyId: string): LobbyStatus | null {

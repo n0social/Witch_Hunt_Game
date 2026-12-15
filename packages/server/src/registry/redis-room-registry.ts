@@ -1,26 +1,59 @@
+import type { Redis } from "ioredis";
 import type { MatchRoom } from "../match-room.js";
-import type { RoomRegistry } from "./room-registry.js";
+import type { RoomHostInfo, RoomRegistry } from "./room-registry.js";
+
+const ROOM_KEY_PREFIX = "room:";
+
+function roomKey(lobbyId: string): string {
+  return `${ROOM_KEY_PREFIX}${lobbyId}`;
+}
 
 /**
- * Placeholder for horizontal scale — store lobbyId → workerId in Redis with TTL.
- * Implementation: see docs/server-operations.md (room registry, sticky sessions).
- *
- * TODO: connect REDIS_URL, SET lobby:{id} host with EX, GET on join routing.
+ * Horizontal scale: local MatchRoom map + Redis lobbyId → workerId/wsBaseUrl with TTL.
  */
 export class RedisRoomRegistry implements RoomRegistry {
-  registerLocalRoom(_lobbyId: string, _room: MatchRoom): void {
-    throw new Error("RedisRoomRegistry not implemented");
+  private rooms = new Map<string, MatchRoom>();
+
+  constructor(
+    private redis: Redis,
+    private localWorkerId: string,
+    private wsBaseUrl: string,
+    private roomTtlSec = 60 * 60 * 24
+  ) {}
+
+  workerId(): string {
+    return this.localWorkerId;
   }
 
-  unregisterLocalRoom(_lobbyId: string): void {
-    throw new Error("RedisRoomRegistry not implemented");
+  registerLocalRoom(lobbyId: string, room: MatchRoom): void {
+    this.rooms.set(lobbyId, room);
+    const payload: RoomHostInfo = {
+      workerId: this.localWorkerId,
+      wsBaseUrl: this.wsBaseUrl,
+    };
+    void this.redis.set(roomKey(lobbyId), JSON.stringify(payload), "EX", this.roomTtlSec);
   }
 
-  getLocalRoom(_lobbyId: string): MatchRoom | undefined {
-    return undefined;
+  unregisterLocalRoom(lobbyId: string): void {
+    this.rooms.delete(lobbyId);
+    void this.redis.del(roomKey(lobbyId));
   }
 
-  async resolveWsHost(_lobbyId: string): Promise<string | null> {
-    throw new Error("RedisRoomRegistry not implemented");
+  getLocalRoom(lobbyId: string): MatchRoom | undefined {
+    return this.rooms.get(lobbyId);
+  }
+
+  async resolveRoomHost(lobbyId: string): Promise<RoomHostInfo | null> {
+    const raw = await this.redis.get(roomKey(lobbyId));
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as RoomHostInfo;
+      if (typeof parsed.workerId === "string" && typeof parsed.wsBaseUrl === "string") {
+        return parsed;
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 }

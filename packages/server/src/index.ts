@@ -2,15 +2,19 @@ import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
 import { verifyJoinToken } from "./auth/join-token.js";
+import { SessionService } from "./auth/session-service.js";
 import { createApiHandler } from "./http/api.js";
 import { LobbyService } from "./lobby/lobby-service.js";
+import { MatchmakingService } from "./matchmaking/matchmaking-service.js";
 import type { MatchRoomAuth } from "./match-room.js";
 import { MatchRoom } from "./match-room.js";
-import { InMemoryRoomRegistry } from "./registry/in-memory-room-registry.js";
+import { createRoomRegistry } from "./registry/create-room-registry.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const JOIN_TOKEN_SECRET =
   process.env.JOIN_TOKEN_SECRET ?? "dev-join-secret-change-me";
+const SESSION_TOKEN_SECRET =
+  process.env.SESSION_TOKEN_SECRET ?? JOIN_TOKEN_SECRET;
 /** Set for legacy single-room dev (`?matchId=&playerId=` without join API). */
 const MATCH_ID_LEGACY = process.env.MATCH_ID ?? null;
 
@@ -19,24 +23,31 @@ const roomAuth: MatchRoomAuth = {
   allowLegacyQueryJoin: Boolean(MATCH_ID_LEGACY),
 };
 
-const registry = new InMemoryRoomRegistry();
+const registry = createRoomRegistry(PORT);
 const lobbyService = new LobbyService(
   registry,
   JOIN_TOKEN_SECRET,
   MATCH_ID_LEGACY,
   roomAuth
 );
+const sessionService = new SessionService(SESSION_TOKEN_SECRET);
+const matchmakingService = new MatchmakingService(lobbyService, sessionService);
 
 if (MATCH_ID_LEGACY) {
   lobbyService.ensureLegacyDevLobby();
 }
 
-const handleApi = createApiHandler(lobbyService);
+const handleApi = createApiHandler({
+  lobbies: lobbyService,
+  matchmaking: matchmakingService,
+  sessions: sessionService,
+  registry,
+});
 
 const httpServer = createServer(async (req, res) => {
   if (req.url === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true }));
+    res.end(JSON.stringify({ ok: true, workerId: registry.workerId() }));
     return;
   }
   try {
@@ -125,10 +136,20 @@ wss.on("connection", (ws, req) => {
   room.broadcast();
 });
 
+const MATCHMAKING_TICK_MS = 2000;
+setInterval(() => {
+  matchmakingService.tryFillBatch();
+}, MATCHMAKING_TICK_MS);
+
 httpServer.listen(PORT, () => {
-  console.log(`Witch Hunt match server listening on :${PORT}`);
-  console.log(`REST  POST /api/lobbies, GET|join /api/lobbies/:id`);
+  console.log(`Witch Hunt match server listening on :${PORT} worker=${registry.workerId()}`);
+  console.log(`REST  POST /api/auth/session, /api/matchmaking/enqueue, /api/lobbies`);
   console.log(`WS    /ws?lobbyId=&playerToken=`);
+  if (process.env.REDIS_URL) {
+    console.log(`Registry: Redis (${process.env.REDIS_URL})`);
+  } else {
+    console.log(`Registry: in-memory (set REDIS_URL for multi-instance)`);
+  }
   if (MATCH_ID_LEGACY) {
     console.log(`Legacy dev room MATCH_ID=${MATCH_ID_LEGACY} (playerId query allowed)`);
   }

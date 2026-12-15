@@ -1,5 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { LobbyService } from "../lobby/lobby-service.js";
+import type { MatchmakingService } from "../matchmaking/matchmaking-service.js";
+import type { SessionService } from "../auth/session-service.js";
+import type { SessionRequestBody } from "../auth/platform-auth.js";
+import type { RoomRegistry } from "../registry/room-registry.js";
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -16,10 +20,123 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(raw) as unknown;
 }
 
-export function createApiHandler(lobbies: LobbyService) {
+export type ApiDeps = {
+  lobbies: LobbyService;
+  matchmaking: MatchmakingService;
+  sessions: SessionService;
+  registry: RoomRegistry;
+};
+
+export function createApiHandler(deps: ApiDeps) {
+  const { lobbies, matchmaking, sessions, registry } = deps;
+
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const path = url.pathname;
+
+    if (req.method === "POST" && path === "/api/auth/session") {
+      let body: unknown;
+      try {
+        body = await readJsonBody(req);
+      } catch {
+        json(res, 400, { error: "bad_json" });
+        return true;
+      }
+      const created = sessions.createSession(body as SessionRequestBody);
+      if (!created.ok) {
+        json(res, created.httpStatus, { error: created.error, message: created.message });
+        return true;
+      }
+      json(res, 200, {
+        sessionToken: created.sessionToken,
+        playerId: created.playerId,
+        displayName: created.displayName,
+        platform: created.platform,
+      });
+      return true;
+    }
+
+    if (req.method === "POST" && path === "/api/matchmaking/enqueue") {
+      let body: {
+        displayName?: string;
+        playerId?: string;
+        sessionToken?: string;
+      };
+      try {
+        body = (await readJsonBody(req)) as typeof body;
+      } catch {
+        json(res, 400, { error: "bad_json" });
+        return true;
+      }
+      const displayName =
+        typeof body.displayName === "string" && body.displayName.trim()
+          ? body.displayName.trim()
+          : "Pilgrim";
+      const result = matchmaking.enqueue({
+        displayName,
+        playerId: body.playerId,
+        sessionToken: body.sessionToken,
+      });
+      if (!result.ok) {
+        const status = result.code === "invalid_session" ? 401 : 409;
+        json(res, status, { error: result.code });
+        return true;
+      }
+      json(res, 200, { queueTicket: result.queueTicket, position: result.position });
+      return true;
+    }
+
+    if (req.method === "DELETE" && path === "/api/matchmaking/enqueue") {
+      let resolvedTicket = url.searchParams.get("ticket");
+      if (!resolvedTicket) {
+        try {
+          const b = (await readJsonBody(req)) as { queueTicket?: string };
+          resolvedTicket =
+            typeof b.queueTicket === "string" && b.queueTicket.trim() ? b.queueTicket.trim() : null;
+        } catch {
+          resolvedTicket = null;
+        }
+      }
+      if (!resolvedTicket) {
+        json(res, 400, { error: "ticket_required" });
+        return true;
+      }
+      const ok = matchmaking.cancel(resolvedTicket);
+      json(res, ok ? 200 : 404, ok ? { cancelled: true } : { error: "not_found" });
+      return true;
+    }
+
+    if (req.method === "GET" && path === "/api/matchmaking/status") {
+      const ticket = url.searchParams.get("ticket");
+      if (!ticket) {
+        json(res, 400, { error: "ticket_required" });
+        return true;
+      }
+      const entry = matchmaking.getStatus(ticket);
+      if (!entry) {
+        json(res, 404, { error: "not_found" });
+        return true;
+      }
+      if (entry.state === "queued") {
+        json(res, 200, { status: "queued", position: entry.position });
+        return true;
+      }
+      if (entry.state === "cancelled") {
+        json(res, 200, { status: "cancelled" });
+        return true;
+      }
+      const host = entry.lobbyId ? await registry.resolveRoomHost(entry.lobbyId) : null;
+      json(res, 200, {
+        status: "matched",
+        lobbyId: entry.lobbyId,
+        playerId: entry.playerId,
+        playerToken: entry.playerToken,
+        seatIndex: entry.seatIndex,
+        wsUrl: host?.wsBaseUrl,
+        workerId: host?.workerId,
+      });
+      return true;
+    }
 
     if (req.method === "POST" && path === "/api/lobbies") {
       const created = lobbies.createLobby();
@@ -42,9 +159,9 @@ export function createApiHandler(lobbies: LobbyService) {
     const joinMatch = path.match(/^\/api\/lobbies\/([^/]+)\/join$/);
     if (req.method === "POST" && joinMatch) {
       const lobbyId = decodeURIComponent(joinMatch[1]!);
-      let body: { displayName?: string; playerId?: string };
+      let body: { displayName?: string; playerId?: string; sessionToken?: string };
       try {
-        body = (await readJsonBody(req)) as { displayName?: string; playerId?: string };
+        body = (await readJsonBody(req)) as typeof body;
       } catch {
         json(res, 400, { error: "bad_json" });
         return true;
@@ -53,12 +170,34 @@ export function createApiHandler(lobbies: LobbyService) {
         typeof body.displayName === "string" && body.displayName.trim()
           ? body.displayName.trim()
           : "Pilgrim";
-      const playerId =
+      let playerId: string | undefined =
         typeof body.playerId === "string" && body.playerId.trim()
           ? body.playerId.trim()
           : undefined;
-      const result = lobbies.joinLobby(lobbyId, displayName, playerId);
+      if (typeof body.sessionToken === "string" && body.sessionToken.trim()) {
+        const resolved = sessions.resolvePlayerId(body.sessionToken.trim());
+        if (!resolved) {
+          json(res, 401, { error: "invalid_session" });
+          return true;
+        }
+        playerId = resolved;
+      }
+      const result = await lobbies.joinLobby(lobbyId, displayName, playerId);
       if (!result.ok) {
+        if (result.code === "wrong_worker") {
+          res.writeHead(409, {
+            "Content-Type": "application/json",
+            "X-Match-Worker": result.workerId ?? "",
+          });
+          res.end(
+            JSON.stringify({
+              error: result.code,
+              wsUrl: result.wsUrl,
+              workerId: result.workerId,
+            })
+          );
+          return true;
+        }
         const status = result.code === "not_found" ? 404 : 409;
         json(res, status, { error: result.code });
         return true;
@@ -68,6 +207,7 @@ export function createApiHandler(lobbies: LobbyService) {
         playerId: result.playerId,
         playerToken: result.playerToken,
         seatIndex: result.seatIndex,
+        wsUrl: result.wsUrl,
       });
       return true;
     }

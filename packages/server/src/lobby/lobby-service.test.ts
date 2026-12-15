@@ -7,24 +7,24 @@ import { LobbyService } from "./lobby-service.js";
 const auth = { joinSecret: "test-secret", allowLegacyQueryJoin: false };
 
 describe("LobbyService", () => {
-  it("rejects 9th join", () => {
+  it("rejects 9th join", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
     const { lobbyId } = service.createLobby();
     for (let i = 0; i < LOBBY_SIZE; i++) {
-      const r = service.joinLobby(lobbyId, `P${i}`);
+      const r = await service.joinLobby(lobbyId, `P${i}`);
       expect(r.ok).toBe(true);
     }
-    const ninth = service.joinLobby(lobbyId, "P9");
+    const ninth = await service.joinLobby(lobbyId, "P9");
     expect(ninth.ok).toBe(false);
     if (!ninth.ok) expect(ninth.code).toBe("lobby_full");
   });
 
-  it("issues tokens that verify for the lobby and seat", () => {
+  it("issues tokens that verify for the lobby and seat", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
     const { lobbyId } = service.createLobby();
-    const joined = service.joinLobby(lobbyId, "Sky");
+    const joined = await service.joinLobby(lobbyId, "Sky");
     expect(joined.ok).toBe(true);
     if (!joined.ok) return;
     const verified = verifyJoinToken(joined.playerToken, "test-secret");

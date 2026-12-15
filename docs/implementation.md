@@ -143,15 +143,25 @@ Client swap point: `packages/client/src/main.ts` → `renderCircle()` — replac
 
 ---
 
-## Platform embed entrypoints (not implemented)
+## Platform embed entrypoints
 
 | Surface | Hook |
 | --- | --- |
-| **Facebook** | `@witch-hunt/embed-facebook` stub `bootstrapFacebook()` → map to join API ([platform.md](./platform.md)) |
-| **Reddit** | `@witch-hunt/embed-reddit` stub `bootstrapReddit()` |
+| **Facebook** | `createPlatformSession()` / `bootstrapFacebookDev()` in `@witch-hunt/embed-facebook` → `POST /api/auth/session` ([platform.md](./platform.md)) |
+| **Reddit** | `createPlatformSession()` / `bootstrapRedditDev()` in `@witch-hunt/embed-reddit` |
 | **Deep link** | `?lobbyId=` + `playerToken` on WebSocket; or `?embed=dev` for legacy query join |
 
-Matchmaking REST + in-memory room registry ship in `packages/server` (`LobbyService`, `InMemoryRoomRegistry`). Horizontal scale → `RedisRoomRegistry` stub + **[server-operations.md](./server-operations.md)**.
+**Server (`packages/server`):**
+
+| Area | Status |
+| --- | --- |
+| `LobbyService` + private lobbies | Working |
+| Open queue | `MatchmakingService` — `POST /api/matchmaking/enqueue`, poll `GET /api/matchmaking/status` |
+| `InMemoryRoomRegistry` | Default when `REDIS_URL` unset |
+| `RedisRoomRegistry` | When `REDIS_URL` + optional `ioredis`; sticky `wsUrl` / `X-Match-Worker` on wrong-worker join |
+| Platform session | `POST /api/auth/session` — **dev** path working; FB/Reddit verify **stub** (501 or `dev` test tokens) |
+
+Details: **[lobbies-and-matchmaking.md](./lobbies-and-matchmaking.md)** · **[server-operations.md](./server-operations.md)**.
 
 Build, deploy, and platform ship checklists: **[packaging-and-build.md](./packaging-and-build.md)** · **[deployment.md](./deployment.md)** · **[production-readiness-inventory.md](./production-readiness-inventory.md)**.
 
@@ -167,4 +177,4 @@ Build, deploy, and platform ship checklists: **[packaging-and-build.md](./packag
 - Coven parity win  
 - Coven kill majority + herbalist protect  
 
-Add integration tests (multi-client WS) when matchmaking lands.
+Server unit tests cover queue fill, registry interface, and dev session auth. Add multi-client WS integration tests post-v1.

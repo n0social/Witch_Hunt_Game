@@ -146,18 +146,37 @@ Timers should use server `Date.now()` / monotonic deadlines in `phaseEndsAtMs` (
 
 ---
 
-## Matchmaking API (target contract)
+## Matchmaking API (v1)
 
-Implemented in `packages/server` (v1 scaffold uses `/api` prefix):
+Implemented in `packages/server` (`/api` prefix):
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| `POST` | `/api/auth/session` | Exchange platform identity → short-lived `sessionToken` |
 | `POST` | `/api/lobbies` | Create private lobby; returns `lobbyId` |
-| `POST` | `/api/lobbies/{id}/join` | Join seat; returns `playerToken`, `seatIndex`, `playerId` |
-| `POST` | `/v1/queue` | Enter open queue; returns when batch of 8 formed (**not implemented**) |
-| `GET` | `/api/lobbies/{id}` | Poll status for invite landing page |
+| `POST` | `/api/lobbies/{id}/join` | Join seat; body may include `sessionToken`; returns `playerToken`, `seatIndex`, `playerId`, optional `wsUrl` |
+| `POST` | `/api/matchmaking/enqueue` | Open queue; body `{ displayName, playerId?, sessionToken? }` → `{ queueTicket, position }` |
+| `DELETE` | `/api/matchmaking/enqueue` | Cancel queue ticket (`?ticket=` or body `{ queueTicket }`) |
+| `GET` | `/api/matchmaking/status?ticket=` | Poll: `queued` / `matched` / `cancelled`; when matched includes `lobbyId`, `playerToken`, optional `wsUrl` |
+| `GET` | `/api/lobbies/{id}` | Poll lobby fill for invite landing page |
+
+**Queue fill:** when **8** players are queued, the server auto-creates a lobby and assigns seats. Fill runs on enqueue and on a 2s background tick (v1 uses **HTTP poll**, not WebSocket push).
+
+**Sticky join:** if `POST .../join` hits the wrong worker, response **409** `wrong_worker` with header `X-Match-Worker` and body `{ wsUrl, workerId }`. Re-post join on that host or connect WS to `wsUrl`.
 
 WebSocket: `GET /ws?lobbyId=&playerToken=` (legacy: `matchId` + `playerId` when `MATCH_ID` set). **Ready** is WS-only.
+
+### Platform session (`POST /api/auth/session`)
+
+| `platform` | Body | Behavior |
+| --- | --- | --- |
+| `dev` | `{ displayName, playerId? }` | Always works locally; maps to HMAC `sessionToken` (1h TTL) |
+| `facebook` | `{ platformToken }` | Requires `FB_APP_SECRET`; **501** if unset. With `FB_APP_SECRET=dev`, use `platformToken`: `dev-fb:{playerId}:{displayName}` |
+| `reddit` | `{ platformToken }` | Requires `REDDIT_CLIENT_ID`; **501** if unset. With `REDDIT_CLIENT_ID=dev`, use `dev-reddit:{playerId}:{displayName}` |
+
+Production SignedPlayerInfo / Reddit OAuth verification is **stubbed** (501 with clear message when secrets are real, non-`dev` values).
+
+Embed helpers: `createPlatformSession()` in `@witch-hunt/embed-facebook` and `@witch-hunt/embed-reddit`.
 
 ---
 

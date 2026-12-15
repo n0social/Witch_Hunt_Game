@@ -1,5 +1,5 @@
 import type { MatchRoom } from "../match-room.js";
-import type { RoomRegistry } from "./room-registry.js";
+import type { RoomHostInfo, RoomRegistry } from "./room-registry.js";
 
 /**
  * Single Node process: all lobbies live in this memory map.
@@ -7,6 +7,12 @@ import type { RoomRegistry } from "./room-registry.js";
  */
 export class InMemoryRoomRegistry implements RoomRegistry {
   private rooms = new Map<string, MatchRoom>();
+
+  constructor(private localWorkerId = "local") {}
+
+  workerId(): string {
+    return this.localWorkerId;
+  }
 
   registerLocalRoom(lobbyId: string, room: MatchRoom): void {
     this.rooms.set(lobbyId, room);
@@ -20,7 +26,7 @@ export class InMemoryRoomRegistry implements RoomRegistry {
     return this.rooms.get(lobbyId);
   }
 
-  async resolveWsHost(_lobbyId: string): Promise<string | null> {
-    return null; // null → caller uses default public WS base
+  async resolveRoomHost(_lobbyId: string): Promise<RoomHostInfo | null> {
+    return null;
   }
 }
