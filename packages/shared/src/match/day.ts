@@ -1,0 +1,40 @@
+import type { InternalSeat } from "./types.js";
+
+export type DayVoteResult =
+  | { executed: number; tally: Record<number, number> }
+  | { executed: null; tie: true; tally: Record<number, number> };
+
+/**
+ * Vendetta tie policy — docs/automated-cantor.md: tie for highest → no execution.
+ */
+export function tallyDayVotes(
+  seats: InternalSeat[],
+  votes: Map<number, number | null>
+): DayVoteResult {
+  const tally: Record<number, number> = {};
+  for (const seat of seats) {
+    if (!seat.alive) continue;
+    const v = votes.get(seat.seatIndex);
+    if (v === undefined || v === null) continue;
+    if (!seats[v]?.alive) continue;
+    tally[v] = (tally[v] ?? 0) + 1;
+  }
+
+  let top = -1;
+  let topSeats: number[] = [];
+  for (const [seatIndex, count] of Object.entries(tally)) {
+    const c = count;
+    const idx = Number(seatIndex);
+    if (c > top) {
+      top = c;
+      topSeats = [idx];
+    } else if (c === top) {
+      topSeats.push(idx);
+    }
+  }
+
+  if (top <= 0 || topSeats.length !== 1) {
+    return { executed: null, tie: true, tally };
+  }
+  return { executed: topSeats[0], tally };
+}

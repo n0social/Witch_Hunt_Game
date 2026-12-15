@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { MatchEngine } from "./engine.js";
+import { LOBBY_SIZE } from "../constants.js";
+
+function fillLobby(engine: MatchEngine, rng?: () => number): void {
+  for (let i = 0; i < LOBBY_SIZE; i++) {
+    const seat = engine.join(`p${i}`, `Player ${i}`);
+    expect(seat).toBe(i);
+    engine.setReady(`p${i}`, true);
+  }
+  if (engine.state.phase === "lobby") {
+    engine.forceDeal(rng);
+  }
+}
+
+/** Deterministic RNG for tests */
+function seqRand(values: number[]): () => number {
+  let i = 0;
+  return () => values[i++ % values.length] ?? 0.5;
+}
+
+describe("MatchEngine lifecycle", () => {
+  it("deals 8 distinct teens and v1 role counts", () => {
+    const engine = new MatchEngine("m1", { instantTimers: true });
+    fillLobby(engine, seqRand([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]));
+    expect(engine.state.phase).toBe("night");
+    expect(engine.state.round).toBe(1);
+    const teens = new Set(engine.state.seats.map((s) => s.teenId));
+    expect(teens.size).toBe(8);
+    const roles = engine.state.seats.map((s) => s.roleId).sort();
+    expect(roles.filter((r) => r === "wayfarer").length).toBe(4);
+    expect(roles.filter((r) => r === "witch").length).toBe(2);
+    expect(roles.filter((r) => r === "herbalist").length).toBe(1);
+    expect(roles.filter((r) => r === "seer").length).toBe(1);
+  });
+});
+
+describe("Night resolution", () => {
+  it("night 1 coven meet does not kill", () => {
+    const engine = new MatchEngine("m2", { instantTimers: true });
+    fillLobby(engine);
+    while (engine.state.phase === "night") {
+      const cur = engine.currentNightStep();
+      if (!cur) break;
+      for (const seat of engine.state.seats) {
+        if (seat.playerId && engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) {
+          engine.submitNightAction(seat.playerId, cur.id, { kind: "pass" });
+        }
+      }
+      engine.advanceNightStep();
+    }
+    expect(engine.state.phase).toBe("day");
+    expect(engine.state.seats.every((s) => s.alive)).toBe(true);
+  });
+});
+
+describe("Day vote tie", () => {
+  it("tie yields no execution", () => {
+    const engine = new MatchEngine("m3", { instantTimers: true });
+    fillLobby(engine);
+    while (engine.state.phase !== "day") {
+      if (engine.state.phase === "night") {
+        while (engine.state.phase === "night") {
+          const cur = engine.currentNightStep();
+          if (!cur) break;
+          engine.advanceNightStep();
+        }
+      }
+    }
+    const living = engine.state.seats.filter((s) => s.alive && s.playerId);
+    const a = living[1].seatIndex;
+    const b = living[2].seatIndex;
+  for (let i = 0; i < living.length; i++) {
+      const target = i % 2 === 0 ? a : b;
+      engine.submitDayVote(living[i].playerId!, target);
+    }
+    engine.resolveDayVote();
+    expect(engine.state.seats.every((s) => s.alive)).toBe(true);
+    expect(engine.state.cantorLog.some((l) => l.includes("could not agree"))).toBe(true);
+  });
+});
+
+describe("Win check", () => {
+  it("coven wins at parity", () => {
+    const engine = new MatchEngine("m4", { instantTimers: true });
+    fillLobby(engine);
+    const witches = engine.state.seats.filter((s) => s.roleId === "witch");
+    const pilgrims = engine.state.seats.filter(
+      (s) => s.roleId !== "witch"
+    );
+    for (const p of pilgrims) {
+      p.alive = false;
+    }
+    for (let i = 2; i < witches.length; i++) {
+      witches[i].alive = false;
+    }
+    const win = engine["checkWinInternal"]();
+    expect(win?.winner).toBe("coven");
+  });
+});

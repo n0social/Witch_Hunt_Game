@@ -1,0 +1,74 @@
+import type { Faction, RoleId, TeenId } from "./constants.js";
+import type { WinResult } from "./win.js";
+import type { MatchPhase, PublicSeat } from "./match/types.js";
+
+/**
+ * Client ↔ server wire protocol.
+ * SECURITY: Never put other players' role_id or private night targets in public payloads.
+ * Use PrivateEnvelope for per-connection secrets.
+ */
+
+export type ClientMessage =
+  | { type: "join"; matchId: string; playerToken: string; displayName: string }
+  | { type: "ready" }
+  | { type: "night_action"; stepId: string; action: NightActionPayload }
+  | { type: "day_vote"; targetSeatIndex: number | null }
+  | { type: "chat"; text: string };
+
+export type NightActionPayload =
+  | { kind: "pass" }
+  | { kind: "target"; seatIndex: number };
+
+/** Coven kill: each coven member submits vote; server tallies majority */
+export type CovenKillVotePayload = NightActionPayload;
+
+export type ServerMessage =
+  | { type: "error"; code: string; message: string }
+  | { type: "cantor_line"; text: string; phase: MatchPhase }
+  | { type: "phase_tick"; phase: MatchPhase; round: number; endsAtMs: number | null }
+  | PublicEnvelope
+  | PrivateEnvelope;
+
+/** Broadcast to all connections in the match */
+export type PublicEnvelope = {
+  type: "state_snapshot";
+  matchId: string;
+  phase: MatchPhase;
+  round: number;
+  nightStepId: string | null;
+  seats: PublicSeat[];
+  cantorLog: string[];
+  winner: WinResult;
+  lobby: {
+    readyCount: number;
+    required: number;
+    semiOpenHint: string;
+  };
+  day: {
+    discussionEndsAtMs: number | null;
+    voteEndsAtMs: number | null;
+    /** Hidden until vote close in v1 — only populated after day vote resolves */
+    lastVoteTally: Record<number, number> | null;
+  };
+};
+
+/**
+ * Sent only to the owning connection — never broadcast.
+ * Includes role_id, faction, seer results, coven ally list, open action window.
+ */
+export type PrivateEnvelope = {
+  type: "private_state";
+  seatIndex: number | null;
+  roleId: RoleId | null;
+  faction: Faction | null;
+  teenId: TeenId | null;
+  night: {
+    stepId: string | null;
+    legalTargets: number[];
+    canPass: boolean;
+    /** Coven only — seat indices of allies (names resolved client-side from public seats) */
+    covenAllySeatIndices: number[];
+    /** Seer only — last investigation this night / dawn reveal */
+    seerResult: { targetSeatIndex: number; faction: Faction } | null;
+  };
+};

@@ -1,0 +1,19 @@
+{
+  "name": "witch-hunt",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @witch-hunt/shared && npm run dev -w @witch-hunt/server & npm run dev -w @witch-hunt/client",
+    "dev:server": "npm run dev -w @witch-hunt/server",
+    "dev:client": "npm run dev -w @witch-hunt/client",
+    "build": "npm run build -w @witch-hunt/shared && npm run build -w @witch-hunt/server && npm run build -w @witch-hunt/client",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
