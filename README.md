@@ -2,6 +2,25 @@
 
 A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, automated Cantor)—same core as **Mafia** / **Werewolf**, with pilgrim teens in a sanctum room. **No human host, no tabletop mode.**
 
+**Art (v1):** Teen/role sprites come from **Pixel Lab** (external pipeline). This repo ships **gameplay scaffolding**—stub circle rendering, not generated pixel art.
+
+## Quick start (developers)
+
+```bash
+npm install
+npm run build -w @witch-hunt/shared
+npm run dev          # match server :8787, Vite client :5173
+npm test
+```
+
+Open 8 browser tabs with unique `?playerId=` / `?name=` query params, click **Ready**, and play through Night/Day. Details: [docs/implementation.md](docs/implementation.md).
+
+| Package | Path |
+| --- | --- |
+| Shared types + match engine | `packages/shared` |
+| WebSocket server | `packages/server` |
+| Dev client shell | `packages/client` |
+
 ## Documentation
 
 | Doc | Contents |
@@ -9,6 +28,7 @@ A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, a
 | [docs/rules.md](docs/rules.md) | Win conditions, secrecy, **online night transforms**, phases |
 | [docs/automated-cantor.md](docs/automated-cantor.md) | Automated Cantor — timers, votes, state machine |
 | [docs/platform.md](docs/platform.md) | **Facebook / Reddit embed**, server authority, hosting |
+| [docs/implementation.md](docs/implementation.md) | **Monorepo**, run locally, protocol, Pixel Lab hooks |
 | [docs/gameplay.md](docs/gameplay.md) | Sanctum setting, setup, night sequence |
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
 | [docs/level-design.md](docs/level-design.md) | **Sanctum level architecture**, day/night/dawn |

@@ -90,6 +90,14 @@ API Gateway  →  Auth (platform tokens)
 
 ---
 
+## Code scaffolding (engineering)
+
+Monorepo layout, local `npm run dev`, WebSocket protocol, and Pixel Lab sprite paths: **[implementation.md](./implementation.md)**.
+
+Embed adapters should mount the **same** `packages/client` build and pass platform identity into the `join` message (`playerToken` validated server-side — see `packages/shared/src/protocol.ts`).
+
+---
+
 ## Implementation checklist (v1)
 
 - [ ] Platform OAuth + server session
