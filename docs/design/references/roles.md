@@ -53,13 +53,13 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | **Display title** | Doubter |
 | **8-player deck** | **not-in-v1-deck-8p** |
 
-**Visual archetype:** Same pilgrim shell as Wayfarer, but storytelling reads skeptical—hood slightly forward, arms crossed or clutching a chapbook they pretend not to believe.
+**Visual archetype:** Same pilgrim shell as Wayfarer, but storytelling reads skeptical—hood slightly forward, arms crossed or clutching a **zine** they pretend not to believe.
 
 **Design references:** Gothic romance doubters (*Jane Eyre* young Jane, not copying likeness); witch-trial witness nervousness (Salem museum diorama mood); *Night in the Woods* small-town skeptic energy; tarot **Nine of Swords** anxiety without horror gore; folk art “doubting Thomas” tableaux (symbolic, not religious paste-up).
 
 **Night transform:** **None** (mechanically same as Wayfarer). Optional **owner-only** 1-frame micro-tint on eyes (darker gray) if design needs card differentiation—default: no transform.
 
-**32px notes:** Distinguish from Wayfarer via **teen_id** accessory (e.g. T01 gray hood bump), not a second role sheet.
+**32px notes:** Distinguish from Wayfarer via **teen_id** accessory (e.g. T01 **Marcus** hoodie/letterman hood bump), not a second role sheet.
 
 **Station:** None.
 

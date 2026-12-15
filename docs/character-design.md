@@ -18,7 +18,7 @@ Pilgrim **teens** (day) and **role forms** (night, owner-only) share one **chibi
 | **Read at scale** | Readable on mobile Facebook/Reddit iframe; no 1px facial detail |
 | **Silhouette first** | Each teen distinguishable when **blacked out** at night |
 | **Modular** | Same base body; swap hair, hat, tunic palette |
-| **Pilgrim cast** | Travel clothes, simple shapes—not high fantasy armor (role forms excepted) |
+| **Pilgrim cast** | **80s teen archetypes** in travel clothes / cloaks—simple shapes, decade cues (letterman, bow, lanyard), not high fantasy armor (role forms excepted) |
 | **Role fantasy** | Night transform can be more “costume” (Seer robes, knight helm) per role sheet |
 
 ---
@@ -54,7 +54,7 @@ Pilgrim **teens** (day) and **role forms** (night, owner-only) share one **chibi
 
 | Use | Guidance |
 | --- | --- |
-| **Skin** | 2 tones max + outline; include at least **2 skin tones** across teen roster |
+| **Skin** | 2 tones max + outline; **4+ distinct skin-tone bands** across T01–T12 (see [`roles.md`](./roles.md) teen table) |
 | **Clothing** | 2–3 tones per garment |
 | **Total per teen** | **~6–10 colors** + outline |
 | **Night silhouette** | Single fill `#0d0d12` + **1px** `#2a2a35` rim; **no** role hue leaked |
@@ -64,7 +64,9 @@ Avoid pure white large fields (compresses on mobile); off-white tunics OK.
 
 ---
 
-## Teen layer system (12 pilgrims)
+## Teen layer system (12 — 80s archetypes)
+
+**Roster:** Twelve named **80s high-school tropes** (jock, cheerleader, nerd, …)—see [`roles.md`](./roles.md) and [`design/references/teens.md`](./design/references/teens.md). **v1** deals **8 distinct** `teen_id`s per match from this pool; silhouettes must stay unique when any eight sit on the circle.
 
 Build each `T01–T12` as layers in Aseprite:
 
@@ -82,9 +84,9 @@ teen_base
 | Sample position | Suggested roster direction |
 | --- | --- |
 | Red shirt / blue pants | Generic **Wayfarer** palette swap |
-| Purple striped hat | Strong **hat silhouette** (Jules) |
-| Blue hair / yellow bottoms | High-contrast hair read |
-| Wide hat + green tunic | **Pilgrim** archetype (Eden / Blair) |
+| Purple striped hat | Strong **hat silhouette** (e.g. **Miguel** beanie) |
+| Blue hair / yellow bottoms | High-contrast hair read (e.g. **Aisha** drama braid) |
+| Wide hat + green tunic | **Preppy / rebel** (**Stephanie** strap / **Derek** tabard) |
 
 Every teen must pass the **silhouette test**: export `teen_id_night.png` and confirm identifiable at 32×32.
 

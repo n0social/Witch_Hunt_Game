@@ -1,6 +1,6 @@
 # Witch Hunt — Roles & Teen Roster
 
-Mechanics match Mafia / Werewolf. **Flavor:** young **pilgrims** (pixel teens) have taken shelter in a **witch’s attic sanctum** on the road. They huddle on the binding rug for a game of Witch Hunt—until night proves some of them were never just passing through.
+Mechanics match Mafia / Werewolf. **Flavor:** a dozen **1980s high-schoolers** are sheltering in a **witch’s attic sanctum**—still in letter jackets, cheer bows, and Walkmans, but draped in pilgrim cloaks for the game. They huddle on the binding rug for Witch Hunt until night proves some of them were never just passing through.
 
 **Factions:** **Pilgrims** vs **Coven**. Copy and UI use **Pilgrim**, never “Town” or “Seeker.”
 
@@ -23,24 +23,24 @@ The **room** is shared; the **truth** is who transforms when the lights die.
 
 ## Playable teens (avatars)
 
-Cosmetic **pilgrim youth**—cloaks, satchels, road dust. Same sprite by day; base for night silhouette. **`teen_id` is not a secret role**—gameplay authority is **`role_id`** only.
+Cosmetic **pilgrim youth**—cloaks, satchels, road dust—flavored as **1980s high-school archetypes** stuck in a witch’s attic (letter jackets, cheer bows, and lanyards under travel cloaks; tropes are **personality + decade fashion**, not ethnic costume). Same sprite by day; base for night silhouette. **`teen_id` is not a secret role**—gameplay authority is **`role_id`** only.
 
 **Assignment (v1):** On match **Deal**, the server randomly assigns **one distinct `teen_id` per seat** from **T01–T12** (eight unique teens when **8** players—no duplicate avatars on the circle). Players **do not** pick a teen in lobby; cosmetic changes each new match. **Role deal** is a separate server shuffle from the [8-player deck](#default-deck-v1--8-players-only)—**no correlation** between teen and role. **Reconnect** keeps the same teen for that seat/match. **Ghosts** keep their teen sprite **greyed**. *Future:* optional lobby teen picker (out of scope v1).
 
-| ID | Name | Look | Silhouette note |
-| --- | --- | --- | --- |
-| T01 | **Riley** | Gray cloak, doubts everything | Hood bump |
-| T02 | **Jules** | Patching on travel coat | Sharp collar |
-| T03 | **Sam** | Long prayer scarf | Tall narrow |
-| T04 | **Quinn** | Worn headband, road-worn boots | Headband notch |
-| T05 | **Avery** | Spectacles, ink-stained cuffs | Round frames (void) |
-| T06 | **Casey** | Tabard pins from three shrines | Spiky short hair |
-| T07 | **Morgan** | Heavy pilgrim mantle | Wide shoulders |
-| T08 | **River** | Wool cap, staff loop on pack | Short wide stance |
-| T09 | **Skye** | Saint’s tokens braided in hair | Asymmetrical hair |
-| T10 | **Phoenix** | Gloves, callus hands | Hands on hips |
-| T11 | **Eden** | Scripture satchel | Strap line |
-| T12 | **Blair** | Forbidden chapbook (ironic) | Central emblem (hidden at night) |
+| ID | Name | Archetype | Look (art) | Silhouette note |
+| --- | --- | --- | --- | --- |
+| T01 | **Marcus** | Varsity jock | Black · medium-dark skin; gray pilgrim cloak over **letterman + hoodie dome** | Hood bump |
+| T02 | **Jennifer** | Cheerleader | White · light skin; **cheer vest** under cloak, sharp popped **collar wings** | Sharp collar |
+| T03 | **David** | AV club / tech nerd | East Asian American · light-medium skin; cream cloak + **AV lanyard** vertical tail | Tall narrow |
+| T04 | **Keisha** | Track star | Black · medium skin; **sweatband** notch, chunky **sneaker** blocks | Headband notch |
+| T05 | **Priya** | Honor society | South Asian American · medium skin; **round glasses**, pen-stained cuffs | Round frames (void) |
+| T06 | **Brett** | Surfer dude | White · light (sun-kissed) skin; **bleached spike** crown, festival **pin tabard** | Spiky short hair |
+| T07 | **Angela** | Punk / new wave | Latina · medium skin; **wide cropped jacket** under heavy pilgrim mantle | Wide shoulders |
+| T08 | **Miguel** | Skater | Latino · medium skin; **beanie**, deck loop on pack, wide stance | Short wide stance |
+| T09 | **Aisha** | Drama club | Black · medium skin; **side braid** + scrunchie, friendship **pin tokens** | Asymmetrical hair |
+| T10 | **Ray** | Auto-shop greaser | Italian American · medium skin; **fingerless gloves**, akimbo idle | Hands on hips |
+| T11 | **Stephanie** | Student council preppy | White · light skin; **Trapper Keeper** diagonal strap, neat polo read | Strap line |
+| T12 | **Derek** | Metalhead rebel | White · light-medium skin; ironic chest **band button** (strip at night) | Central emblem (hidden at night) |
 
 **Lobby (v1):** **Fixed 8** seats on circle—no smaller/larger tables at ship; teen sprites appear after **Deal**, not chosen in lobby.
 

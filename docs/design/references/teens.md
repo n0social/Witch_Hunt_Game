@@ -1,6 +1,6 @@
 # Witch Hunt — Teen Design References (T01–T12)
 
-Cosmetic **pilgrim youth** avatars for the attic circle. Same sprite by day; exported `teen_id_night` silhouette for all other clients after lights-out.
+Cosmetic **pilgrim youth** avatars for the attic circle—**1980s high-school archetypes** (jock, cheerleader, band geek, etc.) in cloaks and road gear on the binding rug. Same sprite by day; exported `teen_id_night` silhouette for all other clients after lights-out.
 
 **Runtime (v1):** The authoritative server assigns **`teen_id` at Deal**—draw **8 distinct** IDs from T01–T12 per 8-player match (no lobby picker). Cosmetic only; independent of secret **`role_id`**. Eliminated players keep their teen art **greyed** in ghost state.
 
@@ -37,39 +37,41 @@ pixel-roles-sample (6-up)     → DO NOT copy armor/hats to day teens;
 
 ## Eight-player circle (shape budget)
 
-Lobby minimum **6**; matchmaking often **8–11**. When only **eight** teens sit, these silhouette keys must never collide:
+**v1** is **fixed 8** seats; each **Deal** draws **8 distinct** `teen_id` values from T01–T12. These eight silhouette keys must **never collide** in any draw:
 
 | Priority shape | Teen(s) | Must read as |
 | --- | --- | --- |
-| **Hood dome** | T01 Riley | Rounded peak, no brim |
-| **Sharp collar wings** | T02 Jules | Shoulder-level V-notch |
-| **Vertical drape** | T03 Sam | Single tall column (+ scarf tail) |
-| **Forehead notch** | T04 Quinn | Thin band + boot block |
-| **Round void (glasses)** | T05 Avery | Eye-level circles (empty at night) |
-| **Top spikes** | T06 Casey | Jagged hair crown |
-| **Wide cape arc** | T07 Morgan | Trapezoid shoulders |
-| **Low cap + pack bump** | T08 River | Short wide stance, rear loop |
+| **Hood dome** | T01 Marcus | Rounded peak (hoodie under cloak), no brim |
+| **Sharp collar wings** | T02 Keisha | Shoulder-level V-notch (band coat) |
+| **Vertical drape** | T03 David | Single tall column (+ lanyard tail) |
+| **Forehead notch** | T04 Jennifer | Cheer bow notch + boot block |
+| **Round void (glasses)** | T05 Lisa | Eye-level circles (empty at night) |
+| **Top spikes** | T06 Derek | Jagged punk hair crown |
+| **Wide cape arc** | T07 Tyler | Letterman trapezoid shoulders |
+| **Low cap + pack bump** | T08 Miguel | Beanie brim, short wide stance, deck loop |
 
-Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, add **asym braid**, **hips-akimbo**, **diagonal strap**, **(hidden) chest oval**—see per-teen notes.
+Teens **T09–T12** are in the **12** pool for random draw variety; when **Kim**, **Angela**, **Brian**, or **Stephanie** appear in an 8-seat match, their **asym braid**, **akimbo waist**, **diagonal strap**, and **(night-hidden) chest oval** must stay distinct from the eight keys above—see per-teen notes.
 
-**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Riley hood vs River cap both “round top” → offset cap with **flat brim**; Morgan wide vs Jules collar both “wide shoulders” → collar is **angular**, mantle is **curved**).
+**Anti-pairing checklist (art QA):** Do not ship if any pair passes silhouette test only by **hue** (Marcus hood vs Miguel beanie both “round top” → beanie needs **flat brim**; Tyler wide vs Keisha collar both “wide shoulders” → collar is **angular**, letterman is **curved**).
 
 ---
 
-## T01 — Riley
+## T01 — Marcus
 
 | | |
 | --- | --- |
-| **Vibe** | Soft-spoken skeptic; always half a step behind the group, listening for lies. |
-| **Pilgrim look** | Charcoal **gray cloak** over undyed tunic; hood usually up but not hiding the face—doubt, not stealth. |
+| **Archetype** | **Varsity jock** — team captain energy, hates feeling out of control. |
+| **Ethnicity / skin (art)** | Black; **medium-dark** skin tone band (`#8d6449` family + outline). |
+| **Pilgrim look** | Charcoal **gray travel cloak** over **letterman sleeves** peeking at wrists; **hoodie hood** bumped under cloak—Friday-night game, shelter raid. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | Medieval **travel cloak** (short mantle, wool); neutral pilgrim drab—not Benedictine black. |
-| Pixel precedents | Earthbound-style **neutral teen** (sample 4-up top-left) for body; cloak mass like a **Gothic PC portrait hood** shrunk to 3 px bump. |
-| Silhouette hook | **Hood bump** — single rounded apex center-top; no brim line. |
+| 80s film / TV | *The Karate Kid* (Cobra Kai jock read), *Breakfast Club* athlete, *Teen Wolf* varsity crowd—confident stance, not bully caricature. |
+| Costume history | Cloak = attic “pilgrim game” prop; **letterman + hoodie** = era truth under the bit. |
+| Pixel precedents | Earthbound **neutral teen** body (sample 4-up top-left); hood mass like **Gothic portrait hood** shrunk to 3 px **dome** (not Miguel’s brim). |
+| Silhouette hook | **Hood bump** — single rounded apex center-top; no horizontal brim. |
 
 ### Layer breakdown
 
@@ -84,44 +86,46 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 | Swatch | Hex |
 | --- | --- |
-| Skin | `#e8b896` |
+| Skin | `#8d6449` |
 | Cloak light / dark | `#7a808a` / `#52575f` |
-| Tunic | `#6a6358` |
+| Letterman / tunic | `#6a6358` / `#4a4e55` |
 | Boots | `#3d3429` |
-| Hair | `#3a2e28` |
+| Hair | `#252528` |
 
 ### Silhouette test
 
 - **Must read at night:** Smooth **arch** over head—only teen with **closed hood dome** and no horizontal brim.
-- **Fail if:** Silhouette matches T08 (cap)—cap must be **flatter** and wider.
+- **Fail if:** Silhouette matches T08 Miguel (beanie)—beanie must be **flatter** and wider with brim hint.
 
 ### 8-player differentiation
 
-- vs **T07 Morgan:** Riley = **narrow** column under arch; Morgan = **broad** trapezoid.
-- vs **T03 Sam:** Sam = **tall narrow** with **hanging scarf tail**; Riley = compact with **rounded top only**.
+- vs **T07 Tyler:** Marcus = **narrow** column under arch; Tyler = **broad** trapezoid.
+- vs **T03 David:** David = **tall narrow** with **lanyard tail**; Marcus = compact with **rounded top only**.
 
 ---
 
-## T02 — Jules
+## T02 — Keisha
 
 | | |
 | --- | --- |
-| **Vibe** | Practical fixer; jokes through frayed hems and keeps everyone moving. |
-| **Pilgrim look** | **Travel coat** with visible **patches** (2–3 square pixels); road-worn but cared-for. |
+| **Archetype** | **Marching band** — section leader; fixes uniforms and morale when the attic panics. |
+| **Ethnicity / skin (art)** | Black; **medium** skin tone band (`#c68659` family). |
+| **Pilgrim look** | **Travel coat** over **band uniform** with visible **patches** (2–3 square pixels)—mended sash, not stereotype props. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Mending** on wool coats; pilgrimage “second best” garment; contrast **repaired** vs **Eden’s** neat kit. |
-| Pixel precedents | **Striped beanie** teen (sample top-right) → translate stripes to **coat hem** or **patch grid**, not necessarily hat; **sharp collar** from FF Tactics **Chemist** coat angular lapel. |
+| 80s film / TV | *School of Rock* ensemble discipline, *Fame* hallway energy, Friday-night **halftime** pride—personality = dependable fixer. |
+| Costume history | Patches = **marching-band repairs** + road wear; contrast **patched** vs **Brian’s** neat prep kit. |
+| Pixel precedents | Striped-beanie teen (sample top-right) → stripes become **hem/patch grid**; **sharp collar** from FF Tactics **Chemist** angular lapel. |
 | Silhouette hook | **Sharp collar** — outward **V** at shoulders, 2 px each side. |
 
 ### Layer breakdown
 
 | Layer | Content |
 | --- | --- |
-| **Hair / hat** | Short dusty blond; no hat (collar is the read) |
+| **Hair / hat** | Short natural hair; no hat (collar is the read) |
 | **Torso** | Ochre-brown coat `#a67c52` / `#7a5a3a`; patches `#6b8f71`, `#8b6b6b` |
 | **Legs** | Dark olive pants |
 | **Accessory** | **Thimble** on belt (1 px dot) optional |
@@ -134,7 +138,7 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 | Coat / patch | `#b8895a` / `#5d7a65` |
 | Collar highlight | `#d4c4a8` |
 | Pants | `#4a5244` |
-| Hair | `#c9b078` |
+| Hair | `#2a2420` |
 
 ### Silhouette test
 
@@ -142,25 +146,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T07 Morgan:** Jules = **angular** shoulder points; Morgan = **smooth wide arc**.
-- vs **T06 Casey:** Collar at **shoulder line**; spikes at **hair line** (higher).
+- vs **T07 Tyler:** Keisha = **angular** shoulder points; Tyler = **smooth wide arc**.
+- vs **T06 Derek:** Collar at **shoulder line**; spikes at **hair line** (higher).
 
 ---
 
-## T03 — Sam
+## T03 — David
 
 | | |
 | --- | --- |
-| **Vibe** | Devout, quiet; counts breaths when the attic goes still. |
-| **Pilgrim look** | Long **prayer scarf** (stole-length) over simple cream robe—almost altar-server modest. |
+| **Archetype** | **AV club / choir nerd** — runs the projector in his head; quiet until the logic breaks. |
+| **Ethnicity / skin (art)** | White; **light** skin tone band (`#f0d5c4` family). |
+| **Pilgrim look** | Simple cream **pilgrim robe** + **AV lanyard / ID badge** hanging center-front (stole-length vertical read). |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | Narrow **stole / scarf** on lay pilgrims; echoes **prayer shawl** without clergy ownership. |
-| Pixel precedents | **Vertical drape** like RPG **white mage** skirt but **narrower**; sample hero **red shirt** proportions for base body, elongated by scarf. |
-| Silhouette hook | **Tall narrow** — total height uses +2 px scarf tail below hem. |
+| 80s film / TV | *Revenge of the Nerds* AV booth, *Goonies* data kid, *WarGames* terminal kid—curiosity, not punchline. |
+| Costume history | Lanyard borrows **pilgrim stole** silhouette; badge is **school ID**, not religious symbol. |
+| Pixel precedents | **Vertical drape** like RPG **white mage** but **narrower**; sample **red shirt** body elongated by **lanyard tail**. |
+| Silhouette hook | **Tall narrow** — +2 px **lanyard tail** below hem. |
 
 ### Layer breakdown
 
@@ -169,7 +175,7 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 | **Hair / hat** | Tonsure-adjacent short dark hair (not literal tonsure—2 px dark cap) |
 | **Torso** | Cream robe `#e8e0d0` / `#cfc6b5` |
 | **Legs** | Same robe to ankle; bare sandal straps |
-| **Accessory** | **Prayer scarf** `#6b5b7a` hanging center-front—**critical** vertical stroke |
+| **Accessory** | **Lanyard / ID** `#6b5b7a` hanging center-front—**critical** vertical stroke |
 
 ### Day palette (hex)
 
@@ -177,7 +183,7 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 | --- | --- |
 | Skin | `#f0d5c4` |
 | Robe | `#ebe3d4` / `#d5cbb8` |
-| Scarf | `#5c4f6e` / `#3d3550` |
+| Lanyard | `#5c4f6e` / `#3d3550` |
 | Sandal | `#8b7355` |
 | Hair | `#2a2420` |
 
@@ -187,32 +193,34 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T01 Riley:** Sam **taller/narrower**, no hood dome.
-- vs **T11 Eden:** Both vertical straps—Sam = **center scarf tail**; Eden = **cross-chest satchel strap** at **diagonal**.
+- vs **T01 Marcus:** David **taller/narrower**, no hood dome.
+- vs **T11 Brian:** David = **center lanyard tail**; Brian = **cross-chest Trapper Keeper strap** at **diagonal**.
 
 ---
 
-## T04 — Quinn
+## T04 — Jennifer
 
 | | |
 | --- | --- |
-| **Vibe** | Trail-leader energy; first to kick dust off the rug, last to sit. |
-| **Pilgrim look** | **Worn headband**; **scuffed road boots** (thick sole pixels). |
+| **Archetype** | **Cheerleader** — pep without malice; first to rally the circle after a night kill. |
+| **Ethnicity / skin (art)** | White; **medium-light** skin (`#d4a574` family). |
+| **Pilgrim look** | **Cheer bow** as forehead **headband notch**; **chunky cheer sneakers** read as pilgrim boot blocks. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Headband / fillet** on travelers; heavy **walking boots** on pilgrimage routes. |
-| Pixel precedents | **Link-style** forester (roles sample C5) **cowlick** optional—here use **headband notch** instead of hair spike; boot block like sample **black shoe** mass ×1.5 height. |
-| Silhouette hook | **Headband notch** — shallow **M** or gap at forehead on outline. |
+| 80s film / TV | *Bring It On* earnest squad (toned down), *Karate Kid* sideline energy, yearbook **spirit leader**—archetype via bow + posture, not ethnic dress-up. |
+| Costume history | Bow = **80s cheer** shape language in pixel form; boots = exaggerated sole for silhouette. |
+| Pixel precedents | **Link-style** forester (roles C5) cowlick optional; **headband notch** = bow knuckle; boot block ×1.5 height. |
+| Silhouette hook | **Headband notch** — shallow **M** at forehead on outline. |
 
 ### Layer breakdown
 
 | Layer | Content |
 | --- | --- |
-| **Hair / hat** | Messy auburn; **headband** 1 px `#8b4049` |
-| **Torso** | Rust travel vest over off-white shirt |
+| **Hair / hat** | Feathered **80s blowout** auburn; **cheer bow** 1 px `#8b4049` |
+| **Torso** | Spirit **vest** over off-white shirt under short cloak |
 | **Legs** | **Chunky boots** `#3a2f28` (define silhouette at feet) |
 | **Accessory** | **Waterskin** hip bump (right), 2 px |
 
@@ -232,25 +240,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T05 Avery:** Notch is **top outline**; glasses are **mid-face voids**.
-- vs **T08 River:** Quinn **tall** with **big feet**; River **short wide** with cap brim.
+- vs **T05 Lisa:** Notch is **top outline**; glasses are **mid-face voids**.
+- vs **T08 Miguel:** Jennifer **tall** with **big feet**; Miguel **short wide** with beanie brim.
 
 ---
 
-## T05 — Avery
+## T05 — Lisa
 
 | | |
 | --- | --- |
-| **Vibe** | Scribe’s kid; annotates everything, trusts ink more than oaths. |
-| **Pilgrim look** | **Spectacles**; **ink-stained cuffs** on rolled sleeves. |
+| **Archetype** | **Honor roll / library** — color-coded notes, trusts the card catalog more than rumors. |
+| **Ethnicity / skin (art)** | East Asian; **light-medium** skin (`#e8c9a8` family). |
+| **Pilgrim look** | **Round glasses**; **pen/ink-stained cuffs** on rolled sleeves; dusty blue tunic under cloak. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | Portable **writing kit** culture; spectacles as status + study (17–19 c. travelers). |
-| Pixel precedents | Undertale-style **1 px glasses** as **twin circles**; body from sample **red shirt** teen, muted for librarian traveler. |
-| Silhouette hook | **Round frames (void)** — cut **2 circular negatives** at eye row in night mask (export as filled + artist verifies voids read). |
+| 80s film / TV | *Sixteen Candles* study montage mood, *Pretty in Pink* library scenes, *The Breakfast Club* brain—**glasses + posture**, not cliché props tied to ethnicity. |
+| Costume history | Spectacles as **student** read; ink cuffs = **homework** grind. |
+| Pixel precedents | Undertale **1 px glasses** as **twin circles**; sample **red shirt** teen, muted librarian palette. |
+| Silhouette hook | **Round frames (void)** — two **eye-level circles** in night mask. |
 
 ### Layer breakdown
 
@@ -277,25 +287,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T04 Quinn:** Forehead band vs **eye holes**.
+- vs **T04 Jennifer:** Cheer bow vs **eye holes**.
 - vs all hooded/hatted:** Only **facial accessory** silhouette.
 
 ---
 
-## T06 — Casey
+## T06 — Derek
 
 | | |
 | --- | --- |
-| **Vibe** | Shrine-hopping enthusiast; collects pins, stories, and grudges. |
-| **Pilgrim look** | **Tabard** with **three shrine pins** (triangular layout on chest); **spiky short hair**. |
+| **Archetype** | **Punk / metalhead** — button-jacket attitude; loud music in a quiet attic. |
+| **Ethnicity / skin (art)** | White; **light** skin (`#f5d1b8` family). |
+| **Pilgrim look** | **Tabard** with **band buttons** (triangular chest layout); **spiky short dyed hair** under cloak edge. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Pilgrim badges / signs** on hats and cloaks (Santiago scallop simplified to pixels). |
-| Pixel precedents | Roles sample **C1 blond hero** **spiky hair** profile—non-blond, shorter spikes; tabard from **heraldic surcoat** minus armor read. |
-| Silhouette hook | **Spiky short hair** — 3–5 px **jagged crown** (highest contrast at top edge). |
+| 80s film / TV | *Lost Boys* boardwalk punk, *River’s Edge* edge without gore, *This Is Spinal Tap* button culture—**hair + pins**, not uniform cliché. |
+| Costume history | Buttons = **concert pins** on pilgrim tabard game-piece. |
+| Pixel precedents | Roles **C1** **spiky hair** profile—copper spikes; tabard from **heraldic surcoat** minus armor. |
+| Silhouette hook | **Spiky short hair** — 3–5 px **jagged crown**. |
 
 ### Layer breakdown
 
@@ -322,25 +334,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T09 Skye:** Casey = **symmetric spikes**; Skye = **one-sided braid mass**.
-- vs **T02 Jules:** Spikes **above** ears; collar **at** shoulders.
+- vs **T09 Kim:** Derek = **symmetric spikes**; Kim = **one-sided braid mass**.
+- vs **T02 Keisha:** Spikes **above** ears; collar **at** shoulders.
 
 ---
 
-## T07 — Morgan
+## T07 — Tyler
 
 | | |
 | --- | --- |
-| **Vibe** | Big-sibling energy; volunteered to carry the heaviest pack. |
-| **Pilgrim look** | **Heavy pilgrim mantle** draped wide over both shoulders—near **Bulwark** day vibes without armor. |
+| **Archetype** | **Lineman / protector** — volunteered for the heaviest pack; shields friends by reflex. |
+| **Ethnicity / skin (art)** | Black; **medium-dark** skin (`#8d6449` family—distinct hair/mantle read from Marcus). |
+| **Pilgrim look** | **Oversized letterman** as **heavy mantle** draped wide—near **Bulwark** day vibes without armor. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Mantle / cope**-like wool wrap on long roads; practical weight, not nobility fur. |
-| Pixel precedents | Roles sample **C2 knight** cape **width**—strip metal; keep **cloth trapezoid** only. |
-| Silhouette hook | **Wide shoulders** — top width **≥ 12 px** on 16 px core (widest pilgrim). |
+| 80s film / TV | *Friday Night Lights* line brotherhood, *The Breakfast Club* athlete protector arc, *Stand by Me* older-bro energy. |
+| Costume history | Mantle = **letterman spread** over wool cloak; practical mass, not royalty fur. |
+| Pixel precedents | Roles **C2 knight** cape **width**—strip metal; keep **cloth trapezoid** only. |
+| Silhouette hook | **Wide shoulders** — top width **≥ 12 px** on 16 px core (widest teen). |
 
 ### Layer breakdown
 
@@ -355,8 +369,8 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 | Swatch | Hex |
 | --- | --- |
-| Skin | `#8d6449` |
-| Mantle | `#5c4f68` / `#3a3242` |
+| Skin | `#7a5840` |
+| Mantle / letterman | `#5c4f68` / `#3a3242` |
 | Undertunic | `#7a6548` |
 | Pants | `#3d3d42` |
 | Hair | `#252528` |
@@ -367,31 +381,33 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T02 Jules:** Smooth **width** vs **angular collar**.
-- vs **T08 River:** Morgan **tall-wide shoulders**; River **low-wide stance** (mass at hips/feet).
+- vs **T02 Keisha:** Smooth **width** vs **angular collar**.
+- vs **T08 Miguel:** Tyler **tall-wide shoulders**; Miguel **low-wide stance** (mass at hips/feet).
 
 ---
 
-## T08 — River
+## T08 — Miguel
 
 | | |
 | --- | --- |
-| **Vibe** | Easy grin, tired feet; treats the sanctum like another camp on the road. |
-| **Pilgrim look** | **Wool cap**; **staff loop** on bedroll pack (rear silhouette bump). |
+| **Archetype** | **Skater** — easy grin, tired feet; treats the sanctum like another parking-lot hangout. |
+| **Ethnicity / skin (art)** | Latino; **medium** skin (`#e0b090` family). |
+| **Pilgrim look** | **Knit beanie**; **deck loop** on bedroll pack (rear silhouette bump); forest-green tunic. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Monmouth cap** / wool watch cap—common traveler headwear. |
-| Pixel precedents | Sample **striped beanie** teen → use **solid cap + brim hint**; **short wide** chibi like **Stardew** farmer child scale. |
-| Silhouette hook | **Short wide stance** + **flat cap brim** + **pack loop** rear bump. |
+| 80s film / TV | *Back to the Future* skate kid adjacent, *Stand by Me* wanderer, *Gleaming the Cube* deck culture—**beanie + stance**, not ethnic costume. |
+| Costume history | Beanie = **80s skater** watch cap; loop = **deck straps** on pack. |
+| Pixel precedents | Striped-beanie teen → **solid cap + brim hint**; **short wide** Stardew-scale chibi. |
+| Silhouette hook | **Short wide stance** + **flat brim** + **rear pack loop**. |
 
 ### Layer breakdown
 
 | Layer | Content |
 | --- | --- |
-| **Hair / hat** | **Wool cap** `#6b5a4a`; minimal side hair |
+| **Hair / hat** | **Beanie** `#6b5a4a`; minimal side hair |
 | **Torso** | Green tunic (roles sample C5 **forest** palette family) |
 | **Legs** | Short inseam—**wider stance** (feet +1 px apart vs default) |
 | **Accessory** | **Staff loop** on pack—curved **D** on back-right silhouette |
@@ -412,25 +428,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T01 Riley:** Cap = **brim line** + **low**; hood = **central dome**.
-- vs **T04 Quinn:** River **shorter/wider**; Quinn **boot emphasis**, not stance width.
+- vs **T01 Marcus:** Beanie = **brim line** + **low**; hoodie = **central dome**.
+- vs **T04 Jennifer:** Miguel **shorter/wider**; Jennifer **boot emphasis**, not stance width.
 
 ---
 
-## T09 — Skye
+## T09 — Kim
 
 | | |
 | --- | --- |
-| **Vibe** | Superstitious romantic; trades saint stories for safety. |
-| **Pilgrim look** | **Saint’s tokens** braided into **asymmetrical** side braid. |
+| **Archetype** | **New wave / drama** — superstitious romantic; trades backstage rumors for safety. |
+| **Ethnicity / skin (art)** | Korean American; **light-medium** skin (`#f2c9a8` family). |
+| **Pilgrim look** | **Side braid** with **friendship pins / locker charms** (day beads)—asymmetrical **80s new-wave** hair mass. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Badge ribbons**, braided **offerings**; folk Catholic road piety simplified. |
-| Pixel precedents | Sample **blue bob** teen (bottom-left) → shift to **one long side braid** + **token beads** (day); roles **C6 elf** **ear/horizontal hair** logic for **asymmetry**. |
-| Silhouette hook | **Asymmetrical hair** — mass **left OR right** (+2 px bulge one side). |
+| 80s film / TV | *Pretty in Pink* Andie mood (hair shape, not costume copy), *Valley Girl* theater kid, *Heathers* drama club toned to earnest—**braid + pins** as personality. |
+| Costume history | Pins = **locker/friendship** tokens, not religious or ethnic dress codes. |
+| Pixel precedents | Sample **blue bob** teen → **one long side braid** + bead dots; roles **C6** asymmetry logic. |
+| Silhouette hook | **Asymmetrical hair** — +2 px bulge **one side**. |
 
 ### Layer breakdown
 
@@ -446,7 +464,7 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 | Swatch | Hex |
 | --- | --- |
 | Skin | `#f2c9a8` |
-| Hair | `#4a6a8a` / `#355a72` |
+| Hair | `#2a2428` / `#1a1820` |
 | Smock | `#9a8aaa` / `#7a6a88` |
 | Tokens (day) | `#c9a030` / `#b85a5a` |
 | Boots | `#4a4048` |
@@ -457,25 +475,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T06 Casey:** Braid **one side**; spikes **symmetric top**.
-- vs **T12 Blair:** Skye = **hair asymmetry**; Blair = **center chest** (hidden at night—differentiate by **hair** when both present).
+- vs **T06 Derek:** Braid **one side**; spikes **symmetric top**.
+- vs **T12 Stephanie:** Kim = **hair asymmetry**; Stephanie = **center chest** (hidden at night—differentiate by **hair** when both present).
 
 ---
 
-## T10 — Phoenix
+## T10 — Angela
 
 | | |
 | --- | --- |
-| **Vibe** | Defiant; cracked knuckles from rope-work and arguments. |
-| **Pilgrim look** | **Gloves**; habitual **hands on hips** pose (idle frame). |
+| **Archetype** | **Tough athlete** — field-hockey / track captain; cracked knuckles from rope drills and arguments. |
+| **Ethnicity / skin (art)** | Black; **medium** skin (`#c8825a` family). |
+| **Pilgrim look** | **Fingerless gloves**; habitual **hands on hips** idle (elbows out). |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Work gloves** on wagon crews; stance reads confidence, not nobility. |
-| Pixel precedents | Hero **akimbo** pose from battle RPG **32×32** idle; keep **elbows out** 1 px each side for silhouette. |
-| Silhouette hook | **Hands on hips** — **triangular void** at waist + **elbow points**. |
+| 80s film / TV | *Aliens* Vasquez **stance** (not uniform copy), *A League of Their Own* grit, *G.I. Jane* attitude without military dress—**pose + gloves**. |
+| Costume history | Work gloves on road crew; akimbo = **captain** read on the rug. |
+| Pixel precedents | Battle RPG **32×32** akimbo idle; **elbows out** 1 px each side. |
+| Silhouette hook | **Hands on hips** — waist **void** + **elbow points**. |
 
 ### Layer breakdown
 
@@ -502,25 +522,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T07 Morgan:** Phoenix **narrow waist**, elbows out; Morgan **solid trapezoid**.
-- Less critical in **8-seat** if not picked—still ship for **9–12** lobbies.
+- vs **T07 Tyler:** Angela **narrow waist**, elbows out; Tyler **solid trapezoid**.
+- Pool-only in some deals—still ship; must pass silhouette when drawn in **8-seat** matches.
 
 ---
 
-## T11 — Eden
+## T11 — Brian
 
 | | |
 | --- | --- |
-| **Vibe** | Dutiful; memorized the route psalms before leaving home. |
-| **Pilgrim look** | **Scripture satchel** with **diagonal strap** across chest. |
+| **Archetype** | **Preppy / debate** — dutiful; memorized the rulebook before the attic game started. |
+| **Ethnicity / skin (art)** | White; **light** skin (`#ebc9a8` family). |
+| **Pilgrim look** | **Trapper Keeper / binder** on **diagonal strap** across chest; neat parted hair. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Girdle book** / **satchel** for scripture on pilgrimage. |
-| Pixel precedents | Sample **wide hat + green tunic** (bottom-right)—Eden uses **satchel strap** instead of hat as primary read; **strap line** like **Messenger bag** diagonal in modern pixel games. |
-| Silhouette hook | **Strap line** — **single diagonal** from shoulder to opposite hip (1 px). |
+| 80s film / TV | *The Breakfast Club* Brian, *Pretty in Pink* Blane prep read, *Say Anything* earnest scholar—**strap + tidy tunic**. |
+| Costume history | Satchel = **school binder** on pilgrimage strap metaphor. |
+| Pixel precedents | Sample wide-hat teen—Brian uses **diagonal strap** not hat; messenger-bag pixel line. |
+| Silhouette hook | **Strap line** — single **diagonal** shoulder to hip (1 px). |
 
 ### Layer breakdown
 
@@ -547,25 +569,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T03 Sam:** Eden = **diagonal**; Sam = **vertical center tail**.
-- vs **T12 Blair:** Strap **crosses**; Blair emblem **hidden at night**—day only conflict.
+- vs **T03 David:** Brian = **diagonal**; David = **vertical center tail**.
+- vs **T12 Stephanie:** Strap **crosses**; Stephanie emblem **hidden at night**—day only conflict.
 
 ---
 
-## T12 — Blair
+## T12 — Stephanie
 
 | | |
 | --- | --- |
-| **Vibe** | Ironic edge; smuggled a **forbidden chapbook** “for research.” |
-| **Pilgrim look** | Subtle **central emblem** on tabard (occult-meets-saint mashup)—**ironic** pilgrim. |
+| **Archetype** | **Goth / alt lit** — ironic edge; smuggled a **banned paperback** “for research.” |
+| **Ethnicity / skin (art)** | White; **light-medium** skin (`#d9b896` family). |
+| **Pilgrim look** | Subtle **central patch/emblem** on tabard (occult-meets-yearbook mashup)—**ironic** pilgrim. |
 
 ### Design references
 
 | Lens | Notes |
 | --- | --- |
-| Costume history | **Hidden texts** on road; outer **respectable pilgrim**, inner **contraband**—emblem is tease, not Coven reveal. |
-| Pixel precedents | Sample **wide brim pilgrim**—Blair can share **green/brown** family with Eden but **no satchel**; emblem = **small oval** on chest (day). |
-| Silhouette hook | **Central emblem** — **oval at sternum** (day); **hidden at night** per [`roles.md`](../../roles.md)—night ID = **slightly shorter hair fringe** + **plain tunic** (unique **rounded bottom hem** optional). |
+| 80s film / TV | *Beetlejuice* Lydia mood (palette, not likeness), *The Craft* prelude energy, *Heathers* dark poet—**fringe + emblem**, not ethnic goth costume. |
+| Costume history | Outer respectable cloak; inner **contraband** read—emblem tease, not Coven reveal. |
+| Pixel precedents | Share green/brown family with Brian but **no satchel**; emblem = **small oval** chest (day). |
+| Silhouette hook | **Central emblem** (day); **hidden at night**—night ID = **fringe block** + **scalloped hem** optional. |
 
 ### Layer breakdown
 
@@ -593,27 +617,27 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 ### 8-player differentiation
 
-- vs **T11 Eden:** No diagonal strap; if both in 12-seat, Blair **shorter fringe** vs Eden **center part symmetry**.
-- **Design intent:** Night parity—Blair must not leak **purple Coven** in emblem color; emblem stripped in export.
+- vs **T11 Brian:** No diagonal strap; if both in pool, Stephanie **shorter fringe** vs Brian **center-part symmetry**.
+- **Design intent:** Night parity—Stephanie must not leak **purple Coven** in emblem color; emblem stripped in export.
 
 ---
 
 ## Roster matrix (quick QA)
 
-| ID | Night key shape | Hair / hat | Accessory (day) | Skin tone band |
-| --- | --- | --- | --- | --- |
-| T01 | Hood dome | Hood | Cord | Light |
-| T02 | Collar V | Short blond | Thimble | Medium |
-| T03 | Vertical tail | Short dark | Scarf | Light |
-| T04 | Forehead notch | Headband | Waterskin | Medium |
-| T05 | Eye voids | Bob | Glasses | Light |
-| T06 | Spike crown | Spiky | Pins | Light |
-| T07 | Wide mantle | Under mantle | Strap | Medium-dark |
-| T08 | Cap + wide feet | Wool cap | Staff loop | Light |
-| T09 | Asym braid | Braid | Tokens | Light |
-| T10 | Akimbo waist | Cropped | Gloves | Medium |
-| T11 | Diagonal strap | Parted | Satchel | Light |
-| T12 | Fringe / hem* | Bangs | Emblem† | Light-medium |
+| ID | Name | Archetype | Night key shape | Hair / hat | Accessory (day) | Skin tone band |
+| --- | --- | --- | --- | --- | --- | --- |
+| T01 | Marcus | Jock | Hood dome | Hoodie under cloak | Letterman cuff | Medium-dark |
+| T02 | Keisha | Band | Collar V | Short natural | Patches | Medium |
+| T03 | David | AV nerd | Vertical tail | Short dark | Lanyard | Light |
+| T04 | Jennifer | Cheer | Forehead notch | Blowout + bow | Waterskin | Medium-light |
+| T05 | Lisa | Honor roll | Eye voids | Bob | Glasses | Light-medium |
+| T06 | Derek | Punk | Spike crown | Spiky dyed | Band buttons | Light |
+| T07 | Tyler | Lineman | Wide mantle | Under mantle | Pack strap | Medium-dark |
+| T08 | Miguel | Skater | Cap + wide feet | Beanie | Deck loop | Medium |
+| T09 | Kim | New wave | Asym braid | Side braid | Pins | Light-medium |
+| T10 | Angela | Athlete | Akimbo waist | Cropped | Gloves | Medium |
+| T11 | Brian | Preppy | Diagonal strap | Parted | Trapper Keeper | Light |
+| T12 | Stephanie | Goth | Fringe / hem* | Bangs | Emblem† | Light-medium |
 
 \*Night: no emblem. †Day-only detail.
 
@@ -623,10 +647,10 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 
 | `pixel-teens-sample` position | Primary teen direction | Secondary |
 | --- | --- | --- |
-| Top-left, red shirt / teal pants | **T04 Quinn** (body proportions) | Wayfarer palette swap base |
-| Top-right, striped beanie / purple | **T02 Jules** (patch coat energy) | Cap stripped → **T08** variant palette |
-| Bottom-left, blue hair / yellow shorts | **T09 Skye** (hair volume) | Hair recolor for other ids |
-| Bottom-right, wide hat / green tunic | **T11 Eden** / **T12 Blair** | Eden = strap; Blair = no hat, emblem |
+| Top-left, red shirt / teal pants | **T04 Jennifer** (body proportions) | Wayfarer palette swap base |
+| Top-right, striped beanie / purple | **T02 Keisha** (patch coat energy) | Cap stripped → **T08 Miguel** variant |
+| Bottom-left, blue hair / yellow shorts | **T09 Kim** (hair volume) | Hair recolor for other ids |
+| Bottom-right, wide hat / green tunic | **T11 Brian** / **T12 Stephanie** | Brian = strap; Stephanie = no hat, emblem |
 
 | `pixel-roles-sample` archetype | Borrow for teens (day) | **Do not** use on teens |
 | --- | --- | --- |
@@ -634,7 +658,7 @@ Teens **T09–T12** stay in the full **12** cosmetic pool; if a lobby rolls 9+, 
 | C2 helm + cape | **T07** mantle width only | Helm |
 | C3 witch hat | — | Hat / robes |
 | C4 ninja mask | — | Mask (reserved Acolyte night) |
-| C5 green tunic + buckle | **T08** tunic palette | Cowlick → use on Quinn if needed |
+| C5 green tunic + buckle | **T08 Miguel** tunic palette | Cowlick → use on Jennifer if needed |
 | C6 elf gown | **T09** asymmetry logic | Ears, gown |
 
 ---
