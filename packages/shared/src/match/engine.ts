@@ -91,6 +91,11 @@ export class MatchEngine {
 
   /** Join first open seat */
   join(playerId: string, displayName: string): number | null {
+    const existing = this.seatByPlayer(playerId);
+    if (existing) {
+      if (displayName) existing.displayName = displayName;
+      return existing.seatIndex;
+    }
     if (this.state.phase !== "lobby") return null;
     const seat = this.state.seats.find((s) => s.playerId === null);
     if (!seat) return null;

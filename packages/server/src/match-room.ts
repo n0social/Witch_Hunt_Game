@@ -2,6 +2,7 @@ import {
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
   type ClientMessage,
+  type JoinClaims,
   type PrivateEnvelope,
   type PublicEnvelope,
   type ServerMessage,
@@ -10,6 +11,7 @@ import {
   factionOf,
 } from "@witch-hunt/shared";
 import type WebSocket from "ws";
+import { verifyJoinToken } from "./auth/join-token.js";
 
 type Connection = {
   ws: WebSocket;
@@ -20,11 +22,18 @@ type Connection = {
  * One match room — authoritative state in MatchEngine.
  * Per-connection private payloads never include other players' roles or night targets.
  */
+export type MatchRoomAuth = {
+  joinSecret: string;
+  allowLegacyQueryJoin?: boolean;
+};
+
 export class MatchRoom {
   readonly engine: MatchEngine;
   private connections = new Map<string, Connection>();
+  private readonly auth: MatchRoomAuth;
 
-  constructor(matchId: string) {
+  constructor(matchId: string, auth: MatchRoomAuth) {
+    this.auth = auth;
     this.engine = new MatchEngine(matchId);
     this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
   }
@@ -54,12 +63,27 @@ export class MatchRoom {
 
     switch (msg.type) {
       case "join": {
-        const seatIndex = this.engine.join(playerId, msg.displayName);
+        const authResult = this.verifyJoinAuth(playerId, msg);
+        if (!authResult.ok) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: authResult.code,
+            message: authResult.message,
+          });
+          break;
+        }
+        const seatIndex = this.engine.join(authResult.playerId, msg.displayName);
         if (seatIndex === null) {
           this.sendTo(playerId, {
             type: "error",
             code: "lobby_full",
             message: "Lobby full or not in lobby phase",
+          });
+        } else if (authResult.seatIndex !== null && seatIndex !== authResult.seatIndex) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: "seat_mismatch",
+            message: "Token seat does not match roster seat",
           });
         }
         this.broadcast();
@@ -155,6 +179,34 @@ export class MatchRoom {
       }
     }
     this.broadcast();
+  }
+
+  private verifyJoinAuth(
+    connectionPlayerId: string,
+    msg: Extract<ClientMessage, { type: "join" }>
+  ):
+    | { ok: true; playerId: string; seatIndex: number | null }
+    | { ok: false; code: string; message: string } {
+    const lobbyId = this.engine.state.matchId;
+    if (this.auth.allowLegacyQueryJoin && msg.playerToken === connectionPlayerId) {
+      return { ok: true, playerId: connectionPlayerId, seatIndex: null };
+    }
+    const verified = verifyJoinToken(msg.playerToken, this.auth.joinSecret);
+    if (!verified.ok) {
+      return { ok: false, code: "invalid_token", message: `Invalid join token (${verified.reason})` };
+    }
+    const claims: JoinClaims = verified.claims;
+    if (claims.lobbyId !== lobbyId) {
+      return { ok: false, code: "lobby_mismatch", message: "Token is for a different lobby" };
+    }
+    if (claims.playerId !== connectionPlayerId) {
+      return {
+        ok: false,
+        code: "player_mismatch",
+        message: "WebSocket playerId does not match token",
+      };
+    }
+    return { ok: true, playerId: claims.playerId, seatIndex: claims.seatIndex };
   }
 
   private buildPublic(): PublicEnvelope {

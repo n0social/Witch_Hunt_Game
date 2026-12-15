@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { LOBBY_SIZE } from "@witch-hunt/shared";
+import { verifyJoinToken } from "../auth/join-token.js";
+import { InMemoryRoomRegistry } from "../registry/in-memory-room-registry.js";
+import { LobbyService } from "./lobby-service.js";
+
+const auth = { joinSecret: "test-secret", allowLegacyQueryJoin: false };
+
+describe("LobbyService", () => {
+  it("rejects 9th join", () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    const { lobbyId } = service.createLobby();
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      const r = service.joinLobby(lobbyId, `P${i}`);
+      expect(r.ok).toBe(true);
+    }
+    const ninth = service.joinLobby(lobbyId, "P9");
+    expect(ninth.ok).toBe(false);
+    if (!ninth.ok) expect(ninth.code).toBe("lobby_full");
+  });
+
+  it("issues tokens that verify for the lobby and seat", () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    const { lobbyId } = service.createLobby();
+    const joined = service.joinLobby(lobbyId, "Sky");
+    expect(joined.ok).toBe(true);
+    if (!joined.ok) return;
+    const verified = verifyJoinToken(joined.playerToken, "test-secret");
+    expect(verified.ok).toBe(true);
+    if (verified.ok) {
+      expect(verified.claims.lobbyId).toBe(lobbyId);
+      expect(verified.claims.seatIndex).toBe(joined.seatIndex);
+    }
+  });
+});

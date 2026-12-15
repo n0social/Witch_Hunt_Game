@@ -1,27 +1,51 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
 import { WebSocketServer } from "ws";
+import type { PlayerToken } from "@witch-hunt/shared";
+import { verifyJoinToken } from "./auth/join-token.js";
+import { createApiHandler } from "./http/api.js";
+import { LobbyService } from "./lobby/lobby-service.js";
+import type { MatchRoomAuth } from "./match-room.js";
 import { MatchRoom } from "./match-room.js";
+import { InMemoryRoomRegistry } from "./registry/in-memory-room-registry.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
+const JOIN_TOKEN_SECRET =
+  process.env.JOIN_TOKEN_SECRET ?? "dev-join-secret-change-me";
+/** Set for legacy single-room dev (`?matchId=&playerId=` without join API). */
+const MATCH_ID_LEGACY = process.env.MATCH_ID ?? null;
 
-/** v1 dev: single default match; production → match service + Redis */
-const defaultMatchId = process.env.MATCH_ID ?? "dev-lobby";
-const rooms = new Map<string, MatchRoom>();
+const roomAuth: MatchRoomAuth = {
+  joinSecret: JOIN_TOKEN_SECRET,
+  allowLegacyQueryJoin: Boolean(MATCH_ID_LEGACY),
+};
 
-function getOrCreateRoom(matchId: string): MatchRoom {
-  let room = rooms.get(matchId);
-  if (!room) {
-    room = new MatchRoom(matchId);
-    rooms.set(matchId, room);
-  }
-  return room;
+const registry = new InMemoryRoomRegistry();
+const lobbyService = new LobbyService(
+  registry,
+  JOIN_TOKEN_SECRET,
+  MATCH_ID_LEGACY,
+  roomAuth
+);
+
+if (MATCH_ID_LEGACY) {
+  lobbyService.ensureLegacyDevLobby();
 }
 
-const httpServer = createServer((req, res) => {
+const handleApi = createApiHandler(lobbyService);
+
+const httpServer = createServer(async (req, res) => {
   if (req.url === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+  try {
+    const handled = await handleApi(req, res);
+    if (handled) return;
+  } catch (err) {
+    console.error(err);
+    res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "internal" }));
     return;
   }
   res.writeHead(404);
@@ -30,20 +54,67 @@ const httpServer = createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
 
+function resolveConnectionIdentity(
+  lobbyId: string,
+  playerToken: PlayerToken | null,
+  legacyPlayerId: string | null
+): { playerId: string } | { error: string } {
+  if (playerToken) {
+    const verified = verifyJoinToken(playerToken, JOIN_TOKEN_SECRET);
+    if (!verified.ok) return { error: `invalid_token:${verified.reason}` };
+    if (verified.claims.lobbyId !== lobbyId) return { error: "lobby_mismatch" };
+    return { playerId: verified.claims.playerId };
+  }
+  if (MATCH_ID_LEGACY && lobbyId === MATCH_ID_LEGACY && legacyPlayerId) {
+    return { playerId: legacyPlayerId };
+  }
+  return { error: "player_token_required" };
+}
+
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url ?? "", `http://${req.headers.host}`);
-  const matchId = url.searchParams.get("matchId") ?? defaultMatchId;
-  const playerId = url.searchParams.get("playerId") ?? randomUUID();
+  const lobbyId =
+    url.searchParams.get("lobbyId") ??
+    url.searchParams.get("matchId") ??
+    (MATCH_ID_LEGACY ?? "");
+  const playerToken = url.searchParams.get("playerToken");
+  const legacyPlayerId = url.searchParams.get("playerId");
 
-  const room = getOrCreateRoom(matchId);
+  if (!lobbyId) {
+    ws.close(4400, "lobbyId required");
+    return;
+  }
+
+  const identity = resolveConnectionIdentity(
+    lobbyId,
+    playerToken,
+    legacyPlayerId
+  );
+  if ("error" in identity) {
+    ws.close(4401, identity.error);
+    return;
+  }
+
+  let room = registry.getLocalRoom(lobbyId);
+  if (!room) {
+    if (MATCH_ID_LEGACY && lobbyId === MATCH_ID_LEGACY) {
+      room = new MatchRoom(lobbyId, roomAuth);
+      registry.registerLocalRoom(lobbyId, room);
+    } else {
+      ws.close(4404, "lobby_not_found");
+      return;
+    }
+  }
+
+  const playerId = identity.playerId;
   room.addConnection(playerId, ws);
 
   ws.on("message", (data) => {
-    room.handleMessage(playerId, data.toString());
+    room!.handleMessage(playerId, data.toString());
   });
 
   ws.on("close", () => {
-    room.removeConnection(playerId);
+    room!.removeConnection(playerId);
   });
 
   room.sendTo(playerId, {
@@ -55,6 +126,10 @@ wss.on("connection", (ws, req) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`Witch Hunt match server listening on :${PORT} (ws path /ws)`);
-  console.log(`Default matchId=${defaultMatchId}`);
+  console.log(`Witch Hunt match server listening on :${PORT}`);
+  console.log(`REST  POST /api/lobbies, GET|join /api/lobbies/:id`);
+  console.log(`WS    /ws?lobbyId=&playerToken=`);
+  if (MATCH_ID_LEGACY) {
+    console.log(`Legacy dev room MATCH_ID=${MATCH_ID_LEGACY} (playerId query allowed)`);
+  }
 });
