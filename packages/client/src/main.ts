@@ -1205,9 +1205,15 @@ function renderCircle(): void {
 
   let drewSprites = false;
 
+  const inLobby = publicState.phase === "lobby";
+
   for (let i = 0; i < publicState.seats.length; i++) {
     const seat = publicState.seats[i];
-    if (!seat?.teenId && !seat?.playerId) continue;
+    if (inLobby) {
+      if (!seat?.teenId && !seat?.playerId) continue;
+    } else if (!seat?.playerId) {
+      continue;
+    }
     const engineSeat = seat.seatIndex ?? i;
     const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h, iw, ih);
     const teenId = (seat.teenId ?? "T01") as TeenId;

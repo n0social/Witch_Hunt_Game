@@ -1,4 +1,4 @@
-import { LOBBY_SIZE } from "../constants.js";
+import { LOBBY_SIZE, ROLE_DISPLAY } from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { tallyDayVotes } from "./day.js";
@@ -155,11 +155,14 @@ export class MatchEngine {
     }
 
     const label = this.seatDisplayName(seat.seatIndex);
+    const roleLabel = seat.roleId ? ROLE_DISPLAY[seat.roleId] : "Traveler";
     seat.playerId = null;
     if (seat.roleId && seat.alive) {
       seat.alive = false;
+      seat.displayName = null;
+      seat.teenId = null;
       this.clearSeatParticipation(seat.seatIndex);
-      this.log(`${label} broke the circle and left the sanctum.`);
+      this.log(`${label} ${roleLabel} has left the game.`);
     }
 
     const win = this.checkWinInternal();
@@ -185,7 +188,18 @@ export class MatchEngine {
     dealRandomizedPlacement(this.state.seats, rng);
     this.log("Everyone is seated.");
     this.state.round = 1;
-    this.beginNight();
+    this.beginIntroDay();
+  }
+
+  /** Round 1 only — discussion, no vote; timer → night */
+  private beginIntroDay(): void {
+    this.state.phase = "day";
+    this.state.dayVotes = new Map();
+    this.state.dayVoteLocked = new Set();
+    this.state.lastVoteTally = null;
+    this.state.dayVoteOpen = false;
+    this.log("Speak your conscience.");
+    this.state.phaseEndsAtMs = this.schedule(this.config.discussionMs);
   }
 
   beginNight(): void {
@@ -317,21 +331,21 @@ export class MatchEngine {
     return s.displayName ?? s.teenId ?? `Seat ${seatIndex}`;
   }
 
+  /** Post-night vote day — voting open immediately */
   beginDay(): void {
     this.state.phase = "day";
     this.state.dayVotes = new Map();
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
-    this.state.dayVoteOpen = false;
-    this.log("Speak your conscience.");
-    this.state.phaseEndsAtMs = this.schedule(this.config.discussionMs);
+    this.state.dayVoteOpen = true;
+    this.log("Cast your vote.");
+    this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
   }
 
-  /** Transition discussion → vote (server timer or stub skip) */
-  openDayVote(): void {
-    if (this.state.phase !== "day") return;
-    this.state.dayVoteOpen = true;
-    this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
+  /** End intro discussion (timer) — skips vote and enters night */
+  endIntroDay(): void {
+    if (this.state.phase !== "day" || this.state.dayVoteOpen) return;
+    this.beginNight();
   }
 
   submitDayVote(playerId: string, targetSeatIndex: number | null): string | null {

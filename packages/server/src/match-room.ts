@@ -127,7 +127,19 @@ export class MatchRoom {
         if (err) {
           this.sendTo(playerId, { type: "error", code: err, message: err });
         } else {
-          this.broadcast();
+          const st = this.engine.state;
+          const votesEligible = st.seats.filter((s) => s.alive && s.playerId).length;
+          if (
+            st.phase === "day" &&
+            st.dayVoteOpen &&
+            votesEligible > 0 &&
+            st.dayVoteLocked.size >= votesEligible
+          ) {
+            st.phaseEndsAtMs = Date.now();
+            this.onTimerTick();
+          } else {
+            this.broadcast();
+          }
         }
         break;
       }
@@ -211,7 +223,7 @@ export class MatchRoom {
       }
     } else if (this.engine.state.phase === "day") {
       if (!this.engine.state.dayVoteOpen) {
-        this.engine.openDayVote();
+        this.engine.endIntroDay();
       } else {
         this.engine.resolveDayVote();
       }

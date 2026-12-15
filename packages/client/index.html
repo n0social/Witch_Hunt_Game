@@ -250,24 +250,25 @@
               <input id="match-chat-input" type="text" placeholder="Say something…" />
             </label>
           </div>
+
+          <div class="panel-rail vote-rail" id="vote-rail" hidden>
+            <header class="rail-header">
+              <h2>Day vote</h2>
+              <p class="muted rail-sub">Choose who to cast out</p>
+            </header>
+            <ul id="vote-seat-list" class="vote-seat-list"></ul>
+            <p id="vote-status" class="vote-status muted"></p>
+            <div class="vote-actions">
+              <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
+                Confirm vote
+              </button>
+              <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
+            </div>
+          </div>
+
           <button id="match-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
             <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />
           </button>
-        </div>
-
-        <div class="panel-rail vote-rail" id="vote-rail" hidden>
-          <header class="rail-header">
-            <h2>Day vote</h2>
-            <p class="muted rail-sub">Choose who to cast out</p>
-          </header>
-          <ul id="vote-seat-list" class="vote-seat-list"></ul>
-          <p id="vote-status" class="vote-status muted"></p>
-          <div class="vote-actions">
-            <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
-              Confirm vote
-            </button>
-            <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
-          </div>
         </div>
 
         <section id="vote-tally" class="panel-rail vote-tally" hidden>

@@ -48,9 +48,9 @@ export type MatchConfig = {
 };
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
-  discussionMs: 120_000,
-  voteMs: 60_000,
-  nightStepMs: 45_000,
+  discussionMs: 30_000,
+  voteMs: 45_000,
+  nightStepMs: 15_000,
   instantTimers: false,
 };
 

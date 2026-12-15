@@ -14,7 +14,29 @@ function fillLobby(engine: MatchEngine, rng?: () => number): void {
   if (engine.state.phase === "lobby") {
     engine.forceDeal(rng);
   }
+  expect(engine.state.phase).toBe("day");
+  expect(engine.state.dayVoteOpen).toBe(false);
+}
+
+/** Intro day (discussion) → night */
+function skipIntroDay(engine: MatchEngine): void {
+  expect(engine.state.phase).toBe("day");
+  expect(engine.state.dayVoteOpen).toBe(false);
+  engine.endIntroDay();
   expect(engine.state.phase).toBe("night");
+}
+
+function finishNight(engine: MatchEngine): void {
+  while (engine.state.phase === "night") {
+    const cur = engine.currentNightStep();
+    if (!cur) break;
+    for (const seat of engine.state.seats) {
+      if (seat.playerId && engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) {
+        engine.submitNightAction(seat.playerId, cur.id, { kind: "pass" });
+      }
+    }
+    engine.advanceNightStep();
+  }
 }
 
 /** Deterministic RNG for tests */
@@ -24,10 +46,11 @@ function seqRand(values: number[]): () => number {
 }
 
 describe("MatchEngine lifecycle", () => {
-  it("deals 8 distinct teens and v1 role counts", () => {
+  it("deals into intro day (not night)", () => {
     const engine = new MatchEngine("m1", { instantTimers: true });
     fillLobby(engine, seqRand([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]));
-    expect(engine.state.phase).toBe("night");
+    expect(engine.state.phase).toBe("day");
+    expect(engine.state.dayVoteOpen).toBe(false);
     expect(engine.state.round).toBe(1);
     const teens = new Set(engine.state.seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
@@ -37,23 +60,33 @@ describe("MatchEngine lifecycle", () => {
     expect(roles.filter((r) => r === "herbalist").length).toBe(1);
     expect(roles.filter((r) => r === "seer").length).toBe(1);
   });
+
+  it("intro discussion timer ends into night", () => {
+    const engine = new MatchEngine("m-intro", { instantTimers: true });
+    fillLobby(engine);
+    engine.endIntroDay();
+    expect(engine.state.phase).toBe("night");
+    expect(engine.state.round).toBe(1);
+  });
+
+  it("first night resolves to vote day with vote open", () => {
+    const engine = new MatchEngine("m-vote-day", { instantTimers: true });
+    fillLobby(engine);
+    skipIntroDay(engine);
+    finishNight(engine);
+    expect(engine.state.phase).toBe("day");
+    expect(engine.state.dayVoteOpen).toBe(true);
+  });
 });
 
 describe("Night resolution", () => {
   it("night 1 coven meet does not kill", () => {
     const engine = new MatchEngine("m2", { instantTimers: true });
     fillLobby(engine);
-    while (engine.state.phase === "night") {
-      const cur = engine.currentNightStep();
-      if (!cur) break;
-      for (const seat of engine.state.seats) {
-        if (seat.playerId && engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) {
-          engine.submitNightAction(seat.playerId, cur.id, { kind: "pass" });
-        }
-      }
-      engine.advanceNightStep();
-    }
+    skipIntroDay(engine);
+    finishNight(engine);
     expect(engine.state.phase).toBe("day");
+    expect(engine.state.dayVoteOpen).toBe(true);
     expect(engine.state.seats.every((s) => s.alive)).toBe(true);
   });
 });
@@ -62,19 +95,12 @@ describe("Day vote tie", () => {
   it("tie yields no execution", () => {
     const engine = new MatchEngine("m3", { instantTimers: true });
     fillLobby(engine);
-    while (engine.state.phase !== "day") {
-      if (engine.state.phase === "night") {
-        while (engine.state.phase === "night") {
-          const cur = engine.currentNightStep();
-          if (!cur) break;
-          engine.advanceNightStep();
-        }
-      }
-    }
+    skipIntroDay(engine);
+    finishNight(engine);
     const living = engine.state.seats.filter((s) => s.alive && s.playerId);
     const a = living[1].seatIndex;
     const b = living[2].seatIndex;
-  for (let i = 0; i < living.length; i++) {
+    for (let i = 0; i < living.length; i++) {
       const target = i % 2 === 0 ? a : b;
       engine.submitDayVote(living[i].playerId!, target);
     }
