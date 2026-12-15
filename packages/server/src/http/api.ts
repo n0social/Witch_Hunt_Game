@@ -5,6 +5,7 @@ import type { MatchmakingService } from "../matchmaking/matchmaking-service.js";
 import type { SessionService } from "../auth/session-service.js";
 import type { SessionRequestBody } from "../auth/platform-auth.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
+import type { UniversalChatHub } from "../chat/universal-chat-hub.js";
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -26,10 +27,11 @@ export type ApiDeps = {
   matchmaking: MatchmakingService;
   sessions: SessionService;
   registry: RoomRegistry;
+  universalChat: UniversalChatHub;
 };
 
 export function createApiHandler(deps: ApiDeps) {
-  const { lobbies, matchmaking, sessions, registry } = deps;
+  const { lobbies, matchmaking, sessions, registry, universalChat } = deps;
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -175,7 +177,7 @@ export function createApiHandler(deps: ApiDeps) {
     }
 
     if (req.method === "POST" && path === "/api/profile/display-name") {
-      let body: { displayName?: string };
+      let body: { displayName?: string; playerId?: string; sessionToken?: string };
       try {
         body = (await readJsonBody(req)) as typeof body;
       } catch {
@@ -187,7 +189,29 @@ export function createApiHandler(deps: ApiDeps) {
         json(res, 400, { error: "invalid_display_name", code: parsed.code });
         return true;
       }
-      json(res, 200, { ok: true, displayName: parsed.name });
+      let playerId =
+        typeof body.playerId === "string" && body.playerId.trim()
+          ? body.playerId.trim()
+          : undefined;
+      if (typeof body.sessionToken === "string" && body.sessionToken.trim()) {
+        const resolved = sessions.resolvePlayerId(body.sessionToken.trim());
+        if (!resolved) {
+          json(res, 401, { error: "invalid_session" });
+          return true;
+        }
+        playerId = resolved;
+      }
+      if (!playerId) {
+        json(res, 400, { error: "player_id_required" });
+        return true;
+      }
+      const lobbySeatsUpdated = lobbies.updatePlayerDisplayName(playerId, parsed.name);
+      universalChat.updateDisplayName(playerId, parsed.name, true);
+      json(res, 200, {
+        ok: true,
+        displayName: parsed.name,
+        lobbySeatsUpdated,
+      });
       return true;
     }
 

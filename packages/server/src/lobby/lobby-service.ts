@@ -123,6 +123,20 @@ export class LobbyService {
     return this.registry.getLocalRoom(lobbyId);
   }
 
+  /** Lobby-phase seats only — bumps canvas nametags for connected match clients */
+  updatePlayerDisplayName(playerId: string, displayName: string): number {
+    let updated = 0;
+    for (const lobbyId of this.registry.listLocalLobbyIds()) {
+      const room = this.registry.getLocalRoom(lobbyId);
+      if (!room) continue;
+      if (room.engine.setDisplayName(playerId, displayName)) {
+        room.broadcast();
+        updated += 1;
+      }
+    }
+    return updated;
+  }
+
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */
   listOpenLobbies(limit = 32): LobbyStatus[] {
     const ids = this.registry.listLocalLobbyIds();

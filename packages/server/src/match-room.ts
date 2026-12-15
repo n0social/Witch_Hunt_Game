@@ -128,6 +128,21 @@ export class MatchRoom {
         if (text) this.broadcastChatLine(playerId, text);
         break;
       }
+      case "profile_update": {
+        const nameParsed = validateDisplayName(msg.displayName);
+        if (!nameParsed.ok) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: "invalid_display_name",
+            message: nameParsed.code,
+          });
+          break;
+        }
+        if (this.engine.setDisplayName(playerId, nameParsed.name)) {
+          this.broadcast();
+        }
+        break;
+      }
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }

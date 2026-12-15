@@ -39,11 +39,14 @@ if (MATCH_ID_LEGACY) {
   lobbyService.ensureLegacyDevLobby();
 }
 
+const universalChat = new UniversalChatHub();
+
 const handleApi = createApiHandler({
   lobbies: lobbyService,
   matchmaking: matchmakingService,
   sessions: sessionService,
   registry,
+  universalChat,
 });
 
 const httpServer = createServer(async (req, res) => {
@@ -66,7 +69,6 @@ const httpServer = createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
-const universalChat = new UniversalChatHub();
 
 function resolveConnectionIdentity(
   lobbyId: string,

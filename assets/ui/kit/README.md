@@ -1,12 +1,12 @@
 # Sky Pixel Lab — Witch Hunt v2 UI kit (v1 export)
 
-Canonical paths for the **open shell** (intro / pre-lobby) and shared chrome. Room background reference lives at [`../../reference/witch-lair-room.jpg`](../../reference/witch-lair-room.jpg); `intro-room-bg.jpg` is a copy for kit bundling, `intro-room-bg-ref.jpg` symlinks the reference.
+Canonical paths for the **open shell** (intro / pre-lobby), in-match canvas stage, and shared chrome. **Primary play background:** [`../../reference/attic-sanctum-play.jpg`](../../reference/attic-sanctum-play.jpg) (8 cushions + spirit board); `intro-room-bg.jpg` is the kit copy served at `/ui-kit/intro-room-bg.jpg`. Legacy reference [`../../reference/witch-lair-room.jpg`](../../reference/witch-lair-room.jpg) remains archived; `intro-room-bg-ref.jpg` still symlinks it.
 
 ## Inventory
 
 | File | Size (px) | Usage |
 | --- | --- | --- |
-| `intro-room-bg.jpg` | 552×362 | Full-bleed open shell background (`#shell-open-backdrop` → `.intro-room-bg`; shared by intro + lobby) |
+| `intro-room-bg.jpg` | 1024×576 | Full-bleed open shell + match canvas (`#shell-open-backdrop` / `canvas#room`; attic sanctum play layout) |
 | `title-plaque.png` | 166×22 | Center-top title bar; scale ~2–3× with `image-rendering: pixelated`; overlay **WITCH HUNT** text |
 | `name-entry-plaque.png` | — | Large center plaque for `#shell-name` — **Enter A Player Name:** + input |
 | `btn-play.png` | 86×30 | Intro center stack — opens lobby flow |
@@ -64,9 +64,10 @@ See [facebook-mafia-ui.md](../../../docs/design/references/facebook-mafia-ui.md)
 ├── .lobby-list → title-plaque.png rows + pixel fill text
 └── .lobby-actions → Play | Cancel (Create hidden in v1; `?dev=1` only)
 
-#shell-chat-stack (intro + lobby — fixed bottom-right column)
+#shell-chat-stack (intro / name / lobby — fixed bottom-right column; hidden in-match)
 ├── .chat-panel — compact panel-rail; log above toggle
-└── .chat-stack-toggle → btn-chat.png
+├── .chat-stack-toggle → btn-chat.png
+└── #shell-back-btn — compact text Back (lobby → name → intro confirm leave)
 
 #shell-match (in-match)
 ├── canvas#room (sanctum)

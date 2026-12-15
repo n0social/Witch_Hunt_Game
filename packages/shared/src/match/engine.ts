@@ -92,6 +92,15 @@ export class MatchEngine {
     return this.now() + ms;
   }
 
+  /** Lobby phase only — update seated pilgrim nametag */
+  setDisplayName(playerId: string, displayName: string): boolean {
+    if (this.state.phase !== "lobby") return false;
+    const seat = this.seatByPlayer(playerId);
+    if (!seat) return false;
+    seat.displayName = displayName;
+    return true;
+  }
+
   /** Join first open seat */
   join(playerId: string, displayName: string): number | null {
     const existing = this.seatByPlayer(playerId);

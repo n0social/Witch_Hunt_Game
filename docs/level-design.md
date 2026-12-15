@@ -4,7 +4,7 @@ Single playable space: the **Attic Sanctum**. No overworld, no room transitions 
 
 **Room reference bible:** [`design/references/room.md`](./design/references/room.md)
 
-**Reference room:** [`../assets/reference/witch-lair-room.jpg`](../assets/reference/witch-lair-room.jpg)  
+**Reference room (canonical play):** [`../assets/reference/attic-sanctum-play.jpg`](../assets/reference/attic-sanctum-play.jpg) — open shell + match canvas (`intro-room-bg.jpg`). Archived earlier layout: [`witch-lair-room.jpg`](../assets/reference/witch-lair-room.jpg).  
 **Camera math:** [`camera-perspective.md`](./camera-perspective.md)  
 **Characters on the circle:** [`character-design.md`](./character-design.md)
 
@@ -12,7 +12,7 @@ Single playable space: the **Attic Sanctum**. No overworld, no room transitions 
 
 ## Is one room reference enough?
 
-**Yes for v1.** The witch-lair JPG is sufficient to:
+**Yes for v1.** The attic sanctum play JPG is sufficient to:
 
 - Lock **oblique angle** (~50–55°), north = window wall, south = camera-near edge.
 - Trace **footprint**, rug center, and **8 slot** circle.

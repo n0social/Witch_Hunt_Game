@@ -16,7 +16,8 @@ export type ClientMessage =
   | { type: "night_action"; stepId: string; action: NightActionPayload }
   | { type: "day_vote"; targetSeatIndex: number | null }
   /** Server routes by connection: universal hub vs lobby match room */
-  | { type: "chat"; text: string };
+  | { type: "chat"; text: string }
+  | { type: "profile_update"; displayName: string };
 
 /** Real-time chat line — not mixed into Cantor log */
 export type ChatLineMessage = {

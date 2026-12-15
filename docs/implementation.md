@@ -48,21 +48,21 @@ npm run dev                           # server :8787 + client :5173
 | `POST /api/lobbies` | Create lobby → `{ lobbyId }` — **not exposed in v1 player UI** (dev `?dev=1`, REST, or matchmaking auto-create) |
 | `GET /api/lobbies` | List open lobbies on this worker → `{ lobbies: [...] }` |
 | `POST /api/lobbies/:id/join` | Body `{ displayName }` (2–20 chars, moderated) → `{ playerToken, seatIndex, playerId }` or **400** `invalid_display_name` |
-| `POST /api/profile/display-name` | Body `{ displayName }` → `{ ok, displayName }` or **400** `invalid_display_name` |
+| `POST /api/profile/display-name` | Body `{ displayName, playerId }` (or `sessionToken`) → `{ ok, displayName, lobbySeatsUpdated }`; updates `UniversalChatHub` peer label + lobby-phase `MatchRoom` seats |
 | `GET /api/lobbies/:id` | Public fill count + phase |
 
 ### Chat channels (WebSocket)
 
 | Connection | When | Client → server | Server → clients |
 | --- | --- | --- | --- |
-| `/ws?channel=universal&playerId=&displayName=` | `#shell-intro` / `#shell-name` / `#shell-lobby` (no seat yet) | `{ type: "chat", text }` — **send only if** validated `displayName` on connect | `chat_line` (`channel: "universal"`) |
-| `/ws?lobbyId=&playerToken=` | After join / in match | `{ type: "chat", text }` | `chat_line` (`channel: "lobby"`, `lobbyId`) |
+| `/ws?channel=universal&playerId=&displayName=` | `#shell-intro` / `#shell-name` / `#shell-lobby` (no seat yet) | `{ type: "chat", text }`; `{ type: "profile_update", displayName }` (no reconnect) | `chat_line` (`channel: "universal"`) |
+| `/ws?lobbyId=&playerToken=` | After join / in match | `{ type: "chat", text }`; `{ type: "profile_update", displayName }` in **lobby** phase | `chat_line` (`channel: "lobby"`, `lobbyId`) |
 
 Universal chat uses `UniversalChatHub` (one room per worker). Lobby chat broadcasts only within the `MatchRoom` for that `lobbyId`. Chat is **not** mixed into Cantor log.
 
 ### Display name lifecycle (v1)
 
-**Navigation:** `#shell-intro` (Play / Settings / Quit) → **Play** → `#shell-name` (title-plaque name entry) → `#shell-lobby` → join match. World (**universal**) chat log is visible on intro/name/lobby before a seat exists; **sending** requires a validated name.
+**Navigation:** `#shell-intro` (Play / Settings / Quit) → **Play** → `#shell-name` → `#shell-lobby` → join match. **`#shell-chat-stack` Back button** (under Chat, pre-match only): lobby → name → intro (confirm leave). **`#shell-match` has no Back** — use in-game flows only. World (**universal**) chat log is visible on intro/name/lobby before a seat exists; **sending** requires a validated name.
 
 **Client `sessionStorage`:** **`playerId`** (stable UUID, minted once per tab) and **`displayName`** (after successful entry). Join flow also mirrors `{ lobbyId, playerToken, playerId, displayName }` under **`wh-lobby`**.
 
@@ -71,7 +71,7 @@ Validation: `@witch-hunt/shared` → `parseDisplayName()` (length, charset) + `v
 | Step | Client | Server |
 | --- | --- | --- |
 | **Intro** | Universal WS listener only; chat input disabled + hint “Set a name to chat” | `UniversalChatHub` replays history; `canSendChat` false without `displayName` query |
-| **Name entry** | `#shell-name` → persist `displayName` → lobby | Optional `POST /api/profile/display-name` |
+| **Name entry** | `#shell-name` → persist `sessionStorage.displayName` → `profile_update` or universal WS reconnect → `POST /api/profile/display-name` | `UniversalChatHub` + lobby-phase seat renames |
 | **Lobby** | Universal chat **send** enabled; join uses stored name | `POST …/join` + seat `displayName` |
 | **Match WS** | `join` with same `displayName` | `validateDisplayName` on `join`; lobby `chat` uses seat name |
 | **Snapshots** | Canvas nametag + vote rail read `state_snapshot.seats[].displayName` | `toPublicSeats()` includes `displayName` on every seat in broadcasts |

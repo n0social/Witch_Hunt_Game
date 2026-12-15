@@ -1,5 +1,10 @@
 import type WebSocket from "ws";
-import type { ChatLineMessage, ClientMessage, ServerMessage } from "@witch-hunt/shared";
+import {
+  validateDisplayName,
+  type ChatLineMessage,
+  type ClientMessage,
+  type ServerMessage,
+} from "@witch-hunt/shared";
 
 const MAX_TEXT = 500;
 const HISTORY_CAP = 80;
@@ -45,9 +50,28 @@ export class UniversalChatHub {
     } catch {
       return;
     }
-    if (msg.type !== "chat" || typeof msg.text !== "string") return;
     const peer = this.peers.get(playerId);
     if (!peer) return;
+
+    if (msg.type === "profile_update") {
+      const parsed = validateDisplayName(msg.displayName);
+      if (!parsed.ok) {
+        const err: ServerMessage = {
+          type: "error",
+          code: "invalid_display_name",
+          message: parsed.code,
+        };
+        if (peer.ws.readyState === peer.ws.OPEN) {
+          peer.ws.send(JSON.stringify(err));
+        }
+        return;
+      }
+      peer.displayName = parsed.name;
+      peer.canSendChat = true;
+      return;
+    }
+
+    if (msg.type !== "chat" || typeof msg.text !== "string") return;
     if (!peer.canSendChat || !peer.displayName) {
       const err: ServerMessage = {
         type: "error",
@@ -82,6 +106,15 @@ export class UniversalChatHub {
         p.ws.send(payload);
       }
     }
+  }
+
+  /** HTTP profile route + reconnect parity — keep universal chat sender label in sync */
+  updateDisplayName(playerId: string, displayName: string, canSendChat: boolean): boolean {
+    const peer = this.peers.get(playerId);
+    if (!peer) return false;
+    peer.displayName = displayName;
+    peer.canSendChat = canSendChat;
+    return true;
   }
 
   /** Test / diagnostics */

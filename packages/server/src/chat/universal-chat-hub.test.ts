@@ -23,19 +23,24 @@ function waitMessage<T>(ws: WebSocket): Promise<T> {
   });
 }
 
+function mountHub(hub: UniversalChatHub) {
+  const httpServer = createServer();
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+  wss.on("connection", (ws, req) => {
+    const url = new URL(req.url ?? "", "http://localhost");
+    const playerId = url.searchParams.get("playerId") ?? "p0";
+    const name =
+      url.searchParams.get("displayName") ?? url.searchParams.get("name") ?? "A";
+    const canSend = Boolean(name && name.trim());
+    hub.addConnection(playerId, name, ws, canSend);
+  });
+  return { httpServer, wss };
+}
+
 describe("UniversalChatHub", () => {
   it("broadcasts chat_line to all universal peers", async () => {
     const hub = new UniversalChatHub();
-    const httpServer = createServer();
-    const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
-    wss.on("connection", (ws, req) => {
-      const url = new URL(req.url ?? "", "http://localhost");
-      const playerId = url.searchParams.get("playerId") ?? "p0";
-      const name =
-        url.searchParams.get("displayName") ?? url.searchParams.get("name") ?? "A";
-      const canSend = Boolean(name && name.trim());
-      hub.addConnection(playerId, name, ws, canSend);
-    });
+    const { httpServer, wss } = mountHub(hub);
     await new Promise<void>((r) => httpServer.listen(0, "127.0.0.1", () => r()));
     const port = (httpServer.address() as { port: number }).port;
 
@@ -55,6 +60,33 @@ describe("UniversalChatHub", () => {
     expect(line.channel).toBe("universal");
     expect(line.senderName).toBe("Alice");
     expect(line.text).toBe("hello attic");
+
+    a.close();
+    b.close();
+    wss.close();
+    httpServer.close();
+  });
+
+  it("accepts profile_update before chat send", async () => {
+    const hub = new UniversalChatHub();
+    const { httpServer, wss } = mountHub(hub);
+    await new Promise<void>((r) => httpServer.listen(0, "127.0.0.1", () => r()));
+    const port = (httpServer.address() as { port: number }).port;
+
+    const a = new WebSocket(`ws://127.0.0.1:${port}/ws?channel=universal&playerId=a`);
+    const b = new WebSocket(
+      `ws://127.0.0.1:${port}/ws?channel=universal&playerId=b&displayName=Bob`
+    );
+    await Promise.all([waitOpen(a), waitOpen(b)]);
+
+    a.send(JSON.stringify({ type: "profile_update", displayName: "Alicia" }));
+    await new Promise((r) => setTimeout(r, 20));
+
+    const bPromise = waitMessage<ChatLineMessage>(b);
+    a.send(JSON.stringify({ type: "chat", text: "new handle" }));
+
+    const line = await bPromise;
+    expect(line.senderName).toBe("Alicia");
 
     a.close();
     b.close();

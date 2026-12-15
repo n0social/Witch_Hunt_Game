@@ -117,6 +117,7 @@ const shellChatLog = document.getElementById("shell-chat-log")!;
 const shellChatInput = document.getElementById("shell-chat-input") as HTMLInputElement;
 const shellChatNameHint = document.getElementById("shell-chat-name-hint")!;
 const shellChatChannel = document.getElementById("shell-chat-channel")!;
+const shellBackBtn = document.getElementById("shell-back-btn") as HTMLButtonElement;
 const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchPortraitFill = document.getElementById("match-portrait-fill")!;
 const matchChatStack = document.getElementById("match-chat-stack")!;
@@ -155,6 +156,14 @@ let pendingVoteTarget: number | null | undefined = undefined;
 
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
+
+let currentShell: ShellView = "intro";
+
+const roomStageBg = new Image();
+roomStageBg.src = "/ui-kit/intro-room-bg.jpg";
+roomStageBg.addEventListener("load", () => {
+  if (publicState) render();
+});
 
 const TEEN_COLORS: Record<TeenId, string> = {
   T01: "#6b8cce",
@@ -221,6 +230,34 @@ function reconnectUniversalChat(): void {
   ensureUniversalChat();
 }
 
+function sendUniversalProfileUpdate(name: string): boolean {
+  if (universalChatSocket?.readyState !== WebSocket.OPEN) return false;
+  universalChatSocket.send(
+    JSON.stringify({ type: "profile_update", displayName: name } satisfies {
+      type: "profile_update";
+      displayName: string;
+    })
+  );
+  return true;
+}
+
+function sendMatchProfileUpdate(name: string): void {
+  if (socket?.readyState === WebSocket.OPEN && publicState?.phase === "lobby") {
+    socket.send(JSON.stringify({ type: "profile_update", displayName: name }));
+  }
+}
+
+async function pushDisplayNameToServer(name: string): Promise<void> {
+  try {
+    await apiPost<{ ok: boolean }>("/api/profile/display-name", {
+      displayName: name,
+      playerId: activePlayerId,
+    });
+  } catch {
+    /* moderated names are blocked client-side; network failures are non-fatal */
+  }
+}
+
 /** Returns validated name or null */
 function readAndCommitDisplayNameFrom(raw: string): string | null {
   const parsed = validateDisplayName(raw);
@@ -228,7 +265,11 @@ function readAndCommitDisplayNameFrom(raw: string): string | null {
   activeDisplayName = parsed.name;
   persistDisplayName(parsed.name);
   syncDisplayNameInputs(parsed.name);
-  reconnectUniversalChat();
+  if (!sendUniversalProfileUpdate(parsed.name)) {
+    reconnectUniversalChat();
+  }
+  sendMatchProfileUpdate(parsed.name);
+  void pushDisplayNameToServer(parsed.name);
   return parsed.name;
 }
 
@@ -353,7 +394,25 @@ function bannerForPhase(): string {
 
 type ShellView = "intro" | "name" | "lobby" | "match";
 
+function updateShellBackButton(): void {
+  shellBackBtn.disabled = false;
+  switch (currentShell) {
+    case "intro":
+      shellBackBtn.title = "Leave Witch Hunt";
+      break;
+    case "name":
+      shellBackBtn.title = "Back to title";
+      break;
+    case "lobby":
+      shellBackBtn.title = "Edit display name";
+      break;
+    default:
+      break;
+  }
+}
+
 function showShell(view: ShellView): void {
+  currentShell = view;
   shellIntro.hidden = view !== "intro";
   shellName.hidden = view !== "name";
   shellLobby.hidden = view !== "lobby";
@@ -372,6 +431,7 @@ function showShell(view: ShellView): void {
     history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
   }
   updateShellChatCompose();
+  updateShellBackButton();
 }
 
 function showIntroShell(): void {
@@ -704,6 +764,25 @@ lobbyCancelBtn.addEventListener("click", () => {
   showIntroShell();
 });
 
+shellBackBtn.addEventListener("click", () => {
+  switch (currentShell) {
+    case "lobby":
+      showNameShell();
+      break;
+    case "name":
+      showIntroShell();
+      break;
+    case "intro":
+      if (window.confirm("Leave Witch Hunt?")) {
+        window.close();
+        location.href = "about:blank";
+      }
+      break;
+    default:
+      break;
+  }
+});
+
 lobbyPlayBtn.addEventListener("click", async () => {
   const id = selectedLobbyId;
   if (!id) {
@@ -1028,8 +1107,12 @@ function renderCircle(): void {
   if (!ctx || !publicState) return;
   const w = canvas.width;
   const h = canvas.height;
-  ctx.fillStyle = "#0f0c14";
-  ctx.fillRect(0, 0, w, h);
+  if (roomStageBg.complete && roomStageBg.naturalWidth > 0) {
+    ctx.drawImage(roomStageBg, 0, 0, w, h);
+  } else {
+    ctx.fillStyle = "#0f0c14";
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.strokeStyle = "#4a3d55";
   ctx.beginPath();
   ctx.arc(w / 2, h / 2, 140, 0, Math.PI * 2);

@@ -408,6 +408,11 @@ body {
   min-width: min(140px, 40vw);
 }
 
+.chat-stack-back {
+  align-self: flex-end;
+  min-width: min(140px, 40vw);
+}
+
 .chat-stack-toggle img {
   width: min(140px, 40vw);
 }
