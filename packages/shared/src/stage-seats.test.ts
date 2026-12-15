@@ -18,6 +18,7 @@ describe("stage seat anchors", () => {
     expect(y).toBeGreaterThan(576 * 0.7);
     const hubY = 576 * 0.56;
     expect(y - hubY).toBeGreaterThan(50);
-    expect(Math.abs(x - 512)).toBeLessThan(30);
+    expect(STAGE_SEAT_ANCHORS[8].x).toBeGreaterThan(0.5);
+    expect(Math.abs(x - STAGE_SEAT_ANCHORS[8].x * 1024)).toBeLessThan(2);
   });
 });

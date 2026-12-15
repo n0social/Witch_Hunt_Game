@@ -38,28 +38,29 @@ SEAT_TO_COLUMN: dict[int, str] = {
 SHEET_V2_SIZE: tuple[int, int] = (864, 1152)
 SHEET_V2_ROW_EDGES: tuple[int, ...] = (
     118,
-    204,
-    288,
-    374,
+    203,
+    287,
+    372,
     457,
-    542,
-    627,
-    711,
-    796,
-    881,
-    965,
-    1050,
-    1134,
+    541,
+    626,
+    710,
+    795,
+    879,
+    964,
+    1048,
+    1133,
 )
+# Eight sprite columns N..NW (label column is x < col_edges[0]).
 SHEET_V2_COL_EDGES: tuple[int, ...] = (
-    195,
-    276,
-    358,
-    439,
-    520,
-    601,
-    683,
-    764,
+    114,
+    205,
+    296,
+    388,
+    479,
+    570,
+    662,
+    753,
     845,
 )
 # Legacy v1 reference sheet (768×1024)
@@ -226,35 +227,13 @@ def detect_grid(img: Image.Image) -> GridBounds:
     h, w = gray.shape
 
     if (w, h) == SHEET_V2_SIZE:
-        x_l, x_r = SHEET_V2_COL_EDGES[0], SHEET_V2_COL_EDGES[-1]
-        row_edges = _detect_row_edges_grey_grid(gray, 114, 845)
-        col_edges: list[int] | None = None
-        # Vertical lines between label column and right margin
-        y0, y1 = 70, h - 20
-        band = gray[y0:y1, :]
-        dark = band < 200
-        col_frac = dark.mean(axis=0)
-        vx = _cluster_lines([x for x in range(w) if col_frac[x] > 0.22])
-        vx = _merge_close_lines(vx, min_sep=10)
-        for i in range(len(vx) - 8):
-            seg = vx[i : i + 9]
-            gaps = [seg[j + 1] - seg[j] for j in range(8)]
-            if all(78 <= g <= 85 for g in gaps) and seg[0] >= 180:
-                col_edges = seg
-                break
-        if col_edges is None:
-            col_edges = list(SHEET_V2_COL_EDGES)
-        if row_edges is None or len(row_edges) != 13:
-            row_edges = list(SHEET_V2_ROW_EDGES)
-        else:
-            row_edges[-1] = SHEET_V2_ROW_EDGES[-1]
         return GridBounds(
-            left=col_edges[0],
-            top=row_edges[0],
-            right=col_edges[-1],
-            bottom=row_edges[-1],
-            col_edges=col_edges,
-            row_edges=row_edges,
+            left=SHEET_V2_COL_EDGES[0],
+            top=SHEET_V2_ROW_EDGES[0],
+            right=SHEET_V2_COL_EDGES[-1],
+            bottom=SHEET_V2_ROW_EDGES[-1],
+            col_edges=list(SHEET_V2_COL_EDGES),
+            row_edges=list(SHEET_V2_ROW_EDGES),
         )
 
     # Vertical lines: full grid height (below title)

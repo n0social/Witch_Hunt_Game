@@ -270,18 +270,22 @@ export function displaySeatIndex(engineSeatIndex: number): number {
 /** Native pixels of `attic-sanctum-play.jpg` / `intro-room-bg.jpg` (canvas should match this aspect). */
 export const STAGE_BACKGROUND_PX = { width: 1024, height: 576 } as const;
 
-/** Feet anchor on play background (normalized 0–1). Tuned to visible cushions — sync pipeline scripts. */
+/**
+ * Feet anchor on play background (normalized 0–1).
+ * From `assets/reference/seating-pillow-anchor-guide.png` white markers
+ * via `assets/pipeline/extract_pillow_anchors.py` → stage-seat-anchors.json.
+ */
 export const STAGE_SEAT_ANCHORS: Readonly<
   Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, { readonly x: number; readonly y: number }>
 > = {
-  1: { x: 0.614, y: 0.668 },
-  2: { x: 0.642, y: 0.548 },
-  3: { x: 0.594, y: 0.458 },
-  4: { x: 0.5, y: 0.418 },
-  5: { x: 0.406, y: 0.458 },
-  6: { x: 0.358, y: 0.548 },
-  7: { x: 0.386, y: 0.668 },
-  8: { x: 0.5, y: 0.722 },
+  1: { x: 0.631, y: 0.7857 },
+  2: { x: 0.6778, y: 0.6587 },
+  3: { x: 0.6388, y: 0.5132 },
+  4: { x: 0.5339, y: 0.4802 },
+  5: { x: 0.4327, y: 0.5265 },
+  6: { x: 0.3891, y: 0.6693 },
+  7: { x: 0.4334, y: 0.8003 },
+  8: { x: 0.5361, y: 0.8492 },
 };
 
 /** Map cushion anchor to canvas pixels (letterbox-safe when canvas matches STAGE_BACKGROUND_PX). */
