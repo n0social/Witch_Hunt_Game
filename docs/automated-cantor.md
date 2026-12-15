@@ -50,7 +50,7 @@ stateDiagram-v2
   3. **Teens → seats** (8 distinct IDs from T01–T12).
 - Join order does not determine pillow, teen, or role; there is **no correlation** among the three (server RNG only).
 - Each client receives **private** `role_id`, faction, night-action rules, and **own** `teen_id`; other seats show assigned teen sprites on the circle without revealing roles.
-- Cantor line: *“Assigning the WITCH!”* (then night begins with the standard bow-your-heads line).
+- Cantor line: *“Everyone is seated.”* (then night begins with the standard bow-your-heads line).
 
 ### Night (every night after deal)
 

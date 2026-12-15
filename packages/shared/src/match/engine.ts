@@ -142,7 +142,7 @@ export class MatchEngine {
   private runDeal(rng?: () => number): void {
     this.state.phase = "deal";
     dealRandomizedPlacement(this.state.seats, rng);
-    this.log("Assigning the WITCH!");
+    this.log("Everyone is seated.");
     this.state.round = 1;
     this.beginNight();
   }
