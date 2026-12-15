@@ -796,8 +796,9 @@ body {
   border: none;
   border-radius: 8px;
   max-width: 100%;
-  width: min(100%, 640px);
+  width: min(100%, 1024px);
   height: auto;
+  display: block;
 }
 
 .log-panel h2 {

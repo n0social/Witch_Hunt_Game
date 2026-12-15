@@ -55,14 +55,14 @@ FACING_DEG = {1: 315, 2: 270, 3: 225, 4: 180, 5: 135, 6: 90, 7: 45, 8: 0}
 
 # Keep in sync with STAGE_SEAT_ANCHORS in packages/shared/src/constants.ts
 SEAT_ANCHOR_NORM: dict[int, tuple[float, float]] = {
-    1: (0.605, 0.655),  # SE · magenta
-    2: (0.628, 0.545),  # E · yellow
-    3: (0.585, 0.465),  # NE · green
-    4: (0.500, 0.430),  # N · dark blue
-    5: (0.415, 0.465),  # NW · red
-    6: (0.352, 0.545),  # W · orange
-    7: (0.395, 0.655),  # SW · cyan
-    8: (0.500, 0.705),  # S · purple
+    1: (0.614, 0.668),
+    2: (0.642, 0.548),
+    3: (0.594, 0.458),
+    4: (0.500, 0.418),
+    5: (0.406, 0.458),
+    6: (0.358, 0.548),
+    7: (0.386, 0.668),
+    8: (0.500, 0.722),
 }
 
 

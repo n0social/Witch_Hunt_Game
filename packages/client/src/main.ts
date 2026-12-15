@@ -9,6 +9,7 @@ import type {
 import {
   DISPLAY_NAME_MAX,
   TEEN_DISPLAY_NAMES,
+  stageBackgroundCoverRect,
   stageSeatPixel,
   teenSpriteKey,
   teenSilhouetteKey,
@@ -1125,13 +1126,28 @@ function renderCircle(): void {
   const w = canvas.width;
   const h = canvas.height;
   if (roomStageBg.complete && roomStageBg.naturalWidth > 0) {
-    ctx.drawImage(roomStageBg, 0, 0, w, h);
+    const iw = roomStageBg.naturalWidth;
+    const ih = roomStageBg.naturalHeight;
+    const bg = stageBackgroundCoverRect(w, h, iw, ih);
+    ctx.drawImage(
+      roomStageBg,
+      bg.sx,
+      bg.sy,
+      bg.sw,
+      bg.sh,
+      bg.dx,
+      bg.dy,
+      bg.dw,
+      bg.dh,
+    );
   } else {
     ctx.fillStyle = "#0f0c14";
     ctx.fillRect(0, 0, w, h);
   }
   const isNight = publicState.phase === "night";
-  const spriteH = Math.round(h * 0.11);
+  const iw = roomStageBg.naturalWidth > 0 ? roomStageBg.naturalWidth : w;
+  const ih = roomStageBg.naturalHeight > 0 ? roomStageBg.naturalHeight : h;
+  const spriteH = Math.round(h * 0.132);
 
   let drewSprites = false;
 
@@ -1139,7 +1155,7 @@ function renderCircle(): void {
     const seat = publicState.seats[i];
     if (!seat?.teenId && !seat?.playerId) continue;
     const engineSeat = seat.seatIndex ?? i;
-    const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h);
+    const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h, iw, ih);
     const teenId = (seat.teenId ?? "T01") as TeenId;
     const isMe = seat.seatIndex === privateState?.seatIndex;
     const spritePath =
@@ -1152,13 +1168,15 @@ function renderCircle(): void {
       useDaySprite && sprite.complete && sprite.naturalWidth > 0;
 
     let sh = spriteH;
+    let spriteTopY = y - sh;
     if (spriteReady) {
       drewSprites = true;
       const ratio = spriteH / sprite.naturalHeight;
       const sw = Math.round(sprite.naturalWidth * ratio);
       sh = spriteH;
       const drawX = x - sw / 2;
-      const drawY = y - sh * 0.92;
+      const drawY = y - sh;
+      spriteTopY = drawY;
       ctx.drawImage(sprite, drawX, drawY, sw, sh);
       if (!seat.alive) {
         ctx.fillStyle = "rgba(0,0,0,0.55)";
@@ -1196,7 +1214,7 @@ function renderCircle(): void {
       seat.displayName?.trim() ||
       (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
     if (nametag) {
-      const tagY = spriteReady ? y - sh * 0.92 - 6 : y - spriteH * 0.92 - 6;
+      const tagY = spriteTopY - 6;
       drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, tagY, seat.alive);
     }
   }

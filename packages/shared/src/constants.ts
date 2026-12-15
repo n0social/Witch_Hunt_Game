@@ -267,28 +267,65 @@ export function displaySeatIndex(engineSeatIndex: number): number {
   return engineSeatIndex + 1;
 }
 
-/** Feet anchor on attic-sanctum-play.jpg (normalized 0–1). Tuned in assets/pipeline/render_seating_example.py */
+/** Native pixels of `attic-sanctum-play.jpg` / `intro-room-bg.jpg` (canvas should match this aspect). */
+export const STAGE_BACKGROUND_PX = { width: 1024, height: 576 } as const;
+
+/** Feet anchor on play background (normalized 0–1). Tuned to visible cushions — sync pipeline scripts. */
 export const STAGE_SEAT_ANCHORS: Readonly<
   Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, { readonly x: number; readonly y: number }>
 > = {
-  1: { x: 0.605, y: 0.655 },
-  2: { x: 0.628, y: 0.545 },
-  3: { x: 0.585, y: 0.465 },
-  4: { x: 0.5, y: 0.43 },
-  5: { x: 0.415, y: 0.465 },
-  6: { x: 0.352, y: 0.545 },
-  7: { x: 0.395, y: 0.655 },
-  8: { x: 0.5, y: 0.705 },
+  1: { x: 0.614, y: 0.668 },
+  2: { x: 0.642, y: 0.548 },
+  3: { x: 0.594, y: 0.458 },
+  4: { x: 0.5, y: 0.418 },
+  5: { x: 0.406, y: 0.458 },
+  6: { x: 0.358, y: 0.548 },
+  7: { x: 0.386, y: 0.668 },
+  8: { x: 0.5, y: 0.722 },
 };
 
+/** Map cushion anchor to canvas pixels (letterbox-safe when canvas matches STAGE_BACKGROUND_PX). */
 export function stageSeatPixel(
   engineSeatIndex: number,
-  width: number,
-  height: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  imageWidth: number = STAGE_BACKGROUND_PX.width,
+  imageHeight: number = STAGE_BACKGROUND_PX.height,
 ): { x: number; y: number; displaySeat: number } {
   const displaySeat = displaySeatIndex(engineSeatIndex) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   const a = STAGE_SEAT_ANCHORS[displaySeat];
-  return { x: width * a.x, y: height * a.y, displaySeat };
+  const scale = Math.max(canvasWidth / imageWidth, canvasHeight / imageHeight);
+  const drawW = imageWidth * scale;
+  const drawH = imageHeight * scale;
+  const ox = (canvasWidth - drawW) / 2;
+  const oy = (canvasHeight - drawH) / 2;
+  return {
+    x: ox + a.x * imageWidth * scale,
+    y: oy + a.y * imageHeight * scale,
+    displaySeat,
+  };
+}
+
+/** Draw play background with `object-fit: cover` matching `stageSeatPixel`. */
+export function stageBackgroundCoverRect(
+  canvasWidth: number,
+  canvasHeight: number,
+  imageWidth: number = STAGE_BACKGROUND_PX.width,
+  imageHeight: number = STAGE_BACKGROUND_PX.height,
+): { sx: number; sy: number; sw: number; sh: number; dx: number; dy: number; dw: number; dh: number } {
+  const scale = Math.max(canvasWidth / imageWidth, canvasHeight / imageHeight);
+  const dw = imageWidth * scale;
+  const dh = imageHeight * scale;
+  return {
+    sx: 0,
+    sy: 0,
+    sw: imageWidth,
+    sh: imageHeight,
+    dx: (canvasWidth - dw) / 2,
+    dy: (canvasHeight - dh) / 2,
+    dw,
+    dh,
+  };
 }
 
 function seatSuffix(seatIndex: number): string {

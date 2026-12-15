@@ -14,10 +14,10 @@ describe("stage seat anchors", () => {
   it("seat 8 (S purple) is south on stage, not hub center", () => {
     const { x, y, displaySeat } = stageSeatPixel(7, 1024, 576);
     expect(displaySeat).toBe(8);
-    expect(STAGE_SEAT_ANCHORS[8].y).toBeGreaterThan(0.65);
-    expect(y).toBeGreaterThan(576 * 0.65);
-    const hubY = 576 * 0.565;
-    expect(y - hubY).toBeGreaterThan(40);
+    expect(STAGE_SEAT_ANCHORS[8].y).toBeGreaterThan(0.7);
+    expect(y).toBeGreaterThan(576 * 0.7);
+    const hubY = 576 * 0.56;
+    expect(y - hubY).toBeGreaterThan(50);
     expect(Math.abs(x - 512)).toBeLessThan(30);
   });
 });
