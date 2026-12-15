@@ -382,7 +382,7 @@ function bannerForPhase(): string {
     case "lobby":
       return "Lobby";
     case "deal":
-      return "Dealing roles";
+      return "Assigning the WITCH!";
     case "dawn":
       return "Dawn";
     case "night":
@@ -1293,7 +1293,7 @@ function renderWaitingLobby(): void {
   phaseLabel.textContent =
     fillCount < required
       ? `${required - fillCount} more to start`
-      : "Deal — shuffling seats…";
+      : "Assigning the WITCH!";
 }
 
 function render(): void {
