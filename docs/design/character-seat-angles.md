@@ -138,6 +138,25 @@ ASCII (same geometry as `room.md`):
 
 *(Clock labels are intuitive “wall clock” from above; θ_pos is the implementation bearing on the circle.)*
 
+### Pillow map on play background (`attic-sanctum-play.jpg`)
+
+Eight colored cushions on the rug ring match **`seatIndex`** counter-clockwise from **north (12 o’clock)** on the art. All sprites face the **ouija / spirit board** at the rug hub.
+
+| `seatIndex` | Cushion compass | Pillow color on reference art (clockwise from 12 o’clock) | `facing_8dir` (toward hub) | Sprite file column | Example teen in layout PNG |
+| ---: | --- | --- | --- | --- | --- |
+| 4 | **N** | **Dark blue** (12 o’clock) | S | `seat_N.png` | T04 Keisha |
+| 3 | **NE** | **Green** | SW | `seat_NE.png` | T03 Brian |
+| 2 | **E** | **Yellow** | W | `seat_E.png` | T02 Courtney |
+| 1 | **SE** | **Magenta / pink** | NW | `seat_SE.png` | T01 Marcus |
+| 8 | **S** | **Purple** (6 o’clock) | N | `seat_S.png` | T08 Miguel |
+| 7 | **SW** | **Cyan / teal** | NE | `seat_SW.png` | T07 Marissa |
+| 6 | **W** | **Orange** | E | `seat_W.png` | T06 Brett |
+| 5 | **NW** | **Red** | SE | `seat_NW.png` | T05 Priya |
+
+**Visual QA:** [`../../assets/reference/seating-example-8p.png`](../../assets/reference/seating-example-8p.png) — regenerate with `python3 assets/pipeline/render_seating_example.py`.
+
+At runtime the server assigns **`seatIndex` + `teen_id`**; the client loads `{teenId}_seat{NN}_day.png` for the facing that matches that cushion.
+
 ---
 
 ## 4. Sitting angle list (authoritative for Pixel Lab)
