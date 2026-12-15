@@ -1,0 +1,62 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #e8e0d4;
+  background: #1a1420;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 100vh;
+}
+
+.panel {
+  padding: 1rem;
+  background: #2a2233;
+  border: 1px solid #4a3d55;
+}
+
+.hud h1 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.muted {
+  color: #9a8fa8;
+  font-size: 0.85rem;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+#room {
+  background: #0f0c14;
+  border: 2px solid #4a3d55;
+  border-radius: 8px;
+  max-width: 100%;
+}
+
+.log {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.log ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+
+button {
+  margin: 0.25rem 0.25rem 0.25rem 0;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+}

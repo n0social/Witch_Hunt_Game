@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Witch Hunt — Dev Client</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="hud panel">
+        <h1>Attic Sanctum</h1>
+        <p id="phase-label">Connecting…</p>
+        <p id="role-hint" class="muted"></p>
+        <button id="ready-btn" type="button" hidden>Ready</button>
+        <section id="night-actions" hidden></section>
+        <section id="day-vote" hidden></section>
+      </div>
+      <div class="main">
+        <canvas id="room" width="640" height="480" aria-label="Circle stub"></canvas>
+        <div class="panel log">
+          <h2>Cantor</h2>
+          <ol id="cantor-log"></ol>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

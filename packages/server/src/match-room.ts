@@ -1,0 +1,257 @@
+import {
+  LOBBY_SIZE,
+  SEMI_OPEN_LOBBY_HINT,
+  type ClientMessage,
+  type PrivateEnvelope,
+  type PublicEnvelope,
+  type ServerMessage,
+  MatchEngine,
+  legalTargetsForRole,
+  factionOf,
+} from "@witch-hunt/shared";
+import type WebSocket from "ws";
+
+type Connection = {
+  ws: WebSocket;
+  playerId: string;
+};
+
+/**
+ * One match room — authoritative state in MatchEngine.
+ * Per-connection private payloads never include other players' roles or night targets.
+ */
+export class MatchRoom {
+  readonly engine: MatchEngine;
+  private connections = new Map<string, Connection>();
+
+  constructor(matchId: string) {
+    this.engine = new MatchEngine(matchId);
+    this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
+  }
+
+  private tickInterval: ReturnType<typeof setInterval>;
+
+  dispose(): void {
+    clearInterval(this.tickInterval);
+  }
+
+  addConnection(playerId: string, ws: WebSocket): void {
+    this.connections.set(playerId, { ws, playerId });
+  }
+
+  removeConnection(playerId: string): void {
+    this.connections.delete(playerId);
+  }
+
+  handleMessage(playerId: string, raw: string): void {
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(raw) as ClientMessage;
+    } catch {
+      this.sendTo(playerId, { type: "error", code: "bad_json", message: "Invalid JSON" });
+      return;
+    }
+
+    switch (msg.type) {
+      case "join": {
+        const seatIndex = this.engine.join(playerId, msg.displayName);
+        if (seatIndex === null) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: "lobby_full",
+            message: "Lobby full or not in lobby phase",
+          });
+        }
+        this.broadcast();
+        break;
+      }
+      case "ready":
+        this.engine.setReady(playerId, true);
+        this.broadcast();
+        break;
+      case "night_action": {
+        const err = this.engine.submitNightAction(playerId, msg.stepId, msg.action);
+        if (err) {
+          this.sendTo(playerId, { type: "error", code: err, message: err });
+        } else {
+          this.tryAutoAdvanceNightStep();
+          this.broadcast();
+        }
+        break;
+      }
+      case "day_vote": {
+        const err = this.engine.submitDayVote(playerId, msg.targetSeatIndex);
+        if (err) {
+          this.sendTo(playerId, { type: "error", code: err, message: err });
+        } else {
+          this.broadcast();
+        }
+        break;
+      }
+      case "chat":
+        this.engine.state.cantorLog.push(`[chat] ${msg.text}`);
+        this.broadcast();
+        break;
+      default:
+        this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
+    }
+  }
+
+  /** When all eligible players submitted or step timer ends */
+  private tryAutoAdvanceNightStep(): void {
+    const cur = this.engine.currentNightStep();
+    if (!cur || this.engine.state.phase !== "night") return;
+    // Simplified v1: advance on any single action for role wakes; coven needs all witches
+    const { step } = cur;
+    if (step.kind === "role_wake") {
+      this.engine.advanceNightStep();
+      while (
+        this.engine.state.phase === "night" &&
+        this.engine.currentNightStep() &&
+        !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
+      ) {
+        this.engine.advanceNightStep();
+      }
+    } else if (step.kind === "coven_meet") {
+      this.engine.advanceNightStep();
+    } else if (step.kind === "coven_kill") {
+      const witches = this.engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
+      const voted = witches.every((w) =>
+        this.engine.state.nightActions.covenVotes.has(w.seatIndex)
+      );
+      if (voted) this.engine.advanceNightStep();
+    }
+  }
+
+  private hasEligiblePlayer(step: (typeof this.engine.state.nightSteps)[0]): boolean {
+    return this.engine.state.seats.some(
+      (s) =>
+        s.alive &&
+        s.roleId &&
+        ((step.kind === "role_wake" && step.roleId === s.roleId) ||
+          ((step.kind === "coven_meet" || step.kind === "coven_kill") &&
+            s.roleId === "witch"))
+    );
+  }
+
+  private onTimerTick(): void {
+    const ends = this.engine.state.phaseEndsAtMs;
+    if (ends === null || Date.now() < ends) return;
+
+    if (this.engine.state.phase === "night") {
+      this.engine.advanceNightStep();
+      while (
+        this.engine.state.phase === "night" &&
+        this.engine.currentNightStep() &&
+        !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
+      ) {
+        this.engine.advanceNightStep();
+      }
+    } else if (this.engine.state.phase === "day") {
+      if (this.engine.state.dayVotes.size === 0) {
+        this.engine.openDayVote();
+      } else {
+        this.engine.resolveDayVote();
+      }
+    }
+    this.broadcast();
+  }
+
+  private buildPublic(): PublicEnvelope {
+    const st = this.engine.state;
+    const phase = st.phase;
+    return {
+      type: "state_snapshot",
+      matchId: st.matchId,
+      phase,
+      round: st.round,
+      nightStepId: this.engine.currentNightStep()?.id ?? null,
+      seats: this.engine.toPublicSeats(),
+      cantorLog: [...st.cantorLog],
+      winner: st.winner,
+      lobby: {
+        readyCount: st.seats.filter((s) => s.ready).length,
+        required: LOBBY_SIZE,
+        semiOpenHint: SEMI_OPEN_LOBBY_HINT,
+      },
+      day: {
+        discussionEndsAtMs:
+          phase === "day" && st.dayVotes.size === 0 ? st.phaseEndsAtMs : null,
+        voteEndsAtMs:
+          phase === "day" && st.dayVotes.size > 0 ? st.phaseEndsAtMs : null,
+        lastVoteTally: st.lastVoteTally,
+      },
+    };
+  }
+
+  private buildPrivate(playerId: string): PrivateEnvelope {
+    const seat = this.engine.state.seats.find((s) => s.playerId === playerId);
+    const cur = this.engine.currentNightStep();
+    let legalTargets: number[] = [];
+    let canPass = false;
+    if (seat && seat.alive && seat.roleId && cur) {
+      const { step } = cur;
+      if (step.kind === "role_wake" && step.roleId === seat.roleId) {
+        legalTargets = legalTargetsForRole(
+          this.engine.state.seats,
+          seat.seatIndex,
+          seat.roleId
+        );
+        canPass = true;
+      } else if (
+        (step.kind === "coven_kill" || step.kind === "coven_meet") &&
+        seat.roleId === "witch"
+      ) {
+        legalTargets =
+          step.kind === "coven_kill"
+            ? legalTargetsForRole(this.engine.state.seats, seat.seatIndex, "witch")
+            : [];
+        canPass = step.kind === "coven_kill";
+      }
+    }
+    const seerResult =
+      seat && seat.roleId === "seer"
+        ? (this.engine.state.pendingSeerResults.get(seat.seatIndex) ?? null)
+        : null;
+
+    return {
+      type: "private_state",
+      seatIndex: seat?.seatIndex ?? null,
+      roleId: seat?.roleId ?? null,
+      faction: seat?.roleId ? factionOf(seat.roleId) : null,
+      teenId: seat?.teenId ?? null,
+      night: {
+        stepId: cur?.id ?? null,
+        legalTargets,
+        canPass,
+        covenAllySeatIndices: seat
+          ? this.engine.covenAllyIndices(seat.seatIndex)
+          : [],
+        seerResult,
+      },
+    };
+  }
+
+  broadcast(): void {
+    const pub = this.buildPublic();
+    for (const [playerId, conn] of this.connections) {
+      const messages: ServerMessage[] = [pub, this.buildPrivate(playerId)];
+      const lastLine = pub.cantorLog[pub.cantorLog.length - 1];
+      if (lastLine) {
+        messages.push({
+          type: "cantor_line",
+          text: lastLine,
+          phase: pub.phase,
+        });
+      }
+      for (const m of messages) {
+        conn.ws.send(JSON.stringify(m));
+      }
+    }
+  }
+
+  sendTo(playerId: string, msg: ServerMessage): void {
+    const conn = this.connections.get(playerId);
+    if (conn) conn.ws.send(JSON.stringify(msg));
+  }
+}
