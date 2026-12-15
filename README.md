@@ -17,6 +17,20 @@ A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, a
 | [docs/strategies.md](docs/strategies.md) | Pilgrim, Coven, and power-role tactics |
 | [assets/reference/witch-lair-room.jpg](assets/reference/witch-lair-room.jpg) | Room art reference |
 
+### Design references (art & platform)
+
+| Doc | Contents |
+| --- | --- |
+| [docs/design/references/roles.md](docs/design/references/roles.md) | Per-role visual direction + 8p deck |
+| [docs/design/references/teens.md](docs/design/references/teens.md) | T01–T12 pilgrim pixel direction |
+| [docs/design/references/room.md](docs/design/references/room.md) | Sanctum day/night art bible |
+| [docs/design/references/social-games-platform.md](docs/design/references/social-games-platform.md) | FB/Reddit, server, chat, multiplayer |
+| [docs/design/references/ui-style-guide.md](docs/design/references/ui-style-guide.md) | Medieval pixel UI → screens |
+| [assets/reference/ui-medieval-kit.png](assets/reference/ui-medieval-kit.png) | UI kit reference |
+| [assets/reference/ui-buttons-kit.png](assets/reference/ui-buttons-kit.png) | Buttons / settings UI kit |
+
+**v1 lobby:** fixed **8 players** (4 Wayfarer + Sister of Salves + Seer + 2 Night Acolyte).
+
 ## Sources (research)
 
 Rules synthesis from the public-domain social deduction lineage (Davidoff’s Mafia, Plotkin’s Werewolf rules), plus structured role abilities from published party-game references (e.g. Mafia: Vendetta). Witch Hunt is a thematic reskin for implementation in this repository—not a commercial product.
