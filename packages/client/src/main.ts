@@ -413,6 +413,10 @@ function updateShellBackButton(): void {
     case "lobby":
       shellBackBtn.title = "Edit display name";
       break;
+    case "match":
+      shellBackBtn.title = "Leave lobby";
+      shellBackBtn.disabled = false;
+      break;
     default:
       break;
   }
@@ -553,7 +557,8 @@ async function apiGet<T>(path: string): Promise<T> {
   return data;
 }
 
-async function refreshLobbyList(): Promise<void> {
+async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void> {
+  const preferId = preferredLobbyId ?? selectedLobbyId;
   lobbyListMsg.textContent = "Loading lobbies…";
   lobbyList.innerHTML = "";
   selectedLobbyId = null;
@@ -592,11 +597,40 @@ async function refreshLobbyList(): Promise<void> {
       li.appendChild(btn);
       lobbyList.appendChild(li);
     }
-    const first = lobbyList.querySelector<HTMLButtonElement>(".lobby-row");
-    first?.click();
+    const preferred = preferId
+      ? lobbyList.querySelector<HTMLButtonElement>(
+          `.lobby-row[data-lobby-id="${CSS.escape(preferId)}"]`
+        )
+      : null;
+    const rowToSelect = preferred ?? lobbyList.querySelector<HTMLButtonElement>(".lobby-row");
+    rowToSelect?.click();
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
+}
+
+function leaveMatchToLobbyBrowser(): void {
+  if (socket) {
+    socket.close();
+    socket = undefined;
+  }
+  publicState = null;
+  privateState = null;
+  lastCantorLen = 0;
+  activeLobbyId = null;
+  activePlayerToken = null;
+  try {
+    sessionStorage.removeItem("wh-lobby");
+  } catch {
+    /* ignore */
+  }
+  const next = new URL(location.href);
+  next.searchParams.delete("lobbyId");
+  next.searchParams.delete("playerToken");
+  next.searchParams.delete("matchId");
+  history.replaceState(null, "", next.toString());
+  clearMatchChatLog();
+  showLobbyShell();
 }
 
 function connect(): void {
@@ -725,12 +759,8 @@ lobbyCreateBtn.addEventListener("click", async () => {
   lobbyListMsg.textContent = "Creating…";
   try {
     const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
-    selectedLobbyId = created.lobbyId;
-    await refreshLobbyList();
+    await refreshLobbyList(created.lobbyId);
     lobbyListMsg.textContent = "Created — tap Play to join.";
-    lobbyList
-      .querySelectorAll<HTMLButtonElement>(".lobby-row")
-      .forEach((el) => el.classList.toggle("selected", el.dataset.lobbyId === created.lobbyId));
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
@@ -784,6 +814,11 @@ shellBackBtn.addEventListener("click", () => {
       if (window.confirm("Leave Witch Hunt?")) {
         window.close();
         location.href = "about:blank";
+      }
+      break;
+    case "match":
+      if (window.confirm("Leave this lobby and return to the lobby list?")) {
+        leaveMatchToLobbyBrowser();
       }
       break;
     default:
