@@ -35,10 +35,21 @@ npm run build -w @witch-hunt/shared   # first time / after shared changes
 npm run dev                           # server :8787 + client :5173
 ```
 
-Open multiple tabs with different query params, e.g.:
+### Lobbies (API + WebSocket)
 
-- `http://localhost:5173/?name=Sky&playerId=p0`
-- `http://localhost:5173/?name=Alex&playerId=p1`
+1. Start `npm run dev` (client proxies `/api` and `/ws` to `:8787`).
+2. In the client HUD, **Create lobby** → **Join lobby** (repeat in up to **8** tabs with the same `lobbyId`, different display names).
+3. Each join calls `POST /api/lobbies/:id/join` and stores `playerToken` in the URL/session.
+4. WebSocket: `GET /ws?lobbyId=&playerToken=` then send `join` with the same token.
+5. **Ready** is WebSocket-only (`{ type: "ready" }`) — not exposed over REST.
+
+| REST | Purpose |
+| --- | --- |
+| `POST /api/lobbies` | Create lobby → `{ lobbyId }` |
+| `POST /api/lobbies/:id/join` | Body `{ displayName }` → `{ playerToken, seatIndex, playerId }` |
+| `GET /api/lobbies/:id` | Public fill count + phase |
+
+**Legacy dev room:** set server `MATCH_ID=dev-lobby` and open `/?embed=dev&matchId=dev-lobby&playerId=p0&name=Sky` (query `playerId` only; no join API).
 
 Repeat until **8** players tap **Ready** → **Deal** → Night 1.
 
@@ -47,8 +58,10 @@ Repeat until **8** players tap **Ready** → **Deal** → Night 1.
 | Variable | Default | Package |
 | --- | --- | --- |
 | `PORT` | `8787` | server |
-| `MATCH_ID` | `dev-lobby` | server |
+| `MATCH_ID` | *(unset)* — optional `dev-lobby` for legacy tabs | server |
+| `JOIN_TOKEN_SECRET` | `dev-join-secret-change-me` | server — HMAC for `playerToken` |
 | `VITE_WS_URL` | proxy `/ws` → server | client |
+| `VITE_API_URL` | `""` (same origin / Vite proxy) | client |
 
 ### Scripts
 
@@ -134,11 +147,11 @@ Client swap point: `packages/client/src/main.ts` → `renderCircle()` — replac
 
 | Surface | Hook |
 | --- | --- |
-| **Facebook** | Load built client from `packages/client/dist` in iframe; map `signed_request` → `playerToken` on `join`; validate server-side ([platform.md](./platform.md)) |
-| **Reddit** | Devvit or OAuth web shell; same client bundle + `join` with Reddit user id |
-| **Deep link** | `?matchId=` + platform token on WebSocket query or first `join` message |
+| **Facebook** | `@witch-hunt/embed-facebook` stub `bootstrapFacebook()` → map to join API ([platform.md](./platform.md)) |
+| **Reddit** | `@witch-hunt/embed-reddit` stub `bootstrapReddit()` |
+| **Deep link** | `?lobbyId=` + `playerToken` on WebSocket; or `?embed=dev` for legacy query join |
 
-Server extension path: replace single `dev-lobby` map in `packages/server/src/index.ts` with matchmaking API + sticky rooms — see **[lobbies-and-matchmaking.md](./lobbies-and-matchmaking.md)** and **[architecture.md](./architecture.md)**.
+Matchmaking REST + in-memory room registry ship in `packages/server` (`LobbyService`, `InMemoryRoomRegistry`). Horizontal scale → `RedisRoomRegistry` stub + **[server-operations.md](./server-operations.md)**.
 
 Build, deploy, and platform ship checklists: **[packaging-and-build.md](./packaging-and-build.md)** · **[deployment.md](./deployment.md)** · **[production-readiness-inventory.md](./production-readiness-inventory.md)**.
 

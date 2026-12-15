@@ -66,7 +66,7 @@ Root `npm test` runs Vitest against shared (and any package tests) **without** r
 | Variable | Purpose | Example |
 | --- | --- | --- |
 | `VITE_WS_URL` | WebSocket origin for production | `wss://api.witchhunt.example/ws` |
-| `VITE_API_URL` | REST auth/lobby base (future) | `https://api.witchhunt.example` |
+| `VITE_API_URL` | REST lobby base | `https://api.witchhunt.example` |
 | `VITE_ENV` | `staging` \| `production` | feature flags client-side |
 
 Dev default proxies `/ws` to local server — see client Vite config.
@@ -90,9 +90,10 @@ npm run start -w @witch-hunt/server
 | Variable | Default | Required prod | Notes |
 | --- | --- | --- | --- |
 | `PORT` | `8787` | yes | Listen port |
-| `MATCH_ID` | `dev-lobby` | **no** (use matchmaker) | Dev only |
+| `MATCH_ID` | — | **no** | Legacy dev single room only |
+| `JOIN_TOKEN_SECRET` | `dev-join-secret-change-me` | **yes** | HMAC signing for `POST …/join` tokens |
 | `NODE_ENV` | — | yes | `production` |
-| `JWT_SECRET` | — | yes (future) | Game session signing |
+| `JWT_SECRET` | — | optional (future) | Long-lived game session beyond join token |
 | `FB_APP_SECRET` | — | yes (FB ship) | SignedPlayerInfo verify |
 | `REDIS_URL` | — | optional | Room registry |
 | `DATABASE_URL` | — | optional | Accounts / audit |

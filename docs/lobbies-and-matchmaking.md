@@ -148,16 +148,16 @@ Timers should use server `Date.now()` / monotonic deadlines in `phaseEndsAtMs` (
 
 ## Matchmaking API (target contract)
 
-Document for implementers; routes are **not** in repo yet.
+Implemented in `packages/server` (v1 scaffold uses `/api` prefix):
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/v1/lobbies` | Create private lobby; returns `lobbyId`, `inviteCode` |
-| `POST` | `/v1/lobbies/{id}/join` | Join seat; returns `matchId`, `wsUrl` |
-| `POST` | `/v1/queue` | Enter open queue; returns when batch of 8 formed |
-| `GET` | `/v1/lobbies/{id}` | Poll status for invite landing page |
+| `POST` | `/api/lobbies` | Create private lobby; returns `lobbyId` |
+| `POST` | `/api/lobbies/{id}/join` | Join seat; returns `playerToken`, `seatIndex`, `playerId` |
+| `POST` | `/v1/queue` | Enter open queue; returns when batch of 8 formed (**not implemented**) |
+| `GET` | `/api/lobbies/{id}` | Poll status for invite landing page |
 
-WebSocket remains `GET /ws?matchId=&playerId=` (or JWT in query/header).
+WebSocket: `GET /ws?lobbyId=&playerToken=` (legacy: `matchId` + `playerId` when `MATCH_ID` set). **Ready** is WS-only.
 
 ---
 

@@ -10,6 +10,20 @@
     <div class="app">
       <div class="hud panel">
         <h1>Attic Sanctum</h1>
+        <div id="lobby-dev" class="lobby-dev" hidden>
+          <p class="muted">Lobby</p>
+          <button id="create-lobby-btn" type="button">Create lobby</button>
+          <label class="lobby-join">
+            <span>Lobby id</span>
+            <input id="lobby-id-input" type="text" placeholder="paste lobbyId" />
+          </label>
+          <label class="lobby-join">
+            <span>Name</span>
+            <input id="display-name-input" type="text" />
+          </label>
+          <button id="join-lobby-btn" type="button">Join lobby</button>
+          <p id="lobby-dev-msg" class="muted"></p>
+        </div>
         <p id="phase-label">Connecting…</p>
         <p id="role-hint" class="muted"></p>
         <button id="ready-btn" type="button" hidden>Ready</button>

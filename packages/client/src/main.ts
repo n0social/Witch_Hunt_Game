@@ -7,13 +7,21 @@ import type {
 import { TEEN_DISPLAY_NAMES } from "@witch-hunt/shared";
 
 const params = new URLSearchParams(location.search);
-const playerId = params.get("playerId") ?? `dev-${Math.random().toString(36).slice(2, 8)}`;
-const displayName = params.get("name") ?? `Pilgrim ${playerId.slice(-4)}`;
-const matchId = params.get("matchId") ?? "dev-lobby";
+const embedDev = params.get("embed") === "dev";
+const legacyMatchId = params.get("matchId");
+const stored = loadLobbySession();
 
-const wsUrl =
-  (import.meta.env.VITE_WS_URL as string | undefined) ??
-  `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=${encodeURIComponent(matchId)}&playerId=${encodeURIComponent(playerId)}`;
+const lobbyId =
+  params.get("lobbyId") ?? stored?.lobbyId ?? legacyMatchId ?? null;
+const playerToken = params.get("playerToken") ?? stored?.playerToken ?? null;
+const playerId =
+  params.get("playerId") ??
+  stored?.playerId ??
+  `dev-${Math.random().toString(36).slice(2, 8)}`;
+const displayName =
+  params.get("name") ?? stored?.displayName ?? `Pilgrim ${playerId.slice(-4)}`;
+
+const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
 const phaseLabel = document.getElementById("phase-label")!;
 const roleHint = document.getElementById("role-hint")!;
@@ -22,10 +30,20 @@ const cantorLog = document.getElementById("cantor-log")!;
 const nightActions = document.getElementById("night-actions")!;
 const dayVote = document.getElementById("day-vote")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
+const lobbyDev = document.getElementById("lobby-dev")!;
+const createLobbyBtn = document.getElementById("create-lobby-btn") as HTMLButtonElement;
+const joinLobbyBtn = document.getElementById("join-lobby-btn") as HTMLButtonElement;
+const lobbyIdInput = document.getElementById("lobby-id-input") as HTMLInputElement;
+const displayNameInput = document.getElementById("display-name-input") as HTMLInputElement;
+const lobbyDevMsg = document.getElementById("lobby-dev-msg")!;
 
 let publicState: PublicEnvelope | null = null;
 let privateState: PrivateEnvelope | null = null;
-let socket: WebSocket;
+let socket: WebSocket | undefined;
+let activeLobbyId = lobbyId;
+let activePlayerToken = playerToken;
+let activePlayerId = playerId;
+let activeDisplayName = displayName;
 
 const TEEN_COLORS: Record<TeenId, string> = {
   T01: "#6b8cce",
@@ -42,12 +60,68 @@ const TEEN_COLORS: Record<TeenId, string> = {
   T12: "#606878",
 };
 
+type LobbySession = {
+  lobbyId: string;
+  playerToken: string;
+  playerId: string;
+  displayName: string;
+};
+
+function loadLobbySession(): LobbySession | null {
+  try {
+    const raw = sessionStorage.getItem("wh-lobby");
+    if (!raw) return null;
+    return JSON.parse(raw) as LobbySession;
+  } catch {
+    return null;
+  }
+}
+
+function saveLobbySession(session: LobbySession): void {
+  sessionStorage.setItem("wh-lobby", JSON.stringify(session));
+}
+
+function buildWsUrl(): string {
+  const explicit = import.meta.env.VITE_WS_URL as string | undefined;
+  if (explicit) return explicit;
+  const q = new URLSearchParams();
+  if (!activeLobbyId) throw new Error("lobbyId missing");
+  q.set("lobbyId", activeLobbyId);
+  if (activePlayerToken) q.set("playerToken", activePlayerToken);
+  else if (embedDev && legacyMatchId) q.set("playerId", activePlayerId);
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${location.host}/ws?${q.toString()}`;
+}
+
 function connect(): void {
-  socket = new WebSocket(wsUrl);
+  if (socket && socket.readyState !== WebSocket.CLOSED) {
+    socket.close();
+  }
+  if (!activeLobbyId) {
+    phaseLabel.textContent = "Create or join a lobby to play";
+    lobbyDev.hidden = false;
+    displayNameInput.value = activeDisplayName;
+    return;
+  }
+  if (!activePlayerToken && !(embedDev && legacyMatchId)) {
+    phaseLabel.textContent = "Join via API to get a player token";
+    lobbyDev.hidden = false;
+    lobbyIdInput.value = activeLobbyId;
+    displayNameInput.value = activeDisplayName;
+    return;
+  }
+
+  lobbyDev.hidden = true;
+  socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
     phaseLabel.textContent = "Lobby — tap Ready";
     readyBtn.hidden = false;
-    send({ type: "join", matchId, playerToken: playerId, displayName });
+    send({
+      type: "join",
+      matchId: activeLobbyId,
+      playerToken: activePlayerToken ?? activePlayerId,
+      displayName: activeDisplayName,
+    });
   });
   socket.addEventListener("message", (ev) => {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
@@ -64,10 +138,72 @@ function connect(): void {
       appendLog(`Error: ${msg.message}`);
     }
   });
+  socket.addEventListener("close", () => {
+    appendLog("Disconnected from server");
+  });
 }
 
+async function apiPost<T>(path: string, body?: object): Promise<T> {
+  const res = await fetch(`${apiBase}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data;
+}
+
+createLobbyBtn.addEventListener("click", async () => {
+  lobbyDevMsg.textContent = "Creating…";
+  try {
+    const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
+    lobbyIdInput.value = created.lobbyId;
+    lobbyDevMsg.textContent = `Lobby ${created.lobbyId} — tap Join`;
+  } catch (e) {
+    lobbyDevMsg.textContent = String(e);
+  }
+});
+
+joinLobbyBtn.addEventListener("click", async () => {
+  const id = lobbyIdInput.value.trim() || activeLobbyId;
+  const name = displayNameInput.value.trim() || activeDisplayName;
+  if (!id) {
+    lobbyDevMsg.textContent = "Enter a lobby id";
+    return;
+  }
+  lobbyDevMsg.textContent = "Joining…";
+  try {
+    const joined = await apiPost<{
+      lobbyId: string;
+      playerId: string;
+      playerToken: string;
+      seatIndex: number;
+    }>(`/api/lobbies/${encodeURIComponent(id)}/join`, { displayName: name });
+    activeLobbyId = joined.lobbyId;
+    activePlayerId = joined.playerId;
+    activePlayerToken = joined.playerToken;
+    activeDisplayName = name;
+    saveLobbySession({
+      lobbyId: joined.lobbyId,
+      playerId: joined.playerId,
+      playerToken: joined.playerToken,
+      displayName: name,
+    });
+    const next = new URL(location.href);
+    next.searchParams.set("lobbyId", joined.lobbyId);
+    next.searchParams.set("playerToken", joined.playerToken);
+    next.searchParams.delete("matchId");
+    history.replaceState(null, "", next.toString());
+    lobbyDevMsg.textContent = `Seat ${joined.seatIndex} — connecting…`;
+    connect();
+  } catch (e) {
+    lobbyDevMsg.textContent = String(e);
+  }
+});
+
 function send(msg: object): void {
-  socket.send(JSON.stringify(msg));
+  socket?.send(JSON.stringify(msg));
 }
 
 readyBtn.addEventListener("click", () => {
