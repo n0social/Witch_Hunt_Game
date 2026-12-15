@@ -7,7 +7,7 @@
 | 4 | Wayfarer | `wayfarer` | Pilgrim |
 | 1 | Sister of Salves | `herbalist` | Pilgrim |
 | 1 | Seer | `seer` | Pilgrim |
-| 2 | Witch | `acolyte` | Coven |
+| 2 | Witch | `witch` | Coven |
 
 **Four unique secret role types** at 8 players (Wayfarer is duplicated four times as deck filler). Full 23-role index: [`roles.md`](./roles.md).
 
@@ -69,7 +69,7 @@ Road fellowship in pixel RPG inns; *Oregon Trail* party portraits; pilgrims in b
 ### 32px production notes
 
 - Export four **silhouette regression tests** in one row—must tell apart at 24px display height on rug ([`../../level-design.md#qa-checklist`](../../level-design.md#qa-checklist)).
-- Wayfarer is the **palette anchor** for “normal pilgrim”; keep saturated accents off Wayfarers so **Seer purple** and **Witch green cuff** (`acolyte` skin) pop by contrast when they transform.
+- Wayfarer is the **palette anchor** for “normal pilgrim”; keep saturated accents off Wayfarers so **Seer purple** and **witch green cuff** pop by contrast when they transform.
 
 ### Station
 
@@ -175,7 +175,7 @@ Slightly “chosen” teen: optional **single** amethyst pin on cloak (day only,
 
 ### 8p art brief
 
-Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.” Marketing still: Seer centered, four Wayfarer silhouettes behind, **no** Witch faces shown.
+Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.” Marketing still: Seer centered, four Wayfarer silhouettes behind, **no** witch faces shown.
 
 ### Mood keywords
 
@@ -187,13 +187,13 @@ Card: dominant purple, crystal facet icon, dual line “See truth **or** strike.
 
 | | |
 | --- | --- |
-| **`role_id`** | `acolyte` |
+| **`role_id`** | `witch` |
 | **Display title** | Witch |
 | **Copies at 8p** | 2 |
 
 ### Visual archetype
 
-Two wolves among six sheep—**identical role skin**, **different teen days** mandatory. Coven kill UI shows **living silhouettes on the circle** + **name list** for conspirators ([`../../roles.md`](../../roles.md)); never render partner’s Witch sprite on your client.
+Two wolves among six sheep—**identical role skin**, **different teen days** mandatory. Coven kill UI shows **living silhouettes on the circle** + **name list** for conspirators ([`../../roles.md`](../../roles.md)); never render partner’s witch sprite on your client.
 
 ### Design references
 
@@ -214,9 +214,9 @@ Two teens that **contradict** each other in silhouette (e.g. wide hat + narrow s
 
 ### 32px production notes
 
-- **One** Witch (`acolyte`) role sheet reused for both seats; differentiation = `teen_id` only.
-- Coven kill confirm: VFX at `cauldron_e` — green steam burst; silhouettes on rug **do not** change to role forms for other clients.
-- If both Witches alive, UI name panel lists two **display names**; art for banner uses text only, no dual portrait.
+- **One** witch role sheet reused for both seats; differentiation = `teen_id` only.
+- Coven kill confirm: VFX at `cauldron_e` — green steam burst; silhouettes on rug **do not** change to witch forms.
+- If both witches alive, UI name panel lists two **display names**; art for banner uses text only, no dual portrait.
 
 ### Station
 
@@ -248,7 +248,7 @@ Global night: **−35–45%** ambient, purple grade, moonbeam on rug — [`../..
 ## Shipping priority (8p-first production)
 
 1. **12 teens** + silhouette pass (Wayfarer seats depend on this).
-2. **4 role skins:** `herbalist`, `seer`, `acolyte` (+ no skin for `wayfarer`).
+2. **4 role skins:** `herbalist`, `seer`, `witch` (+ no skin for `wayfarer`).
 3. Sanctum interactables emissive: `crystal_sw`, `cauldron_e`, potion desk, rug pentacle pulse.
 4. Owner `transform_in` for Seer → Witch → Sister (order by dramatic read in tutorial).
 

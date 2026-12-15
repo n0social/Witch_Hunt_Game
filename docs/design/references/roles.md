@@ -297,7 +297,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 | | |
 | --- | --- |
-| **`role_id`** | `acolyte` (stable code id; UI display **Witch**) |
+| **`role_id`** | `witch` (display **Witch**) |
 | **Display title** | Witch |
 | **8-player deck** | **in-v1-deck-8p** (×2) |
 
@@ -307,7 +307,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 
 **Night transform:** **Deep hood** (face void); **black-violet robe** (`#1a1528` / `#2d2540`); **green cuff band** on visible wrist (`#3d9a5c`, 2px tall band); hands steepled or one claw-forward for kill UI.
 
-**32px notes:** Hood bump = key silhouette; **never** show partner’s Witch (`acolyte`) sprite on other living players—kill UI uses **silhouettes + name panel** ([`../../roles.md`](../../roles.md)).
+**32px notes:** Hood bump = key silhouette; **never** show partner’s Witch (`witch`) sprite on other living players—kill UI uses **silhouettes + name panel** ([`../../roles.md`](../../roles.md)).
 
 **Station:** **Cauldron** (`cauldron_e`).
 
@@ -523,13 +523,13 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | **Display title** | Rival Cultist |
 | **8-player deck** | **not-in-v1-deck-8p** |
 
-**Visual archetype:** Second hidden circle—similar hood to Witch (`acolyte`) but **crimson** accent and competing insignia; eliminates other evils then fights for parity.
+**Visual archetype:** Second hidden circle—similar hood to Witch (`witch`) but **crimson** accent and competing insignia; eliminates other evils then fights for parity.
 
 **Design references:** Rival gang colors in pixel beat-em-ups; two cults folklore; *Hellsing* opposing orders **simplified**; red vs green faction coding in RTS games; schismatic chapel imagery.
 
-**Night transform:** Hooded like Witch (`acolyte`) but **crimson cuff** (`#9a3d3d`) and **split chevron** badge on chest (2×3 px).
+**Night transform:** Hooded like Witch (`witch`) but **crimson cuff** (`#9a3d3d`) and **split chevron** badge on chest (2×3 px).
 
-**32px notes:** Must silhouette-differ from Witch (`acolyte`) at thumbnail (crimson band + chevron).
+**32px notes:** Must silhouette-differ from Witch (`witch`) at thumbnail (crimson band + chevron).
 
 **Station:** **Cauldron** (alternate VFX palette crimson steam).
 
@@ -553,7 +553,7 @@ Art-direction bible for all **23 secret roles** ([`../../roles.md`](../../roles.
 | `elder` | Elder | out |
 | `binder` | Stockade Binder | out |
 | `confessor` | Confessor | out |
-| `acolyte` | Witch | in |
+| `witch` | Witch | in |
 | `hex_thief` | Hex Snatcher | out |
 | `matriarch` | Coven Mother | out |
 | `black_scribe` | Black Ledger Scribe | out |
