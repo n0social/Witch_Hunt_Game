@@ -43,7 +43,7 @@ This document locks the **camera angle and floor-plan grammar** for the playable
 | Zone | Purpose | Art / UI |
 | --- | --- | --- |
 | **Center 40%** | **Summon circle** — teen huddle, vote VFX, night silhouette ring | Keep furniture sparse; rug pentacle is focal point |
-| **North band** | Narrative “master” space (grimoire, moonbeam) | Facilitator text / phase banner can anchor here |
+| **North band** | Narrative “master” space (grimoire, moonbeam) | **Cantor** phase banner / automated log anchor |
 | **Corners** | **Role flavor props** (crystal ball SW, cauldron E, bookshelf NE) | Night UI can highlight *your* station when your role wakes |
 | **Outer 8% margin** | Letterboxing safe area | HUD: chat, role card, timer |
 
@@ -75,7 +75,7 @@ Place **N** teens on a **circle** centered on the pentacle, facing **inward** (s
 ```
 
 - **Slot 1** starts at **south-east** (near camera); numbering **counter-clockwise** when viewed from above.
-- **Facilitator** (if in-world host teen) can use north **altar desk** slot off the circle, or pure UI moderator.
+- **Cantor** (NPC only, not a player) may use north **altar desk** for flavor sprite; phases are server-driven.
 
 ---
 

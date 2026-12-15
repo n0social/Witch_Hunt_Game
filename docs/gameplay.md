@@ -38,12 +38,13 @@ Full roster and `role_id` map: [roles.md](./roles.md). Characters can claim any 
 
 ---
 
-## Components (physical or digital clone)
+## Runtime (server-hosted social game)
 
-- Server-side role assignment (private).
-- Automated Cantor: phase machine, night order, timers, vote UI.
+- **Platform embed** (Facebook / Reddit) → web client ([platform.md](./platform.md)).
+- **Server:** role deal, automated Cantor state machine, chat, votes, night resolution.
+- **Client:** sanctum scene, teen sprites, phase UI, Cantor copy.
 
-Implementation map: [automated-cantor.md](./automated-cantor.md).
+Details: [automated-cantor.md](./automated-cantor.md).
 
 ---
 

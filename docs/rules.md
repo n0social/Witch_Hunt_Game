@@ -25,7 +25,7 @@ Witch Hunt replaces crime-family flavor with a **witch-hunt setting** and **role
 | **Maximum (v1)** | **12** seated on the circle |
 | **Cantor** | **Automated** — server runs phases, timers, night order, vote tally, win checks ([automated-cantor.md](./automated-cantor.md)) |
 
-There is **no +1 host seat**. Narration and enforcement are code, like **Facebook Mafia**. A optional **human Cantor** mode exists for tabletop-style groups (house rules only).
+There is **no +1 host seat**. Narration and enforcement live on the **game server** (Facebook / Reddit embed + hosting — [platform.md](./platform.md)), like **Facebook Mafia**.
 
 ## Teams and win conditions
 
@@ -63,16 +63,16 @@ When a player dies, they do **not** reveal their role. At night, the server stil
 | **Active** | Alive and still in the game |
 | **Eliminated** | Killed by Coven night ritual or Pilgrim day vote |
 | **Asleep** | Eyes closed; default at night |
-| **Awake** | Your night action window is open (online) or the human Cantor has called your role (tabletop) |
+| **Awake** | Your private **night action window** is open |
 | **Ability** | A night action granted by a role card (not the Coven’s shared kill) |
 
-### Ability rules (Vendetta-style games)
+### Ability rules (Vendetta-style mechanics, UI-driven)
 
-- Abilities are used **silently** (gestures only unless the table uses a written-night variant).
-- A player **cannot target themselves** with an ability unless a specific role says otherwise.
+- Abilities are submitted via **night action UI** (target picker + **Pass**); server validates.
+- A player **cannot target themselves** unless the role says otherwise.
 - Eliminated players cannot use or be targeted by abilities.
-- Players **may decline** an ability for the night (shake head / pass).
-- **Coven night kill** is not an individual “ability”: a blocked Coven member still joins the Coven kill vote.
+- Players **may decline** an ability for the night (**Pass**).
+- **Coven night kill** is not an individual “ability”: a blocked Coven member still joins the Coven kill vote UI.
 
 ## Round structure
 
@@ -190,13 +190,7 @@ At night the room **dims** (moonbeam on the rug, cauldron/crystal emissive). Gam
 2. All clients: **snap teens back** to full-color day sprites (no role form visible).  
 3. Apply elimination reveals per [Secrecy and reveals](#secrecy-and-reveals).
 
-This replaces physical “close your eyes” — silhouettes are the online equivalent of **you can’t tell who opened their eyes**.
-
----
-
-## House rules (human Cantor / tabletop only)
-
-Not used in automated online play: humming at night, peek penalties, written-night variants. Online timers and UI are defined in [automated-cantor.md](./automated-cantor.md).
+Silhouettes mean **you can’t tell who is acting**—all night intent goes to the server ([platform.md](./platform.md)).
 
 ## What Witch Hunt does *not* change
 

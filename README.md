@@ -1,13 +1,14 @@
 # Witch Hunt
 
-A witch-themed social deduction game with the same rules and gameplay as **Mafia** / **Werewolf**, using roleplayed characters instead of crime-family roles.
+A witch-themed social deduction game for **Facebook / Reddit** (server-hosted, automated Cantor)—same core as **Mafia** / **Werewolf**, with pilgrim teens in a sanctum room. **No human host, no tabletop mode.**
 
 ## Documentation
 
 | Doc | Contents |
 | --- | --- |
 | [docs/rules.md](docs/rules.md) | Win conditions, secrecy, **online night transforms**, phases |
-| [docs/automated-cantor.md](docs/automated-cantor.md) | **Facebook-style automated host** — timers, votes, state machine |
+| [docs/automated-cantor.md](docs/automated-cantor.md) | Automated Cantor — timers, votes, state machine |
+| [docs/platform.md](docs/platform.md) | **Facebook / Reddit embed**, server authority, hosting |
 | [docs/gameplay.md](docs/gameplay.md) | Sanctum setting, setup, night sequence |
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
 | [docs/camera-perspective.md](docs/camera-perspective.md) | **Map camera angle** & circle layout |

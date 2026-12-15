@@ -1,21 +1,20 @@
 # Witch Hunt — Automated Cantor
 
-Witch Hunt is designed like **Facebook Mafia** (and similar app-hosted Mafia): **no human host**. The **Cantor** is server-driven narration, timers, and UI prompts—not a player seat and not required in the lobby count.
+Witch Hunt is a **Facebook / Reddit-style** social game ([platform.md](./platform.md)): **no human host**. The **Cantor** is server-driven narration, timers, and UI prompts—not a player seat and not counted in the lobby.
 
 ---
 
 ## What the Cantor is
 
-| | Automated Cantor | Tabletop host |
-| --- | --- | --- |
-| **Who** | Game server + UI copy | Person at the table |
-| **Lobby size** | **N players only** | Often N players + 1 moderator |
-| **Night** | Prompts + timers per `role_id` | “Close your eyes…” spoken |
-| **Resolution** | Server runs [night order](./gameplay.md#night-sequence) | Host gestures / cards |
-| **Day** | Chat + vote buttons + deadlines | Hand votes |
-| **Disputes** | Rules are code; logs are source of truth | Host judgment |
+| Responsibility | Owner |
+| --- | --- |
+| Phase transitions (Night → Dawn → Day) | **Game server** |
+| Night order & ability resolution | **Game server** |
+| Vote tally & win detection | **Game server** |
+| Flavor text & timers | **Client UI** (copy from server events) |
+| **Lobby size** | **N players only** (6–12) |
 
-**Presentation:** Optional in-world sprite at the north desk ([camera-perspective.md](./camera-perspective.md)); players mainly see **banner text**, **phase timer**, and **Cantor lines** (same flavor as [roles.md](./roles.md#host)).
+**Presentation:** Optional in-world sprite at the north desk ([camera-perspective.md](./camera-perspective.md)); players mainly see **banner text**, **phase timer**, and **Cantor lines** ([roles.md](./roles.md#cantor-automated--not-a-player)).
 
 ---
 
@@ -86,7 +85,7 @@ When the server opens your window:
 | Coven ally **names** (Coven only) | Coven allies’ witch art |
 | Countdown timer | Who else is currently in an action menu |
 
-**Pass:** Always allowed where tabletop rules allow declining an ability.
+**Pass:** Always allowed when role rules allow declining an ability (UI **Skip** button).
 
 **AFK / no submit:** Counts as **pass** for that step (configurable kick after repeated misses).
 
@@ -135,10 +134,4 @@ Voice-over optional; text log is authoritative.
 | ---: | --- |
 | 6–12 | All seats are players with secret roles |
 
-Odd/even notes from tabletop moderators **do not apply** the same way; ties are handled by [tie policy](#day) above.
-
----
-
-## Tabletop mode (optional)
-
-Groups may still play with a **human Cantor** using the same role deck; use gesture rules in [rules.md](./rules.md) *House rules*. Product default is **automated Cantor only**.
+Even player counts are fine; ties are handled by [tie policy](#day-vote-ui) above.
