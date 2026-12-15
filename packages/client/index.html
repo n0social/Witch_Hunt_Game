@@ -163,6 +163,23 @@
     </aside>
 
     <div class="app shell-match" id="shell-match" hidden>
+      <button
+        id="match-menu-btn"
+        type="button"
+        class="kit-btn match-menu-cog"
+        title="Menu"
+        aria-haspopup="dialog"
+        aria-controls="match-menu-dialog"
+      >
+        <img
+          class="pixel-art"
+          src="/ui-kit/btn-settings.png"
+          alt="Menu"
+          width="86"
+          height="30"
+        />
+      </button>
+
       <header class="phase-banner phase-banner--overlay" id="phase-banner" aria-live="polite">
         <span id="phase-banner-text">Connecting…</span>
         <span id="countdown" class="countdown" hidden></span>
@@ -266,6 +283,23 @@
         <section id="night-actions" class="action-panel" hidden></section>
       </aside>
     </div>
+
+    <dialog
+      id="match-menu-dialog"
+      class="match-menu-dialog settings-dialog pixel-text"
+      aria-labelledby="match-menu-dialog-title"
+    >
+      <h2 id="match-menu-dialog-title">Match</h2>
+      <p class="muted match-menu-hint">The game keeps running while this menu is open.</p>
+      <div class="match-menu-actions">
+        <button id="match-menu-resume-btn" type="button" class="kit-btn kit-btn--compact">
+          <span class="lobby-action-text">Resume</span>
+        </button>
+        <button id="match-menu-leave-btn" type="button" class="kit-btn kit-btn--compact match-menu-leave-btn">
+          <span class="lobby-action-text">Leave</span>
+        </button>
+      </div>
+    </dialog>
 
     <dialog id="settings-dialog" class="settings-dialog pixel-text" aria-labelledby="settings-dialog-title">
       <form id="settings-form" method="dialog">

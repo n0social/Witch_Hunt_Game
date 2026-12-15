@@ -112,6 +112,10 @@ const settingsForm = document.getElementById("settings-form") as HTMLFormElement
 const settingsDisplayNameInput = document.getElementById("settings-display-name") as HTMLInputElement;
 const settingsNameError = document.getElementById("settings-name-error")!;
 const settingsCancelBtn = document.getElementById("settings-cancel-btn") as HTMLButtonElement;
+const matchMenuBtn = document.getElementById("match-menu-btn") as HTMLButtonElement;
+const matchMenuDialog = document.getElementById("match-menu-dialog") as HTMLDialogElement;
+const matchMenuResumeBtn = document.getElementById("match-menu-resume-btn") as HTMLButtonElement;
+const matchMenuLeaveBtn = document.getElementById("match-menu-leave-btn") as HTMLButtonElement;
 const shellLobby = document.getElementById("shell-lobby")!;
 const shellChatStack = document.getElementById("shell-chat-stack")!;
 const shellChatPanel = document.getElementById("shell-chat-panel")!;
@@ -413,10 +417,6 @@ function updateShellBackButton(): void {
     case "lobby":
       shellBackBtn.title = "Edit display name";
       break;
-    case "match":
-      shellBackBtn.title = "Leave lobby";
-      shellBackBtn.disabled = false;
-      break;
     default:
       break;
   }
@@ -607,6 +607,12 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
+}
+
+function leaveMatchExplicit(): void {
+  matchMenuDialog.close();
+  send({ type: "leave_match" });
+  leaveMatchToLobbyBrowser();
 }
 
 function leaveMatchToLobbyBrowser(): void {
@@ -816,11 +822,6 @@ shellBackBtn.addEventListener("click", () => {
         location.href = "about:blank";
       }
       break;
-    case "match":
-      if (window.confirm("Leave this lobby and return to the lobby list?")) {
-        leaveMatchToLobbyBrowser();
-      }
-      break;
     default:
       break;
   }
@@ -844,6 +845,18 @@ lobbyPlayBtn.addEventListener("click", async () => {
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
+});
+
+matchMenuBtn.addEventListener("click", () => {
+  matchMenuDialog.showModal();
+});
+
+matchMenuResumeBtn.addEventListener("click", () => {
+  matchMenuDialog.close();
+});
+
+matchMenuLeaveBtn.addEventListener("click", () => {
+  leaveMatchExplicit();
 });
 
 introSettingsBtn.addEventListener("click", () => {
@@ -897,7 +910,9 @@ matchChatToggle.addEventListener("click", () => toggleMatchChat());
 matchChatCollapse.addEventListener("click", () => toggleMatchChat(false));
 
 function send(msg: object): void {
-  socket?.send(JSON.stringify(msg));
+  if (socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(msg));
+  }
 }
 
 readyBtn.addEventListener("click", () => {

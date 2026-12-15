@@ -755,6 +755,40 @@ body {
   background: linear-gradient(180deg, rgba(42, 31, 50, 0.92) 0%, rgba(26, 20, 32, 0.88) 100%);
 }
 
+.match-menu-cog {
+  position: fixed;
+  z-index: 10;
+  top: max(0.5rem, env(safe-area-inset-top, 0px));
+  right: max(0.5rem, env(safe-area-inset-right, 0px));
+  min-width: auto;
+  padding: 0;
+}
+
+.shell-match[hidden] .match-menu-cog {
+  display: none;
+}
+
+.match-menu-hint {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.match-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.match-menu-actions .kit-btn--compact {
+  justify-content: center;
+}
+
+.match-menu-leave-btn .lobby-action-text {
+  color: var(--danger);
+}
+
 .countdown {
   font-variant-numeric: tabular-nums;
   font-size: 1.25rem;

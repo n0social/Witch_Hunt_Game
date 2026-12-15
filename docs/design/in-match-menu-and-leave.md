@@ -1,6 +1,6 @@
 # In-match menu (cog) — Resume & Leave
 
-**Status:** Server v1 — disconnect = leave; cog UI pending  
+**Status:** Server v1 — disconnect = leave; client cog (Resume / Leave) on `#shell-match`  
 **Audience:** Sky / eng — replaces shell **Back** as the primary “exit match” pattern once in play.
 
 ### v1 reconnect policy
@@ -16,7 +16,11 @@
   - **Resume** — closes the menu only. **Does not pause** timers, night steps, or votes; the match keeps running.
   - **Leave** — player intentionally quits this match (distinct from a dropped WebSocket).
 
-Lobby browser / intro settings (display name) stay separate; this menu is **only during a joined match** (lobby waiting counts as “in match” if we show the cog there too — product call: usually **after Deal**, optional cog while waiting).
+Lobby browser / intro settings (display name) stay separate.
+
+**Product (Sky):** Cog is visible whenever the player is **in game** (joined lobby through match end): top-right on `#shell-match`, including waiting for 8/8.
+
+**Leave line (public Cantor):** `[display name] [role display name] has left the game.` — not silent. Sprite vanishes from the circle (`teenId` cleared server-side).
 
 ---
 
@@ -62,7 +66,7 @@ When a seated player **Leaves**:
 
 - **Disconnect:** `handleDisconnect` on WS `close` → `MatchEngine.playerDeparted`.
 - **Explicit leave (cog):** `{ type: "leave_match" }` → same path.
-- Cantor: *“{name} broke the circle and left the sanctum.”* then win check if applicable.
+- Cantor: `{name} {ROLE_DISPLAY[role]} has left the game.` then win check if applicable.
 
 ---
 
