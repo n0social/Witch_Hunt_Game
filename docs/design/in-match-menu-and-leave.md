@@ -14,7 +14,7 @@
 - **Cogwheel** top-right on `#shell-match` (same kit family as intro `btn-settings.png`).
 - Opens a small sheet/modal with two actions:
   - **Resume** — closes the menu only. **Does not pause** timers, night steps, or votes; the match keeps running.
-  - **Leave** — player intentionally quits this match (distinct from a dropped WebSocket).
+  - **Leave** — opens a **confirm** dialog (“Leave this match?”) → **Stay** or **Leave match** (same as disconnect).
 
 Lobby browser / intro settings (display name) stay separate.
 

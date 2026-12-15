@@ -10,6 +10,7 @@ import {
   DISPLAY_NAME_MAX,
   TEEN_DISPLAY_NAMES,
   stageBackgroundCoverRect,
+  displaySeatIndex,
   stageSeatPixel,
   teenSpriteKey,
   teenSilhouetteKey,
@@ -116,6 +117,9 @@ const matchMenuBtn = document.getElementById("match-menu-btn") as HTMLButtonElem
 const matchMenuDialog = document.getElementById("match-menu-dialog") as HTMLDialogElement;
 const matchMenuResumeBtn = document.getElementById("match-menu-resume-btn") as HTMLButtonElement;
 const matchMenuLeaveBtn = document.getElementById("match-menu-leave-btn") as HTMLButtonElement;
+const matchLeaveDialog = document.getElementById("match-leave-dialog") as HTMLDialogElement;
+const matchLeaveCancelBtn = document.getElementById("match-leave-cancel-btn") as HTMLButtonElement;
+const matchLeaveConfirmBtn = document.getElementById("match-leave-confirm-btn") as HTMLButtonElement;
 const shellLobby = document.getElementById("shell-lobby")!;
 const shellChatStack = document.getElementById("shell-chat-stack")!;
 const shellChatPanel = document.getElementById("shell-chat-panel")!;
@@ -145,10 +149,9 @@ const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
 const matchStage = document.querySelector(".match-stage") as HTMLElement;
 
-const voteSeatList = document.getElementById("vote-seat-list")!;
+const voteSeatGrid = document.getElementById("vote-seat-grid")!;
+const voteProgress = document.getElementById("vote-progress")!;
 const voteStatus = document.getElementById("vote-status")!;
-const voteSubmitBtn = document.getElementById("vote-submit-btn") as HTMLButtonElement;
-const voteAbstainBtn = document.getElementById("vote-abstain-btn") as HTMLButtonElement;
 const voteTallyPanel = document.getElementById("vote-tally")!;
 const voteTallyList = document.getElementById("vote-tally-list")!;
 
@@ -161,9 +164,6 @@ let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
 let activePlayerId = playerId;
 let activeDisplayName = displayName ?? "";
-
-/** Pending selection before confirm (vote subphase only) */
-let pendingVoteTarget: number | null | undefined = undefined;
 
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
@@ -856,6 +856,17 @@ matchMenuResumeBtn.addEventListener("click", () => {
 });
 
 matchMenuLeaveBtn.addEventListener("click", () => {
+  matchMenuDialog.close();
+  matchLeaveDialog.showModal();
+});
+
+matchLeaveCancelBtn.addEventListener("click", () => {
+  matchLeaveDialog.close();
+  matchMenuDialog.showModal();
+});
+
+matchLeaveConfirmBtn.addEventListener("click", () => {
+  matchLeaveDialog.close();
   leaveMatchExplicit();
 });
 
@@ -920,18 +931,6 @@ readyBtn.addEventListener("click", () => {
   readyBtn.disabled = true;
 });
 
-voteSubmitBtn.addEventListener("click", () => {
-  if (pendingVoteTarget === undefined || privateState?.day.voteLocked) return;
-  send({ type: "day_vote", targetSeatIndex: pendingVoteTarget });
-  pendingVoteTarget = undefined;
-});
-
-voteAbstainBtn.addEventListener("click", () => {
-  if (privateState?.day.voteLocked) return;
-  pendingVoteTarget = null;
-  send({ type: "day_vote", targetSeatIndex: null });
-  pendingVoteTarget = undefined;
-});
 
 function appendLog(text: string, scroll = true): void {
   const li = document.createElement("li");
@@ -1047,13 +1046,13 @@ function renderNight(): void {
 }
 
 function renderDayVote(): void {
-  voteSeatList.innerHTML = "";
+  voteSeatGrid.innerHTML = "";
   voteRail.hidden = true;
   voteTallyPanel.hidden = true;
   voteTallyList.innerHTML = "";
+  voteStatus.textContent = "";
 
   if (!publicState || publicState.phase !== "day") {
-    pendingVoteTarget = undefined;
     return;
   }
 
@@ -1070,62 +1069,75 @@ function renderDayVote(): void {
 
   if (publicState.day.subphase !== "vote") return;
 
+  const voteTotal = publicState.lobby.required;
+  const { votesSubmitted } = publicState.day;
+  voteProgress.textContent = `${votesSubmitted}/${voteTotal} Voted`;
+
   const meIdx = privateState?.seatIndex;
   const me = meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
   const voteLocked = privateState?.day.voteLocked ?? false;
   const myVote = privateState?.day.myVoteTarget;
 
-  if (!me?.alive) {
-    voteRail.hidden = true;
-    voteStatus.textContent = "You have been cast out — you cannot vote.";
-    return;
-  }
-
   voteRail.hidden = false;
 
-  for (const seat of publicState.seats) {
-    if (!seat.alive) continue;
-    if (seat.seatIndex === meIdx) continue;
-
-    const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const teen = seat.teenId ?? "—";
-    const name = seat.displayName ?? seatLabel(seat.seatIndex);
-    btn.innerHTML = `<span><span class="seat-teen">${teen}</span> ${name}</span>`;
-    const selected =
-      voteLocked && myVote === seat.seatIndex
-        ? true
-        : !voteLocked && pendingVoteTarget === seat.seatIndex;
-    if (selected) btn.classList.add("selected");
-    btn.disabled = voteLocked;
-    btn.onclick = () => {
-      pendingVoteTarget = seat.seatIndex;
-      renderDayVote();
-    };
-    li.appendChild(btn);
-    voteSeatList.appendChild(li);
+  if (!me?.alive) {
+    voteStatus.textContent = "You cannot vote.";
+    voteSeatGrid.setAttribute("aria-disabled", "true");
+  } else if (voteLocked) {
+    voteStatus.textContent =
+      myVote !== undefined && myVote !== null
+        ? `Your vote: ${seatLabel(myVote)}`
+        : "Vote locked in.";
+    voteSeatGrid.setAttribute("aria-disabled", "true");
+  } else {
+    voteStatus.textContent = "Tap a face to cast your vote.";
+    voteSeatGrid.removeAttribute("aria-disabled");
   }
 
-  voteSubmitBtn.disabled = voteLocked || typeof pendingVoteTarget !== "number";
-  voteAbstainBtn.disabled = voteLocked;
+  const seats = [...publicState.seats].sort((a, b) => a.seatIndex - b.seatIndex);
+  for (const seat of seats) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "vote-tile";
+    const canTarget =
+      seat.alive &&
+      seat.playerId &&
+      seat.teenId &&
+      seat.seatIndex !== meIdx &&
+      !voteLocked &&
+      !!me?.alive;
 
-  if (voteLocked) {
-    const targetLabel =
-      myVote === null
-        ? "abstained"
-        : myVote !== undefined
-          ? seatLabel(myVote)
-          : "submitted";
-    const { votesSubmitted, votesEligible } = publicState.day;
-    voteStatus.textContent =
-      votesSubmitted >= votesEligible
-        ? `You voted (${targetLabel}). Tally pending…`
-        : `You voted (${targetLabel}). Waiting for others… (${votesSubmitted}/${votesEligible})`;
-  } else if (pendingVoteTarget !== undefined && pendingVoteTarget !== null) {
-    voteStatus.textContent = `Selected: ${seatLabel(pendingVoteTarget)} — confirm to lock in.`;
-  } else {
-    voteStatus.textContent = "Tap a pilgrim, then confirm — or abstain.";
+    const displaySeat = displaySeatIndex(seat.seatIndex);
+    const teenId = seat.teenId as TeenId | null;
+    if (teenId && seat.alive && seat.playerId) {
+      const img = document.createElement("img");
+      img.className = "pixel-art vote-tile-face";
+      img.alt = seatLabel(seat.seatIndex);
+      img.src = `/${teenSpriteKey(teenId, displaySeat)}`;
+      img.loading = "lazy";
+      btn.appendChild(img);
+    }
+
+    if (!seat.alive || !seat.playerId || !seat.teenId) {
+      btn.classList.add("vote-tile--empty");
+      btn.disabled = true;
+      btn.setAttribute("aria-hidden", "true");
+    } else if (seat.seatIndex === meIdx) {
+      btn.classList.add("vote-tile--self");
+      btn.disabled = true;
+      btn.title = "That's you";
+    } else if (voteLocked && myVote === seat.seatIndex) {
+      btn.classList.add("vote-tile--chosen");
+      btn.disabled = true;
+    } else if (!canTarget) {
+      btn.disabled = true;
+    } else {
+      btn.onclick = () => {
+        send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
+      };
+    }
+
+    voteSeatGrid.appendChild(btn);
   }
 }
 
@@ -1367,9 +1379,6 @@ function render(): void {
     publicState.winner ? ` · Winner: ${publicState.winner.winner}` : ""
   }`;
   readyBtn.hidden = true;
-  if (publicState.phase !== "day" || publicState.day.subphase !== "vote") {
-    pendingVoteTarget = undefined;
-  }
   renderRole();
   renderNight();
   renderDayVote();

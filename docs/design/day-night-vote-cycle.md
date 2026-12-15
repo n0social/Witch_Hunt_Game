@@ -17,6 +17,9 @@ Pattern: intro day → night → day (vote) → night → day (vote) → …
 - Voting controls live in the **in-match chat stack** only (`#match-chat-stack`), not global shell chat.
 - Vote rail appears **only** when `phase === "day"` and `day.subphase === "vote"`.
 - Shell chat hidden while `#shell-match` is active.
+- Title: **VOTE TO BURN THE WITCH!** — 4×2 grid of white tiles with teen face sprites; **one tap = one vote** (no confirm step).
+- Progress: `{votesSubmitted}/8 Voted` beside the grid (counts up live).
+- Chat log + compose stay above the vote block during the vote phase.
 
 ## Config targets
 

@@ -252,18 +252,19 @@
           </div>
 
           <div class="panel-rail vote-rail" id="vote-rail" hidden>
-            <header class="rail-header">
-              <h2>Day vote</h2>
-              <p class="muted rail-sub">Choose who to cast out</p>
-            </header>
-            <ul id="vote-seat-list" class="vote-seat-list"></ul>
-            <p id="vote-status" class="vote-status muted"></p>
-            <div class="vote-actions">
-              <button id="vote-submit-btn" type="button" class="btn-primary" disabled>
-                Confirm vote
-              </button>
-              <button id="vote-abstain-btn" type="button" class="btn-ghost">Abstain</button>
+            <h2 class="vote-burn-title pixel-text">VOTE TO BURN THE WITCH!</h2>
+            <div class="vote-burn-layout">
+              <div
+                id="vote-seat-grid"
+                class="vote-seat-grid"
+                role="group"
+                aria-label="Choose who to vote out"
+              ></div>
+              <p id="vote-progress" class="vote-progress pixel-text" aria-live="polite">
+                0/8 Voted
+              </p>
             </div>
+            <p id="vote-status" class="vote-status muted pixel-text"></p>
           </div>
 
           <button id="match-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
@@ -296,8 +297,33 @@
         <button id="match-menu-resume-btn" type="button" class="kit-btn kit-btn--compact">
           <span class="lobby-action-text">Resume</span>
         </button>
-        <button id="match-menu-leave-btn" type="button" class="kit-btn kit-btn--compact match-menu-leave-btn">
+        <button
+          id="match-menu-leave-btn"
+          type="button"
+          class="kit-btn kit-btn--compact match-menu-leave-btn"
+          aria-haspopup="dialog"
+          aria-controls="match-leave-dialog"
+        >
           <span class="lobby-action-text">Leave</span>
+        </button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="match-leave-dialog"
+      class="match-leave-dialog settings-dialog pixel-text"
+      aria-labelledby="match-leave-dialog-title"
+    >
+      <h2 id="match-leave-dialog-title">Leave this match?</h2>
+      <p class="muted match-leave-hint">
+        You will leave the circle for everyone. The game keeps running for the others.
+      </p>
+      <div class="match-menu-actions">
+        <button id="match-leave-cancel-btn" type="button" class="kit-btn kit-btn--compact">
+          <span class="lobby-action-text">Stay</span>
+        </button>
+        <button id="match-leave-confirm-btn" type="button" class="kit-btn kit-btn--compact match-menu-leave-btn">
+          <span class="lobby-action-text">Leave match</span>
         </button>
       </div>
     </dialog>
