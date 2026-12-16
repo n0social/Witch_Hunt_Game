@@ -2,8 +2,8 @@
 
 | File | Use |
 | --- | --- |
-| `lobby-theme.mp3` | Intro, name entry, lobby browser, and in-match (loops until muted in settings). |
-| `menu-click.wav` | UI click on shell menus, chat toggles, and portrait vote tiles. |
+| `lobby-theme.mp3` | Intro, name entry, and lobby browser (stops when a match starts). |
+| `menu-click.wav` | UI click on shell controls; in-match chat uses the same clip as a notify ping. |
 
 Future in-match-only tracks may ship separately — see `audio-volumes.ts` (`MATCH_THEME_VOLUME`).
 

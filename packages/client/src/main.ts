@@ -13,7 +13,11 @@ import {
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
-import { installShellButtonClickSounds, playMenuClick } from "./menu-sfx.js";
+import {
+  installShellButtonClickSounds,
+  playIngameChatNotify,
+  playMenuClick,
+} from "./menu-sfx.js";
 import { mountSecondaryTabBlocker, startSingleTabGuard } from "./single-tab-guard.js";
 import {
   DISPLAY_NAME_MAX,
@@ -770,6 +774,9 @@ function appendChatLine(
   li.textContent = `${line.senderName}: ${line.text}`;
   log.appendChild(li);
   log.scrollTop = log.scrollHeight;
+  if (currentShell === "match" && (target === "match" || target === "graveyard")) {
+    playIngameChatNotify();
+  }
 }
 
 function disconnectUniversalChat(): void {
