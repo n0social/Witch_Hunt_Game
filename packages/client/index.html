@@ -163,29 +163,6 @@
     </aside>
 
     <div class="app shell-match" id="shell-match" hidden>
-      <header class="phase-banner phase-banner--overlay" id="phase-banner" aria-live="polite">
-        <span id="phase-banner-text">Connecting…</span>
-        <div class="phase-banner-trailing">
-          <span id="countdown" class="countdown" hidden></span>
-          <button
-            id="match-menu-btn"
-            type="button"
-            class="kit-btn match-settings-btn"
-            title="Settings"
-            aria-haspopup="dialog"
-            aria-controls="match-menu-dialog"
-          >
-            <img
-              class="pixel-art"
-              src="/ui-kit/btn-settings.png"
-              alt="Settings"
-              width="86"
-              height="30"
-            />
-          </button>
-        </div>
-      </header>
-
       <div
         id="lobby-waiting-panel"
         class="lobby-waiting-panel"
@@ -201,20 +178,29 @@
       </div>
 
       <div class="match-stage">
-        <canvas id="room" width="1024" height="576" aria-label="Sanctum circle"></canvas>
-
-        <aside class="intro-portrait match-self-portrait" aria-label="Your character">
-          <img
-            class="pixel-art intro-portrait-frame"
-            src="/ui-kit/portrait-frame-circle.png"
-            alt=""
-            width="64"
-            height="64"
-          />
-          <div id="match-portrait-fill" class="intro-portrait-fill">
-            <img class="portrait-teen-img pixel-art" alt="" decoding="async" />
+        <div class="match-float-hud" aria-live="polite">
+          <p id="phase-banner-text" class="match-float-phase pixel-text">Connecting…</p>
+          <div class="match-float-trailing">
+            <span id="countdown" class="countdown match-float-countdown pixel-text" hidden></span>
+            <button
+              id="match-menu-btn"
+              type="button"
+              class="kit-btn match-settings-btn"
+              title="Settings"
+              aria-haspopup="dialog"
+              aria-controls="match-menu-dialog"
+            >
+              <img
+                class="pixel-art"
+                src="/ui-kit/btn-settings.png"
+                alt="Settings"
+                width="86"
+                height="30"
+              />
+            </button>
           </div>
-        </aside>
+        </div>
+        <canvas id="room" width="1024" height="576" aria-label="Sanctum circle"></canvas>
       </div>
 
       <aside class="right-rail match-rail" id="match-right-rail">
@@ -232,12 +218,20 @@
                 <span id="match-chat-channel" class="chat-channel-label">Chat</span>
               </span>
             </header>
+            <ul id="match-chat-status" class="match-chat-status pixel-text" aria-label="Match status">
+              <li id="chat-status-round" class="chat-line chat-line--status"></li>
+              <li id="chat-status-role" class="chat-line chat-line--status"></li>
+            </ul>
             <ol id="match-chat-log" class="chat-scroll pixel-text match-chat-scroll"></ol>
-            <p id="role-hint" class="match-rail-meta muted pixel-text"></p>
             <section id="night-actions" class="action-panel match-rail-actions" hidden></section>
-            <label class="chat-compose">
+            <label class="chat-compose pixel-text">
               <span class="visually-hidden">Message</span>
-              <input id="match-chat-input" type="text" placeholder="Say something…" />
+              <input
+                id="match-chat-input"
+                class="pixel-text"
+                type="text"
+                placeholder="Say something…"
+              />
             </label>
             <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
           </div>

@@ -8,6 +8,9 @@ import type {
 } from "@witch-hunt/shared";
 import {
   DISPLAY_NAME_MAX,
+  type Faction,
+  ROLE_DISPLAY,
+  type RoleId,
   TEEN_DISPLAY_NAMES,
   stageBackgroundCoverRect,
   displaySeatIndex,
@@ -93,7 +96,8 @@ const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
 const phaseBannerText = document.getElementById("phase-banner-text")!;
 const countdownEl = document.getElementById("countdown")!;
-const roleHint = document.getElementById("role-hint")!;
+const chatStatusRound = document.getElementById("chat-status-round")!;
+const chatStatusRole = document.getElementById("chat-status-role")!;
 const readyBtn = document.getElementById("ready-btn") as HTMLButtonElement;
 const nightActions = document.getElementById("night-actions")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
@@ -130,7 +134,6 @@ const shellChatNameHint = document.getElementById("shell-chat-name-hint")!;
 const shellChatChannel = document.getElementById("shell-chat-channel")!;
 const shellBackBtn = document.getElementById("shell-back-btn") as HTMLButtonElement;
 const introPortraitFill = document.getElementById("intro-portrait-fill")!;
-const matchPortraitFill = document.getElementById("match-portrait-fill")!;
 const matchChatStack = document.getElementById("match-chat-stack")!;
 const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
 const matchChatLog = document.getElementById("match-chat-log")!;
@@ -390,10 +393,10 @@ function bannerForPhase(): string {
     case "dawn":
       return "Dawn";
     case "night":
-      return "Night";
+      return "NIGHT";
     case "day":
-      if (publicState.day.subphase === "vote") return "Voting";
-      return "Day discussion";
+      if (publicState.day.subphase === "vote") return "VOTING";
+      return "DAY";
     case "ended":
       return publicState.winner
         ? `Game over — ${publicState.winner.winner} win`
@@ -507,6 +510,7 @@ function appendChatLine(
 ): void {
   const log = target === "shell" ? shellChatLog : matchChatLog;
   const li = document.createElement("li");
+  li.className = "chat-line chat-line--player pixel-text";
   li.textContent = `${line.senderName}: ${line.text}`;
   log.appendChild(li);
   log.scrollTop = log.scrollHeight;
@@ -647,13 +651,13 @@ function connect(): void {
   if (!activeLobbyId) {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
-    roleHint.textContent = "";
+    updateChatStatus();
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
     showLobbyShell();
     phaseBannerText.textContent = "Lobby";
-    roleHint.textContent = "";
+    updateChatStatus();
     selectedLobbyId = activeLobbyId;
     return;
   }
@@ -662,7 +666,7 @@ function connect(): void {
   socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
     phaseBannerText.textContent = "Lobby";
-    roleHint.textContent = "Waiting for players…";
+    updateChatStatus("Waiting for players…");
     readyBtn.hidden = true;
     send({
       type: "join",
@@ -679,7 +683,7 @@ function connect(): void {
       render();
     } else if (msg.type === "private_state") {
       privateState = msg;
-      renderRole();
+      updateChatStatus();
       renderNight();
       renderDayVote();
     } else if (msg.type === "cantor_line") {
@@ -935,7 +939,7 @@ readyBtn.addEventListener("click", () => {
 /** Phase narration + errors — same feed as player chat in-match (v1 unified window). */
 function appendLog(text: string, scroll = true): void {
   const li = document.createElement("li");
-  li.className = "chat-line chat-line--sanctum";
+  li.className = "chat-line chat-line--sanctum pixel-text";
   li.textContent = text;
   matchChatLog.appendChild(li);
   if (scroll) {
@@ -943,26 +947,66 @@ function appendLog(text: string, scroll = true): void {
   }
 }
 
-function renderRole(): void {
-  const parts: string[] = [];
-  if (publicState && publicState.phase !== "lobby") {
-    parts.push(`Round ${publicState.round}`);
-    if (publicState.winner) {
-      parts.push(`Winner: ${publicState.winner.winner}`);
-    }
-  }
-  if (!privateState?.roleId) {
-    const hint = publicState?.lobby.semiOpenHint ?? "";
-    if (hint) parts.push(hint);
-    roleHint.textContent = parts.join(" · ");
+/** Power roles / “deputies” — light brown in chat (v1). */
+const DEPUTY_ROLE_IDS = new Set<RoleId>([
+  "herbalist",
+  "seer",
+  "constable",
+  "witchfinder",
+  "elder",
+  "bulwark",
+  "confessor",
+  "binder",
+  "two_witness",
+  "nymph",
+]);
+
+function roleChatToneClass(roleId: RoleId, faction: Faction): string {
+  if (faction === "coven") return "chat-role--killer";
+  if (faction === "neutral") return "chat-role--neutral";
+  if (DEPUTY_ROLE_IDS.has(roleId)) return "chat-role--deputy";
+  return "chat-role--pilgrim";
+}
+
+function updateChatStatus(lobbyHint?: string): void {
+  if (!publicState || publicState.phase === "lobby") {
+    chatStatusRound.textContent = lobbyHint ?? "";
+    chatStatusRound.hidden = !chatStatusRound.textContent;
+    chatStatusRole.textContent = publicState?.lobby.semiOpenHint ?? "";
+    chatStatusRole.hidden = !chatStatusRole.textContent;
+    chatStatusRole.className = "chat-line chat-line--status pixel-text";
     return;
   }
-  parts.push(`Your role: ${privateState.roleId} (${privateState.faction}) · ${privateState.teenId}`);
+
+  let roundLine = `Round ${publicState.round}`;
+  if (publicState.winner) {
+    roundLine += ` — ${publicState.winner.winner} win`;
+  }
+  chatStatusRound.textContent = roundLine;
+  chatStatusRound.hidden = false;
+  chatStatusRound.className = "chat-line chat-line--status pixel-text";
+
+  if (!privateState?.roleId || !privateState.faction) {
+    chatStatusRole.textContent = "";
+    chatStatusRole.hidden = true;
+    return;
+  }
+
+  const label = ROLE_DISPLAY[privateState.roleId] ?? privateState.roleId;
+  let roleLine = `Your role: ${label}`;
+  if (privateState.teenId) {
+    roleLine += ` · ${TEEN_DISPLAY_NAMES[privateState.teenId] ?? privateState.teenId}`;
+  }
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
-    parts.push(`Seer saw seat ${t.targetSeatIndex}: ${t.faction}`);
+    roleLine += ` · Seer: seat ${t.targetSeatIndex + 1} is ${t.faction}`;
   }
-  roleHint.textContent = parts.join(" · ");
+  chatStatusRole.textContent = roleLine;
+  chatStatusRole.hidden = false;
+  chatStatusRole.className = `chat-line chat-line--status pixel-text ${roleChatToneClass(
+    privateState.roleId,
+    privateState.faction
+  )}`;
 }
 
 function nightActionTitle(roleId: string, stepId: string | null): string {
@@ -1382,7 +1426,6 @@ function applyPortraitFill(el: HTMLElement): void {
 
 function renderPortraitSlots(): void {
   applyPortraitFill(introPortraitFill);
-  applyPortraitFill(matchPortraitFill);
 }
 
 function renderWaitingLobby(): void {
@@ -1395,11 +1438,12 @@ function renderWaitingLobby(): void {
   lobbyWaitingPanel.hidden = false;
   matchStage.classList.add("match-stage--dimmed");
   lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
-  phaseBannerText.textContent = "Waiting for players";
-  roleHint.textContent =
+  phaseBannerText.textContent = "WAITING";
+  updateChatStatus(
     fillCount < required
       ? `${required - fillCount} more to start`
-      : "Assigning the WITCH!";
+      : "Assigning the WITCH!"
+  );
 }
 
 function render(): void {
@@ -1409,12 +1453,13 @@ function render(): void {
   renderWaitingLobby();
   if (publicState.phase === "lobby") {
     readyBtn.hidden = true;
+    updateChatStatus();
     renderCircle();
     renderPortraitSlots();
     return;
   }
   readyBtn.hidden = true;
-  renderRole();
+  updateChatStatus();
   renderNight();
   renderDayVote();
   renderCircle();
