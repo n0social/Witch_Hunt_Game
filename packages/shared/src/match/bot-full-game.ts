@@ -114,10 +114,7 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
 
         let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
         if (seat.roleId === "herbalist") {
-          const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "herbalist");
-          if (legal.length && rng() > 0.35) {
-            action = { kind: "target", seatIndex: pickRandom(legal, rng) };
-          }
+          action = { kind: "pass" };
         } else if (seat.roleId === "seer") {
           const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "seer");
           if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
@@ -201,6 +198,10 @@ export function runBotFullGame(options?: {
   for (const bot of roster) {
     const seat = engine.join(bot.playerId, bot.displayName);
     if (seat === null) errors.push(`join failed: ${bot.playerId}`);
+  }
+
+  if (options?.rng) {
+    engine.forceDeal(options.rng);
   }
 
   if (engine.state.phase !== "day" || engine.state.dayVoteOpen) {
