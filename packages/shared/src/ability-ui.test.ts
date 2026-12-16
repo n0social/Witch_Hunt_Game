@@ -53,8 +53,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "witch",
       true,
-      [],
-      false,
       false,
       null
     );
@@ -71,8 +69,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "wayfarer",
       true,
-      [],
-      false,
       false,
       null
     );
@@ -87,8 +83,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "constable",
       true,
-      [],
-      false,
       false,
       null
     );
@@ -100,8 +94,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "constable",
       true,
-      [],
-      false,
       false,
       null
     );
@@ -115,8 +107,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "seer",
       true,
-      [],
-      false,
       false,
       null
     );
@@ -128,8 +118,6 @@ describe("buildVoteAbilityPanelState", () => {
       0,
       "seer",
       true,
-      [],
-      false,
       false,
       null
     );

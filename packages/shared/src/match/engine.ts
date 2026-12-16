@@ -32,7 +32,6 @@ import {
 } from "./night.js";
 import {
   buildNightStepsForDeck,
-  nightActionStepId,
   parseNightActionStepId,
   stepId,
 } from "./night-steps.js";
@@ -965,8 +964,6 @@ export class MatchEngine {
       seatIndex,
       seat?.roleId ?? null,
       seat?.alive ?? false,
-      [],
-      false,
       covenLocked,
       myCoven
     );

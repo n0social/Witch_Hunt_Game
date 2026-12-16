@@ -132,8 +132,6 @@ export function buildVoteAbilityPanelState(
   seatIndex: number,
   roleId: RoleId | null,
   alive: boolean,
-  nightLegalTargets: number[],
-  nightCanPass: boolean,
   covenKillVoteLocked: boolean,
   myCovenKillTarget: number | null
 ): VoteAbilityPanelState {

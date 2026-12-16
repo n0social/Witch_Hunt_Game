@@ -292,18 +292,6 @@ export class MatchRoom {
     }
   }
 
-  private hasEligiblePlayer(step: (typeof this.engine.state.nightSteps)[0]): boolean {
-    return this.engine.state.seats.some(
-      (s) =>
-        s.alive &&
-        s.roleId &&
-        ((step.kind === "role_wake" && step.roleId === s.roleId) ||
-          ((step.kind === "coven_meet" || step.kind === "coven_kill") &&
-            s.roleId &&
-            factionOf(s.roleId) === "coven"))
-    );
-  }
-
   private purgeLobbyGhostSeats(): void {
     if (this.engine.state.phase !== "lobby") {
       this.lobbyGhostSince.clear();

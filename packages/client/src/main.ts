@@ -1316,9 +1316,8 @@ function updateChatStatus(lobbyHint?: string): void {
   chatStatusRound.className = "chat-line chat-line--status pixel-text";
 
   if (!privateState?.roleId) {
-    chatStatusRole.textContent =
-      publicState.phase === "lobby" ? "" : "Your role is being assigned…";
-    chatStatusRole.hidden = publicState.phase === "lobby";
+    chatStatusRole.textContent = "Your role is being assigned…";
+    chatStatusRole.hidden = false;
     chatStatusRole.className = "chat-line chat-line--status pixel-text";
     return;
   }
@@ -1406,7 +1405,7 @@ function syncAbilityArmContext(): void {
   if (!privateState?.voteAbility) return;
   const nightKey =
     publicState?.phase === "night"
-      ? `r${publicState.round}:${privateState.night?.stepEndsAtMs ?? ""}`
+      ? `r${publicState.round}:${publicState.night?.stepEndsAtMs ?? ""}`
       : (privateState.night?.stepId ?? "");
   const key = `${publicState?.phase ?? ""}:${publicState?.day?.subphase ?? ""}:${nightKey}:${privateState.voteAbility.ability.submitted}`;
   if (key !== abilityArmContextKey) {
