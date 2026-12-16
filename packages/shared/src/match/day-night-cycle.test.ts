@@ -10,6 +10,7 @@ import {
 const TIMER_CFG = {
   discussionMs: 30_000,
   voteMs: 45_000,
+  hagCastMs: 15_000,
   nightStepMs: 45_000,
   instantTimers: false,
   deckVersion: "v3" as const,
@@ -53,6 +54,17 @@ describe("day/night cycle (engine)", () => {
     vi.useRealTimers();
   });
 
+  it("uses default hagCastMs (15s) for Village Hag cast-out", () => {
+    const engine = new MatchEngine("cycle-hag-ms", { instantTimers: false });
+    expect(engine.config.hagCastMs).toBe(15_000);
+    fillLobby(engine);
+    skipIntroDay(engine);
+    engine.endNight();
+    engine.resolveDayVote();
+    if (!engine.state.hagCastOpen) return;
+    expect(engine.state.phaseEndsAtMs).toBe(Date.now() + 15_000);
+  });
+
   it("schedules discussionMs on intro day only", () => {
     const engine = new MatchEngine("cycle-intro", { ...TIMER_CFG });
     const t0 = Date.now();
@@ -65,7 +77,7 @@ describe("day/night cycle (engine)", () => {
     expect(engine.state.phaseEndsAtMs).toBe(t0 + TIMER_CFG.discussionMs);
   });
 
-  it("intro → night (nightStepMs) → vote day (voteMs) → hag (voteMs) → night", () => {
+  it("intro → night (nightStepMs) → vote day (voteMs) → hag (hagCastMs) → night", () => {
     const engine = new MatchEngine("cycle-full", { ...TIMER_CFG });
     fillLobby(engine);
 
@@ -93,7 +105,7 @@ describe("day/night cycle (engine)", () => {
     } else {
       expect(engine.state.hagCastOpen).toBe(true);
       expect(engine.state.phase).toBe("day");
-      expect(engine.state.phaseEndsAtMs).toBe(Date.now() + TIMER_CFG.voteMs);
+      expect(engine.state.phaseEndsAtMs).toBe(Date.now() + TIMER_CFG.hagCastMs);
 
       engine.state.hagCastTarget = null;
       engine.resolveHagCastOut();

@@ -522,6 +522,7 @@ function bannerForPhase(): string {
       return "NIGHT";
     case "day":
       if (publicState.day.subphase === "vote") return "VOTING";
+      if (publicState.day.subphase === "hag_cast") return "Day - Village Hag";
       return "DAY";
     case "ended":
       return publicState.winner
