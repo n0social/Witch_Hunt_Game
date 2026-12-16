@@ -105,3 +105,24 @@ export async function joinLobbySeat(
   }
   return { ok: false, message: "Circle is full" };
 }
+
+export async function vacateLobbySeat(postId: string, userId: string): Promise<boolean> {
+  for (let i = 0; i < SEATS_MAX; i++) {
+    const key = seatKey(postId, i);
+    const existing = await redis.get(key);
+    if (existing === userId) {
+      await redis.del(key);
+      await redis.hDel(lobbyKey(postId), [`seat:${i}:name`]);
+      return true;
+    }
+  }
+  return false;
+}
+
+export async function findLobbySeatForUser(
+  postId: string,
+  userId: string
+): Promise<LobbyOccupant | null> {
+  const occupants = await readLobbyOccupants(postId);
+  return occupants.find((o) => o.userId === userId) ?? null;
+}

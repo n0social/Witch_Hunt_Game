@@ -4,7 +4,12 @@
  */
 
 import { connectRealtime } from "@devvit/web/client";
-import type { MatchTransport, MatchActionResult } from "@witch-hunt/shared";
+import type {
+  ChatLineMessage,
+  MatchActionResult,
+  MatchTransport,
+  MatchTransportListeners,
+} from "@witch-hunt/shared";
 import {
   devvitPrivateToEnvelope,
   devvitStateToPublicEnvelope,
@@ -16,6 +21,8 @@ import type {
   InitResponse,
   JoinLobbyResponse,
   MatchActionResponse,
+  MatchChatHistoryResponse,
+  MatchChatResponse,
   MatchStateResponse,
 } from "../../shared/api.js";
 
@@ -33,10 +40,19 @@ function toDevvitSnapshot(state: MatchStateResponse): DevvitMatchStateSnapshot {
 
 export function createDevvitMatchTransport(): MatchTransport & {
   init(): Promise<InitResponse>;
+  fetchChatHistory(): Promise<ChatLineMessage[]>;
 } {
   let cachedInit: InitResponse | null = null;
+  let listeners: MatchTransportListeners = {};
 
   return {
+    setListeners(next) {
+      listeners = next;
+    },
+    async fetchChatHistory() {
+      const res = await readJson<MatchChatHistoryResponse>(await fetch("/api/match/chat"));
+      return res.lines;
+    },
     async init() {
       if (cachedInit) return cachedInit;
       const init = await readJson<InitResponse>(await fetch("/api/init"));
@@ -77,11 +93,16 @@ export function createDevvitMatchTransport(): MatchTransport & {
       }
     },
     subscribePublicState(postId, onState) {
-      const connection = connectRealtime<MatchStateResponse>({
+      const connection = connectRealtime<MatchStateResponse | ChatLineMessage>({
         channel: postId,
         onMessage: (msg) => {
-          if (msg && typeof msg === "object" && msg.type === "match_state") {
+          if (!msg || typeof msg !== "object" || !("type" in msg)) return;
+          if (msg.type === "match_state") {
             onState(devvitStateToPublicEnvelope(toDevvitSnapshot(msg)));
+            return;
+          }
+          if (msg.type === "chat_line") {
+            listeners.onServerMessage?.(msg);
           }
         },
       });
@@ -103,6 +124,40 @@ export function createDevvitMatchTransport(): MatchTransport & {
       }
       if (msg.type === "join") {
         return { ok: false, reason: "not_supported" };
+      }
+      if (msg.type === "chat") {
+        try {
+          const res = await readJson<MatchChatResponse>(
+            await fetch("/api/match/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: msg.text }),
+            })
+          );
+          if (!res.ok) {
+            return {
+              ok: false,
+              reason: "rejected",
+              code: res.code,
+              message: res.message,
+            };
+          }
+          return { ok: true };
+        } catch (e) {
+          return {
+            ok: false,
+            reason: "disconnected",
+            message: e instanceof Error ? e.message : "request failed",
+          };
+        }
+      }
+      if (msg.type === "leave_match") {
+        try {
+          await readJson(await fetch("/api/match/leave", { method: "POST" }));
+          return { ok: true };
+        } catch {
+          return { ok: false, reason: "disconnected" };
+        }
       }
       try {
         const res = await readJson<MatchActionResponse>(

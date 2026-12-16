@@ -2,6 +2,7 @@ import "./witch-hunt.css";
 
 import { CLIENT_VERSION } from "@witch-hunt/shared";
 import { renderApp } from "./bootstrap-dom.js";
+import { useState } from "react";
 import type { SeatRingMode } from "./SeatRing.js";
 import { SeatRing } from "./SeatRing.js";
 import { useWitchHuntSession } from "./hooks/useWitchHuntSession.js";
@@ -25,7 +26,12 @@ function Game() {
     join,
     ready,
     sendClientMessage,
+    sendChat,
+    leaveMatch,
+    chatLines,
   } = useWitchHuntSession();
+
+  const [chatDraft, setChatDraft] = useState("");
 
   const seatsMax = init?.seatsMax ?? match?.lobby.required ?? 8;
   const seatsFilled = match?.lobby.fillCount ?? init?.seatsFilled ?? 0;
@@ -134,6 +140,45 @@ function Game() {
                 <button type="button" className="kit-btn" onClick={handlePass}>
                   Pass
                 </button>
+              )}
+              {joined && (
+                <div className="devvit-chat">
+                  <ul className="devvit-chat-log muted" aria-live="polite">
+                    {chatLines.map((line) => (
+                      <li key={`${line.atMs}-${line.senderName}`}>
+                        <strong>{line.senderName}</strong>: {line.text}
+                      </li>
+                    ))}
+                  </ul>
+                  <form
+                    className="devvit-chat-compose"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const text = chatDraft.trim();
+                      if (!text) return;
+                      setChatDraft("");
+                      void sendChat(text);
+                    }}
+                  >
+                    <input
+                      className="display-name devvit-chat-input"
+                      value={chatDraft}
+                      maxLength={240}
+                      placeholder="Whisper to the circle…"
+                      onChange={(e) => setChatDraft(e.target.value)}
+                    />
+                    <button type="submit" className="kit-btn">
+                      Send
+                    </button>
+                  </form>
+                  <button
+                    type="button"
+                    className="kit-btn devvit-leave-btn"
+                    onClick={() => void leaveMatch()}
+                  >
+                    Leave circle
+                  </button>
+                </div>
               )}
               {privateState?.voteAbility?.ability.available && (
                 <button

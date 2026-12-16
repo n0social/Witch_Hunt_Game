@@ -2,6 +2,7 @@
 
 import type {
   AbilityChromeState,
+  ChatLineMessage,
   CircleVoteChromeState,
   ClientMessage,
   MatchPhase,
@@ -153,6 +154,28 @@ export type MatchActionResponse = {
 
 export type MatchActionRequest = {
   message: ClientMessage;
+};
+
+export type MatchChatRequest = {
+  text: string;
+};
+
+export type MatchChatResponse = {
+  type: "match_chat";
+  ok: boolean;
+  line?: ChatLineMessage;
+  code?: string;
+  message?: string;
+};
+
+export type MatchChatHistoryResponse = {
+  type: "match_chat_history";
+  lines: ChatLineMessage[];
+};
+
+export type MatchLeaveResponse = {
+  type: "match_leave";
+  ok: boolean;
 };
 
 export type ApiError = {

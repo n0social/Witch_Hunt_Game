@@ -27,5 +27,8 @@ export function useWitchHuntSession() {
     setDisplayName: client.setDisplayName,
     seatsFilled: client.seatsFilled,
     sendClientMessage: client.sendClientMessage,
+    sendChat: client.sendChat,
+    leaveMatch: client.leaveMatch,
+    chatLines: client.chatLines,
   };
 }

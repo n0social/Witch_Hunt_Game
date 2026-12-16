@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   emptyMatchClientView,
+  type ChatLineMessage,
   type ClientMessage,
   type MatchActionResult,
   type MatchClientView,
   type MatchTransport,
+  type ServerMessage,
 } from "@witch-hunt/shared";
+import { devvitChatVisibleInView } from "../devvit-chat-filter.js";
+import type { createDevvitMatchTransport } from "../transport/match-transport.js";
+
+type DevvitTransport = ReturnType<typeof createDevvitMatchTransport>;
 
 type MatchClientState = {
   loading: boolean;
@@ -14,9 +20,21 @@ type MatchClientState = {
   displayName: string;
   channelId: string | null;
   view: MatchClientView;
+  chatLines: ChatLineMessage[];
 };
 
+function mergeChatLine(prev: ChatLineMessage[], line: ChatLineMessage): ChatLineMessage[] {
+  if (prev.some((p) => p.atMs === line.atMs && p.text === line.text && p.senderName === line.senderName)) {
+    return prev;
+  }
+  const next = [...prev, line];
+  if (next.length > 80) return next.slice(-80);
+  return next;
+}
+
 export function useMatchClient(transport: MatchTransport) {
+  const devvitTransport = transport as DevvitTransport;
+  const viewRef = useRef<MatchClientView>(emptyMatchClientView());
   const [state, setState] = useState<MatchClientState>({
     loading: true,
     error: null,
@@ -24,7 +42,23 @@ export function useMatchClient(transport: MatchTransport) {
     displayName: "",
     channelId: null,
     view: emptyMatchClientView(),
+    chatLines: [],
   });
+
+  viewRef.current = state.view;
+
+  useEffect(() => {
+    transport.setListeners?.({
+      onServerMessage: (msg: ServerMessage) => {
+        if (msg.type !== "chat_line") return;
+        if (!devvitChatVisibleInView(msg, viewRef.current)) return;
+        setState((s) => ({
+          ...s,
+          chatLines: mergeChatLine(s.chatLines, msg),
+        }));
+      },
+    });
+  }, [transport]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +109,19 @@ export function useMatchClient(transport: MatchTransport) {
     });
   }, [state.channelId, transport]);
 
+  const refreshChat = useCallback(async () => {
+    const lines = await devvitTransport.fetchChatHistory?.();
+    if (!lines?.length) return;
+    const view = viewRef.current;
+    const filtered = lines.filter((line) => devvitChatVisibleInView(line, view));
+    setState((s) => ({ ...s, chatLines: filtered }));
+  }, [devvitTransport]);
+
+  useEffect(() => {
+    if (!state.joined) return;
+    void refreshChat();
+  }, [state.joined, refreshChat]);
+
   const join = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
@@ -92,6 +139,7 @@ export function useMatchClient(transport: MatchTransport) {
           private: privateSnap ?? s.view.private,
         },
       }));
+      await refreshChat();
     } catch (e) {
       setState((s) => ({
         ...s,
@@ -99,7 +147,7 @@ export function useMatchClient(transport: MatchTransport) {
         error: e instanceof Error ? e.message : "Join failed",
       }));
     }
-  }, [state.displayName, transport]);
+  }, [state.displayName, transport, refreshChat]);
 
   const ready = useCallback(async () => {
     const res = await transport.sendReady();
@@ -119,6 +167,28 @@ export function useMatchClient(transport: MatchTransport) {
     return res;
   }, [transport]);
 
+  const leaveMatch = useCallback(async () => {
+    const res = await transport.sendClientMessage({ type: "leave_match" });
+    if (res.ok) {
+      setState((s) => ({
+        ...s,
+        joined: false,
+        chatLines: [],
+        view: emptyMatchClientView(),
+      }));
+    }
+    return res;
+  }, [transport]);
+
+  useEffect(() => {
+    if (!state.joined) return;
+    const onPageHide = () => {
+      void fetch("/api/match/leave", { method: "POST", keepalive: true });
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, [state.joined]);
+
   const setDisplayName = useCallback((displayName: string) => {
     setState((s) => ({ ...s, displayName }));
   }, []);
@@ -135,6 +205,19 @@ export function useMatchClient(transport: MatchTransport) {
         }
         return res;
       }
+      if (msg.type === "leave_match") {
+        setState((s) => ({
+          ...s,
+          joined: false,
+          chatLines: [],
+          view: emptyMatchClientView(),
+        }));
+        return res;
+      }
+      if (msg.type === "chat" && res.ok) {
+        await refreshChat();
+        return res;
+      }
       const [publicSnap, privateSnap] = await Promise.all([
         transport.fetchPublicState?.() ?? null,
         transport.fetchPrivateState?.() ?? null,
@@ -149,7 +232,12 @@ export function useMatchClient(transport: MatchTransport) {
       }));
       return res;
     },
-    [transport]
+    [transport, refreshChat]
+  );
+
+  const sendChat = useCallback(
+    (text: string) => sendClientMessage({ type: "chat", text }),
+    [sendClientMessage]
   );
 
   const seatsFilled = useMemo(() => {
@@ -163,7 +251,9 @@ export function useMatchClient(transport: MatchTransport) {
     seatsFilled,
     join,
     ready,
+    leaveMatch,
     setDisplayName,
     sendClientMessage,
+    sendChat,
   };
 }

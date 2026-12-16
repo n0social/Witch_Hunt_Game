@@ -11,7 +11,11 @@ import {
 } from "@witch-hunt/shared";
 import type { MatchPrivateResponse } from "../../shared/api.js";
 import { loadMatchEngine, saveMatchEngine } from "./engine-store.js";
-import { readLobbyOccupants, readLobbySnapshot } from "./lobby-store.js";
+import {
+  readLobbyOccupants,
+  readLobbySnapshot,
+  vacateLobbySeat,
+} from "./lobby-store.js";
 import { broadcastMatchState } from "./realtime-lobby.js";
 import { applyClientMessageOnEngine } from "./match-client-actions.js";
 
@@ -364,4 +368,26 @@ export async function runMatchAction(
   await saveMatchEngine(postId, engine);
   await broadcastMatchState(postId);
   return { ok: true, engine, privateRefresh: applied.privateRefresh };
+}
+
+export async function runMatchLeave(
+  postId: string,
+  userId: string
+): Promise<{ ok: boolean; message?: string }> {
+  await vacateLobbySeat(postId, userId);
+
+  let engine = await loadMatchEngine(postId);
+  if (!engine) {
+    await broadcastMatchState(postId);
+    return { ok: true };
+  }
+
+  if (engine.seatByPlayer(userId)) {
+    engine.playerDeparted(userId);
+    advanceEngineTimers(engine);
+    await saveMatchEngine(postId, engine);
+  }
+
+  await broadcastMatchState(postId);
+  return { ok: true };
 }

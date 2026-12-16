@@ -47,6 +47,9 @@ npm run launch       # deploy + devvit publish (review)
 | `GET /api/match/private` | Per-user role/journal (authenticated `userId`) |
 | `POST /api/match/ready` | Mark ready; can force deal when circle full |
 | `POST /api/match/action` | Gameplay `{ message: ClientMessage }` (votes, night, hag, ability) |
+| `GET /api/match/chat` | Chat history visible to the current user |
+| `POST /api/match/chat` | Send in-post chat (`{ text }`) — realtime `chat_line` fan-out |
+| `POST /api/match/leave` | Vacate seat / `playerDeparted` (also on `pagehide` from client) |
 | `POST /api/match/tick` | Explicit timer advance + realtime broadcast |
 
 ## Moderator setup

@@ -8,10 +8,15 @@ import type {
   JoinLobbyResponse,
   MatchActionRequest,
   MatchActionResponse,
+  MatchChatHistoryResponse,
+  MatchChatRequest,
+  MatchChatResponse,
+  MatchLeaveResponse,
   MatchPrivateResponse,
   MatchReadyResponse,
   MatchStateResponse,
 } from "../../shared/api.js";
+import { handlePostChat, handleReadChat } from "../core/match-chat-facade.js";
 import { joinLobbySeat, readLobbySnapshot } from "../core/lobby-store.js";
 import { buildMatchStateResponse } from "../core/match-state.js";
 import {
@@ -20,6 +25,7 @@ import {
   getEngineWithTimerAdvance,
   mutateEngine,
   runMatchAction,
+  runMatchLeave,
   toMatchPrivateResponse,
   trySealLobby,
 } from "../core/match-authority.js";
@@ -196,4 +202,51 @@ api.post("/match/action", async (c) => {
     ok: true,
     private: privateSnap,
   });
+});
+
+api.get("/match/chat", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+  const lines = await handleReadChat(postId, userId);
+  return c.json<MatchChatHistoryResponse>({ type: "match_chat_history", lines });
+});
+
+api.post("/match/chat", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as MatchChatRequest | null;
+  const text = typeof body?.text === "string" ? body.text : "";
+  const result = await handlePostChat(postId, userId, text);
+  if (!result.ok) {
+    return c.json<MatchChatResponse>(
+      {
+        type: "match_chat",
+        ok: false,
+        code: result.code,
+        message: result.message,
+      },
+      400
+    );
+  }
+  return c.json<MatchChatResponse>({
+    type: "match_chat",
+    ok: true,
+    line: result.line,
+  });
+});
+
+api.post("/match/leave", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+  const { ok } = await runMatchLeave(postId, userId);
+  if (!ok) {
+    return c.json<ApiError>({ status: "error", message: "Leave failed" }, 400);
+  }
+  return c.json<MatchLeaveResponse>({ type: "match_leave", ok: true });
 });
