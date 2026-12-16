@@ -31,7 +31,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   witch: {
-    description: "You are Coven. After the first night you join a hidden kill vote — majority chooses one victim.",
+    description: "You are Coven.",
     votingNotes: [],
   },
   nymph: {
@@ -51,7 +51,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   black_scribe: {
-    description: "Investigate one player at night; only you see the truth.",
+    description:
+      "Black Ledger Scribe: each night read one soul — a role hint, or gibberish ink if they are Coven.",
     votingNotes: [],
   },
   false_witness: {
@@ -157,22 +158,21 @@ export function roleJournalLinesOnDayVoteOpen(
   roleId: RoleId,
   voteDayNumber: number
 ): string[] {
-  const lines: string[] = [
-    "Day vote is open — tap who you think is Coven (majority burns them).",
-  ];
+  if (roleId === "village_hag") {
+    return [];
+  }
+  const lines: string[] = [];
+  if (roleId !== "constable" && roleId !== "elder") {
+    lines.push("Day vote is open — tap who you think is Coven (majority burns them).");
+  }
   if (roleId === "elder") {
     lines.push(
-      "Day vote is open — remember, your vote counts twice toward execution."
+      "Day vote is open — your ballot counts twice toward the burn."
     );
   }
   if (roleId === "witchfinder" && voteDayNumber >= 2) {
     lines.push(
       "Vote day: you may take your Witch Hunter shot now (separate from the pile-on vote)."
-    );
-  }
-  if (roleId === "wayfarer" || roleId === "doubter") {
-    lines.push(
-      "Vote day: your tap helps burn who the circle thinks is Coven. The Hag may exile someone after vote day closes."
     );
   }
   return lines;
@@ -187,11 +187,35 @@ export function roleJournalLinesOnHagCastOpen(): string[] {
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
   if (roleId === "pretender") {
     return [
-      "False Convert — listen on coven chat; you do not see the witches and cannot submit a kill vote.",
+      "False Convert — listen on coven chat; you cannot join the kill vote.",
     ];
   }
-  if (factionOf(roleId) !== "coven") return [];
-  return [
-    "Coven kill step: vote with your sister witch(es). Majority selects the victim.",
-  ];
+  if (roleId === "black_scribe") {
+    return [];
+  }
+  if (roleId === "witch") {
+    return [
+      "Night kill vote: tap a victim — majority among witches chooses who dies.",
+    ];
+  }
+  if (factionOf(roleId) === "coven") {
+    return ["Night kill vote: tap a victim for the shared coven kill (majority rules)."];
+  }
+  return [];
+}
+
+/** One batch of owner reminders at night open (deal copy is not repeated here). */
+export function roleJournalLinesOnNightBegin(roleId: RoleId): string[] {
+  const lines: string[] = [];
+  if (roleId === "black_scribe") {
+    lines.push(
+      "Ledger: tap one player for a hint (gibberish if they are Coven), then join the coven kill vote if you choose."
+    );
+  }
+  lines.push(...roleJournalLinesOnCovenKillStep(roleId));
+  return lines;
+}
+
+export function roleJournalLinesOnHagCastBlocked(): string[] {
+  return ["Circle vote ended — the Village Hag is choosing cast-out (or pass). You cannot vote until the next day."];
 }

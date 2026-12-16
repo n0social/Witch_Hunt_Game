@@ -11,16 +11,17 @@ import {
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { legalHagCastTargets, tallyDayVotes } from "./day.js";
-import { nextSeerHint, type SeerHintRotation } from "../seer-hints.js";
+import { nextInvestigationHint, type SeerHintRotation } from "../seer-hints.js";
 import {
   abilityJournalLineOnArm,
   buildVoteAbilityPanelState,
 } from "../ability-ui.js";
 import {
-  roleJournalLinesOnCovenKillStep,
   roleJournalLinesOnDayVoteOpen,
   roleJournalLinesOnDeal,
+  roleJournalLinesOnHagCastBlocked,
   roleJournalLinesOnHagCastOpen,
+  roleJournalLinesOnNightBegin,
 } from "../role-briefing.js";
 import {
   emptyNightActions,
@@ -64,6 +65,8 @@ export type MatchEngineState = {
     number,
     { confessorSeatIndex: number; teenId: TeenId }
   >;
+  pendingScribeResults: Map<number, { targetSeatIndex: number; hint: string }>;
+  scribeHintRotations: Map<number, SeerHintRotation>;
   playerJournal: Map<number, string[]>;
   witchHunterVoteUsed: boolean;
   dayVotes: Map<number, number | null>;
@@ -135,6 +138,8 @@ export class MatchEngine {
       pendingConfessorResults: new Map(),
       confessorHintRotations: new Map(),
       pendingConfessorReveals: new Map(),
+      pendingScribeResults: new Map(),
+      scribeHintRotations: new Map(),
       playerJournal: new Map(),
       witchHunterVoteUsed: false,
       dayVotes: new Map(),
@@ -166,6 +171,7 @@ export class MatchEngine {
     const trimmed = line.trim();
     if (!trimmed) return;
     const prev = this.state.playerJournal.get(seatIndex) ?? [];
+    if (prev.includes(trimmed)) return;
     this.state.playerJournal.set(seatIndex, [...prev, trimmed]);
   }
 
@@ -488,8 +494,8 @@ export class MatchEngine {
     this.state.nightNumber++;
     this.log("Bow your heads. The sanctum keeps its secrets.");
     for (const seat of this.state.seats) {
-      if (!seat.roleId || !seatIsLivingCoven(seat)) continue;
-      for (const line of roleJournalLinesOnCovenKillStep(seat.roleId)) {
+      if (!seat.alive || !seat.roleId) continue;
+      for (const line of roleJournalLinesOnNightBegin(seat.roleId)) {
         this.pushPlayerJournal(seat.seatIndex, line);
       }
     }
@@ -592,6 +598,20 @@ export class MatchEngine {
       }
       return null;
     }
+    if (key === "black_scribe") {
+      if (seat.roleId !== "black_scribe") return "not_eligible";
+      if (this.state.nightActions.scribePassed || this.state.nightActions.scribeTarget !== null) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.scribePassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "black_scribe");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.scribeTarget = action.seatIndex;
+      }
+      return null;
+    }
     return "wrong_step";
   }
 
@@ -668,12 +688,17 @@ export class MatchEngine {
     this.state.pendingSeerResults = new Map();
     this.state.pendingConfessorResults = new Map();
     this.state.pendingConfessorReveals = new Map();
+    this.state.pendingScribeResults = new Map();
     if (!this.state.nightActions.seerPassed && this.state.nightActions.seerTarget !== null) {
       const seerSeat = this.state.seats.find((s) => s.alive && s.roleId === "seer");
       const target = this.state.seats[this.state.nightActions.seerTarget];
       if (seerSeat && target?.alive && target.roleId) {
         const rot = this.state.seerHintRotations.get(seerSeat.seatIndex) ?? new Map();
-        const { hint, rotation } = nextSeerHint(target.roleId, rot);
+        const { hint, rotation } = nextInvestigationHint(
+          "seer",
+          target.roleId,
+          rot
+        );
         this.state.seerHintRotations.set(seerSeat.seatIndex, rotation);
         this.state.pendingSeerResults.set(seerSeat.seatIndex, {
           targetSeatIndex: this.state.nightActions.seerTarget,
@@ -691,7 +716,11 @@ export class MatchEngine {
       if (confessorSeat && target?.alive && target.roleId && confessorSeat.teenId) {
         const rot =
           this.state.confessorHintRotations.get(confessorSeat.seatIndex) ?? new Map();
-        const { hint, rotation } = nextSeerHint(target.roleId, rot);
+        const { hint, rotation } = nextInvestigationHint(
+          "confessor",
+          target.roleId,
+          rot
+        );
         this.state.confessorHintRotations.set(confessorSeat.seatIndex, rotation);
         this.state.pendingConfessorResults.set(confessorSeat.seatIndex, {
           targetSeatIndex: targetIdx,
@@ -709,6 +738,31 @@ export class MatchEngine {
         this.pushPlayerJournal(
           targetIdx,
           `The Confessor leaned close — you glimpse their face: ${confessorName}. Hint: ${hint}`
+        );
+      }
+    }
+    if (
+      !this.state.nightActions.scribePassed &&
+      this.state.nightActions.scribeTarget !== null
+    ) {
+      const scribeSeat = this.state.seats.find((s) => s.alive && s.roleId === "black_scribe");
+      const targetIdx = this.state.nightActions.scribeTarget;
+      const target = this.state.seats[targetIdx];
+      if (scribeSeat && target?.alive && target.roleId) {
+        const rot = this.state.scribeHintRotations.get(scribeSeat.seatIndex) ?? new Map();
+        const { hint, rotation } = nextInvestigationHint(
+          "black_scribe",
+          target.roleId,
+          rot
+        );
+        this.state.scribeHintRotations.set(scribeSeat.seatIndex, rotation);
+        this.state.pendingScribeResults.set(scribeSeat.seatIndex, {
+          targetSeatIndex: targetIdx,
+          hint,
+        });
+        this.pushPlayerJournal(
+          scribeSeat.seatIndex,
+          `Ledger on ${this.seatDisplayName(targetIdx)}: ${hint}`
         );
       }
     }
@@ -849,10 +903,9 @@ export class MatchEngine {
           this.pushPlayerJournal(seat.seatIndex, line);
         }
       } else {
-        this.pushPlayerJournal(
-          seat.seatIndex,
-          "Circle vote is closed. The Village Hag now chooses cast-out (or passes) — you cannot pile-on vote until the next day."
-        );
+        for (const line of roleJournalLinesOnHagCastBlocked()) {
+          this.pushPlayerJournal(seat.seatIndex, line);
+        }
       }
     }
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);

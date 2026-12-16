@@ -1,4 +1,5 @@
 import type { RoleId } from "./constants.js";
+import { factionOf } from "./win.js";
 
 /** Hints are misleading or unreadable for these roles. */
 export const SEER_GARBLED_ROLE_IDS = new Set<RoleId>(["herbalist", "witch", "nymph"]);
@@ -127,6 +128,55 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
 
 /** Per-seer seat: how many times they have consulted hints for each role bucket (cycles 0..2). */
 export type SeerHintRotation = Map<RoleId, number>;
+
+const GENERIC_GARBLED_HINTS: readonly [string, string, string] = [
+  "░▒▓█▓▒░ the vision refuses a name ░▒▓",
+  "⌇⌇⌇ static where truth should be ⌇⌇⌇",
+  "∿∿∿ wrong-side omen ∿∿∿",
+];
+
+/** Pilgrim investigators: non-pilgrim targets garble. Scribe: Coven targets garble. */
+export function shouldGarbleInvestigationTarget(
+  investigatorRoleId: RoleId,
+  targetRoleId: RoleId
+): boolean {
+  const targetFaction = factionOf(targetRoleId);
+  if (investigatorRoleId === "black_scribe") {
+    return targetFaction === "coven";
+  }
+  if (
+    investigatorRoleId === "seer" ||
+    investigatorRoleId === "confessor" ||
+    investigatorRoleId === "binder"
+  ) {
+    return targetFaction !== "pilgrim";
+  }
+  return SEER_GARBLED_ROLE_IDS.has(targetRoleId);
+}
+
+export function nextInvestigationHint(
+  investigatorRoleId: RoleId,
+  targetRoleId: RoleId,
+  rotation: SeerHintRotation
+): { hint: string; rotation: SeerHintRotation } {
+  if (shouldGarbleInvestigationTarget(investigatorRoleId, targetRoleId)) {
+    const cycleIndex = rotation.get(targetRoleId) ?? 0;
+    const next = new Map(rotation);
+    next.set(targetRoleId, (cycleIndex + 1) % 3);
+    if (SEER_GARBLED_ROLE_IDS.has(targetRoleId)) {
+      const key = targetRoleId as "herbalist" | "witch" | "nymph";
+      return {
+        hint: GARBLED_HINT_CYCLES[key][cycleIndex % 3]!,
+        rotation: next,
+      };
+    }
+    return {
+      hint: GENERIC_GARBLED_HINTS[cycleIndex % 3]!,
+      rotation: next,
+    };
+  }
+  return nextSeerHint(targetRoleId, rotation);
+}
 
 export function nextSeerHint(
   targetRoleId: RoleId,

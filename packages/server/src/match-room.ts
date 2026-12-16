@@ -516,8 +516,10 @@ export class MatchRoom {
       }
     }
     const seerResult =
-      seat && seat.roleId === "seer"
-        ? (this.engine.state.pendingSeerResults.get(seat.seatIndex) ?? null)
+      seat && (seat.roleId === "seer" || seat.roleId === "black_scribe")
+        ? (seat.roleId === "seer"
+            ? this.engine.state.pendingSeerResults.get(seat.seatIndex)
+            : this.engine.state.pendingScribeResults.get(seat.seatIndex)) ?? null
         : null;
     const ministerNote =
       seat && seat.roleId === "constable"

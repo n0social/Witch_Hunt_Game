@@ -121,6 +121,11 @@ const ABILITY_COPY: Partial<
     description: "Question one soul (each night you may act once).",
     nightLabel: "Question",
   },
+  black_scribe: {
+    label: "Read ledger",
+    description: "Read one soul — role hint, or gibberish if they are Coven.",
+    nightLabel: "Read ledger",
+  },
 };
 
 export function abilityJournalLineOnArm(label: string, description: string): string {
@@ -211,6 +216,27 @@ export function buildVoteAbilityPanelState(
   }
 
   if (eng.phase === "night") {
+    if (
+      roleId === "black_scribe" &&
+      !na.scribePassed &&
+      na.scribeTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "black_scribe");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "black_scribe"),
+      };
+    } else {
     const covenKillVoter =
       ROLE_FACTION[roleId] === "coven" && roleId !== "pretender";
     if (covenKillVoter) {
@@ -306,6 +332,7 @@ export function buildVoteAbilityPanelState(
         kind: "night_action",
         stepId: nightActionStepId(r, "confessor"),
       };
+    }
     }
   }
 

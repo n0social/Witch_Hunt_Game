@@ -14,6 +14,13 @@ describe("rolePlayerBrief", () => {
 });
 
 describe("roleJournalLinesOnDeal", () => {
+  it("witch deal avoids repeating night kill copy", () => {
+    const text = roleJournalLinesOnDeal("witch").join(" ");
+    expect(text).toContain("Coven");
+    expect(text).not.toContain("Coven kill step");
+    expect(text).not.toContain("sister witch");
+  });
+
   it("starts with role title", () => {
     const lines = roleJournalLinesOnDeal("seer");
     expect(lines[0]).toContain("Seer");
