@@ -122,6 +122,17 @@ const displayName = resolveInitialDisplayName();
 
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
+const DEFAULT_FEEDBACK_URL =
+  "https://github.com/n0social/Witch_Hunt_Game/issues/new/choose";
+const introFeedbackBtn = document.getElementById(
+  "intro-feedback-btn",
+) as HTMLAnchorElement | null;
+if (introFeedbackBtn) {
+  introFeedbackBtn.href =
+    (import.meta.env.VITE_FEEDBACK_URL as string | undefined) ||
+    DEFAULT_FEEDBACK_URL;
+}
+
 const phaseBannerText = document.getElementById("phase-banner-text")!;
 const countdownEl = document.getElementById("countdown")!;
 const chatStatusRound = document.getElementById("chat-status-round")!;
