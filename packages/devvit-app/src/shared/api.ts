@@ -198,4 +198,5 @@ export type MatchProfileResponse = {
 export type ApiError = {
   status: "error";
   message: string;
+  code?: string;
 };

@@ -61,6 +61,21 @@ npm run launch       # deploy + devvit publish (review)
 - **Web (droplet):** universal chat + per-lobby match chat over WebSockets.
 - **Reddit Devvit:** **match-local chat only** (`POST /api/match/chat` + realtime `chat_line` on the post channel). Players who want global chat use the standalone site outside the post.
 
+## HTTP security (parity with droplet)
+
+`src/server/security/` enforces the same bounds as the standalone server WebSocket/HTTP stack:
+
+| Control | Value | Routes |
+| --- | --- | --- |
+| JSON body max | 64 KiB | All `POST /api/*` match + lobby handlers |
+| Gameplay frame max | 16 KiB serialized `message` | `POST /api/match/action` (WS `message_too_large`) |
+| Chat text | 500 chars + blocklist | `POST /api/match/chat` (`validateChatText`) |
+| Rate limit `match_msg` | 35 / 10s per `userId`+`postId` | `match/action`, `match/chat` (WS flood parity) |
+| Rate limit `match_write` | 40 / 60s | `lobby/join`, `match/profile`, `match/ready`, `match/leave`, `match/tick` |
+| Rate limit `match_presence` | 15 / 60s | `match/presence` (30s client heartbeat) |
+
+Counters use **Redis** `incrBy` + `expire` (fixed window); on Redis errors the limiter falls back to in-process sliding windows. Errors return `{ status: "error", message, code? }` with HTTP **429** (`rate_limited`), **413** (`body_too_large` / `message_too_large`), or **400** (`bad_json`).
+
 ## Moderator setup
 
 1. Install the app on your subreddit (playtest or approved version).

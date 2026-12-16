@@ -37,6 +37,13 @@ import {
 } from "../core/match-authority.js";
 import { broadcastMatchState } from "../core/realtime-lobby.js";
 import { saveMatchEngine } from "../core/engine-store.js";
+import {
+  bodyParseErrorResponse,
+  enforceUserRateLimit,
+  readBoundedJsonBody,
+  securityErrorResponse,
+} from "../security/http-guards.js";
+import { wsPayloadTooLarge } from "../security/http-limits.js";
 
 export const api = new Hono();
 
@@ -83,7 +90,12 @@ api.post("/lobby/join", async (c) => {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
 
-  const body = (await c.req.json().catch(() => ({}))) as { displayName?: string };
+  const limited = await enforceUserRateLimit(c, "match_write", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+  const body = parsed.value as { displayName?: string };
   const name =
     typeof body.displayName === "string" && body.displayName.trim()
       ? body.displayName.trim()
@@ -121,6 +133,13 @@ api.post("/match/presence", async (c) => {
   if (!postId || !userId) {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
+
+  const limited = await enforceUserRateLimit(c, "match_presence", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+
   const { ok } = await runMatchPresence(postId, userId);
   if (!ok) {
     return c.json<MatchPresenceResponse>({ type: "match_presence", ok: false }, 400);
@@ -133,7 +152,13 @@ api.post("/match/profile", async (c) => {
   if (!postId || !userId) {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
-  const body = (await c.req.json().catch(() => null)) as MatchProfileRequest | null;
+
+  const limited = await enforceUserRateLimit(c, "match_write", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+  const body = parsed.value as MatchProfileRequest | null;
   const displayName = typeof body?.displayName === "string" ? body.displayName : "";
   const result = await runMatchProfileUpdate(postId, userId, displayName);
   if (!result.ok) {
@@ -155,10 +180,19 @@ api.post("/match/profile", async (c) => {
 });
 
 api.post("/match/tick", async (c) => {
-  const { postId } = context;
+  const { postId, userId } = context;
   if (!postId) {
     return c.json<ApiError>({ status: "error", message: "postId required" }, 400);
   }
+
+  if (userId) {
+    const limited = await enforceUserRateLimit(c, "match_write", userId, postId);
+    if (limited) return limited;
+  }
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+
   await maybePurgeLobbyGhosts(postId);
   const engine = await getEngineWithTimerAdvance(postId);
   if (engine) {
@@ -176,6 +210,12 @@ api.post("/match/ready", async (c) => {
   if (!postId || !userId) {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
+
+  const limited = await enforceUserRateLimit(c, "match_write", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
 
   const { ok, message } = await mutateEngine(postId, (engine) => {
     if (engine.state.phase !== "lobby") {
@@ -218,10 +258,25 @@ api.post("/match/action", async (c) => {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
 
-  const body = (await c.req.json().catch(() => null)) as MatchActionRequest | null;
+  const limited = await enforceUserRateLimit(c, "match_msg", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+  const body = parsed.value as MatchActionRequest | null;
   const message = body?.message;
   if (!message || typeof message !== "object" || !("type" in message)) {
     return c.json<ApiError>({ status: "error", message: "message required" }, 400);
+  }
+
+  let serializedMessage: string;
+  try {
+    serializedMessage = JSON.stringify(message);
+  } catch {
+    return c.json<ApiError>({ status: "error", message: "message required", code: "bad_json" }, 400);
+  }
+  if (wsPayloadTooLarge(serializedMessage)) {
+    return securityErrorResponse(c, "message_too_large", "Message too large", 413);
   }
 
   const { ok, code, message: errMsg, engine, privateRefresh } = await runMatchAction(
@@ -271,7 +326,13 @@ api.post("/match/chat", async (c) => {
   if (!postId || !userId) {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
-  const body = (await c.req.json().catch(() => null)) as MatchChatRequest | null;
+
+  const limited = await enforceUserRateLimit(c, "match_msg", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+  const body = parsed.value as MatchChatRequest | null;
   const text = typeof body?.text === "string" ? body.text : "";
   const result = await handlePostChat(postId, userId, text);
   if (!result.ok) {
@@ -297,6 +358,13 @@ api.post("/match/leave", async (c) => {
   if (!postId || !userId) {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
+
+  const limited = await enforceUserRateLimit(c, "match_write", userId, postId);
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+
   const { ok } = await runMatchLeave(postId, userId);
   if (!ok) {
     return c.json<ApiError>({ status: "error", message: "Leave failed" }, 400);
