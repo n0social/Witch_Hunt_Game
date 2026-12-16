@@ -41,6 +41,6 @@ bash scripts/deploy/push-production.sh
 
 First-time on the droplet: copy `witch-hunt.env.example` → `/etc/witch-hunt.env`, install Caddy from the example, run `harden-droplet.sh`, enable `witch-hunt.service`.
 
-**Hostname without buying a domain:** see [public-url-and-feedback.md](./public-url-and-feedback.md).
+**Hostname without buying a domain:** see [duckdns-setup.md](./duckdns-setup.md).
 
 **Debug scan / test checklist:** [security-audit.md](./security-audit.md)

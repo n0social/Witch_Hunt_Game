@@ -41,62 +41,40 @@ SSH_OPTS=(-i "$KEYFILE" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyCh
 
 echo "Installing DuckDNS + Caddy for ${PUBLIC_HOST} on ${SSH_LOGIN}@${HOST} …"
 
-ssh "${SSH_OPTS[@]}" "${SSH_LOGIN}@${HOST}" "sudo bash -s" <<REMOTE
+# DuckDNS official Linux flow: ~/duckdns/duck.sh + cron every 5 minutes
+ssh "${SSH_OPTS[@]}" "${SSH_LOGIN}@${HOST}" bash -s <<REMOTE
 set -euo pipefail
 DUCKDNS_DOMAIN='${DUCKDNS_DOMAIN}'
 DUCKDNS_TOKEN='${WITCH_HUNT_DUCKDNS_TOKEN}'
-PUBLIC_HOST='${PUBLIC_HOST}'
 
-install -d -m 0755 /etc/systemd/system
+command -v curl >/dev/null || { echo "curl missing on server" >&2; exit 1; }
 
-cat >/etc/witch-hunt-duckdns.env <<EOF
-DUCKDNS_DOMAIN=\${DUCKDNS_DOMAIN}
-DUCKDNS_TOKEN=\${DUCKDNS_TOKEN}
-EOF
-chmod 600 /etc/witch-hunt-duckdns.env
+mkdir -p "\${HOME}/duckdns"
+cat >"\${HOME}/duckdns/duck.sh" <<EOS
+#!/bin/bash
+echo url="https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAIN}&token=\${DUCKDNS_TOKEN}&ip=" | curl -k -o \${HOME}/duckdns/duck.log -K -
+EOS
+chmod 700 "\${HOME}/duckdns/duck.sh"
 
-cat >/usr/local/bin/witch-hunt-duckdns-update.sh <<'EOS'
-#!/usr/bin/env bash
+CRON_LINE='*/5 * * * * ~/duckdns/duck.sh >/dev/null 2>&1'
+( crontab -l 2>/dev/null | grep -v 'duckdns/duck.sh' || true; echo "\${CRON_LINE}" ) | crontab -
+
+"\${HOME}/duckdns/duck.sh"
+if grep -q OK "\${HOME}/duckdns/duck.log" 2>/dev/null; then
+  echo "DuckDNS update OK (see ~/duckdns/duck.log)"
+else
+  echo "DuckDNS update returned KO — check token and that subdomain exists on duckdns.org" >&2
+  cat "\${HOME}/duckdns/duck.log" 2>/dev/null || true
+  exit 1
+fi
+REMOTE
+
+ssh "${SSH_OPTS[@]}" "${SSH_LOGIN}@${HOST}" "sudo bash -s" <<'REMOTE'
 set -euo pipefail
-# shellcheck disable=SC1091
-source /etc/witch-hunt-duckdns.env
-curl -fsS "https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAIN}&token=\${DUCKDNS_TOKEN}&ip=" >/dev/null
-EOS
-chmod 755 /usr/local/bin/witch-hunt-duckdns-update.sh
-
-cat >/etc/systemd/system/witch-hunt-duckdns.service <<'EOS'
-[Unit]
-Description=Witch Hunt DuckDNS IP update
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/witch-hunt-duckdns-update.sh
-EOS
-
-cat >/etc/systemd/system/witch-hunt-duckdns.timer <<'EOS'
-[Unit]
-Description=Refresh DuckDNS every 5 minutes
-
-[Timer]
-OnBootSec=30s
-OnUnitActiveSec=5min
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOS
-
-systemctl daemon-reload
-systemctl enable --now witch-hunt-duckdns.timer
-/usr/local/bin/witch-hunt-duckdns-update.sh && echo "DuckDNS update OK"
-
 if command -v ufw >/dev/null; then
   ufw allow 80/tcp >/dev/null 2>&1 || true
   ufw allow 443/tcp >/dev/null 2>&1 || true
 fi
-
 if [[ ! -f /etc/caddy/Caddyfile ]]; then
   echo "Caddy not installed at /etc/caddy/Caddyfile" >&2
   exit 1

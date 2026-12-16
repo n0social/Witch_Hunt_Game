@@ -14,15 +14,15 @@ You do **not** need to buy a domain on a registrar to leave the raw IP:
 | **Cloudflare Tunnel** | Free tier | Yes | No open ports required; optional custom domain when you buy one later. |
 | **Buy a domain later** | Paid | Yes | Point A/AAAA at the droplet; same Caddy + Let’s Encrypt flow as `Caddyfile.example`. |
 
-**Production hostname:** `https://www.witchhunt.duckdns.org` (DuckDNS subdomain `www.witchhunt`).
+**Production hostname:** `https://www.witchhunt.duckdns.org`
+
+Step-by-step (sign-in, token, cron script): **[duckdns-setup.md](./duckdns-setup.md)**.
 
 From a Cloud Agent with deploy SSH + `WITCH_HUNT_DUCKDNS_TOKEN` in secrets:
 
 ```bash
 bash scripts/deploy/install-duckdns-edge.sh
 ```
-
-That installs a DuckDNS timer, writes `/etc/caddy/Caddyfile` from `scripts/deploy/caddy-witchhunt-duckdns.conf`, and reloads Caddy for Let’s Encrypt HTTPS.
 
 The Node app stays on `127.0.0.1:8787`; only the edge hostname changes.
 
