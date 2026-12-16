@@ -1,9 +1,12 @@
 import "./witch-hunt.css";
 
-import { CLIENT_VERSION } from "@witch-hunt/shared";
+import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
 import { renderApp } from "./bootstrap-dom.js";
 import { useState } from "react";
+import { GlobalChatPanel } from "./components/GlobalChatPanel.js";
 import { MatchChatPanel } from "./components/MatchChatPanel.js";
+import { SeatRing } from "./SeatRing.js";
+import { useGlobalChat } from "./hooks/useGlobalChat.js";
 import { NightHints } from "./components/NightHints.js";
 import { VoteAbilityRail } from "./components/VoteAbilityRail.js";
 import { WinOverlay } from "./components/WinOverlay.js";
@@ -36,8 +39,13 @@ function Game() {
   } = useWitchHuntSession();
 
   const [chatDraft, setChatDraft] = useState("");
+  const [globalDraft, setGlobalDraft] = useState("");
   const [nameDraft, setNameDraft] = useState("");
   const [muted, setMuted] = useState(isAudioMuted);
+
+  const globalChatEnabled = Boolean(init?.globalChatAvailable);
+  const globalChat = useGlobalChat(globalChatEnabled, displayName);
+  const canGlobalChat = validateDisplayName(displayName.trim()).ok;
 
   const seatsMax = init?.seatsMax ?? match?.lobby.required ?? 8;
   const seatsFilled = match?.lobby.fillCount ?? init?.seatsFilled ?? 0;
@@ -87,6 +95,35 @@ function Game() {
             Seats {seatsFilled} / {seatsMax}
             {init.subredditName ? ` · r/${init.subredditName}` : null}
           </p>
+
+          {globalChatEnabled && (
+            <GlobalChatPanel
+              lines={globalChat.lines}
+              draft={globalDraft}
+              error={globalChat.error}
+              disabled={!canGlobalChat || globalChat.sending}
+              onDraftChange={setGlobalDraft}
+              onSend={() => {
+                const text = globalDraft.trim();
+                if (!text) return;
+                void globalChat.send(text).then((ok) => {
+                  if (ok) setGlobalDraft("");
+                });
+              }}
+            />
+          )}
+
+          {joined && lobbyReady && match && privateState && (
+            <SeatRing
+              seats={match.seats}
+              selfName={displayName}
+              selfSeatIndex={privateState.seatIndex}
+              seatsMax={seatsMax}
+              publicState={match}
+              privateState={privateState}
+              abilityArmed={false}
+            />
+          )}
 
           {inMatch && privateState && (
             <>

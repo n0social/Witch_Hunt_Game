@@ -98,36 +98,50 @@ export class UniversalChatHub {
     }
 
     if (msg.type !== "chat" || typeof msg.text !== "string") return;
-    if (!peer.canSendChat || !peer.displayName) {
+    const sent = this.postChatFromSender(peer.displayName, peer.canSendChat, msg.text);
+    if (!sent.ok) {
       const err: ServerMessage = {
         type: "error",
-        code: "display_name_required",
-        message: "Set a valid display name to chat",
+        code: sent.code,
+        message: sent.message,
       };
       if (peer.ws.readyState === peer.ws.OPEN) {
         peer.ws.send(JSON.stringify(err));
       }
       return;
     }
-    const parsed = validateChatText(msg.text);
+  }
+
+  /** HTTP / Devvit proxy — same rules as WebSocket `chat`. */
+  postChatFromSender(
+    displayName: string,
+    canSendChat: boolean,
+    rawText: string
+  ):
+    | { ok: true; line: ChatLineMessage }
+    | { ok: false; code: string; message: string } {
+    if (!canSendChat || !displayName) {
+      return {
+        ok: false,
+        code: "display_name_required",
+        message: "Set a valid display name to chat",
+      };
+    }
+    const parsed = validateChatText(rawText);
     if (!parsed.ok) {
-      const err: ServerMessage = {
-        type: "error",
+      return {
+        ok: false,
         code: parsed.code === "moderated" ? "moderated_chat" : "invalid_chat",
         message:
           parsed.code === "moderated"
             ? "Message blocked by sanctum moderation."
             : "Message is empty or too long.",
       };
-      if (peer.ws.readyState === peer.ws.OPEN) {
-        peer.ws.send(JSON.stringify(err));
-      }
-      return;
     }
     const line: ChatLineMessage = {
       type: "chat_line",
       channel: "universal",
-      senderName: peer.displayName,
+      senderName: displayName,
       text: parsed.text,
       atMs: Date.now(),
     };
@@ -136,6 +150,11 @@ export class UniversalChatHub {
       this.history.shift();
     }
     this.broadcast(line);
+    return { ok: true, line };
+  }
+
+  readHistory(): ChatLineMessage[] {
+    return [...this.history];
   }
 
   private broadcast(line: ChatLineMessage): void {

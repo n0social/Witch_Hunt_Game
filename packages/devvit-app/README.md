@@ -56,10 +56,19 @@ npm run launch       # deploy + devvit publish (review)
 
 ### Chat scope (Devvit vs web)
 
-**Global / universal Reddit chat** (pre-match lobby browser on the standalone site) uses the droplet WebSocket hub at [https://witchhunt.duckdns.org](https://witchhunt.duckdns.org). The in-feed Devvit shell **cannot** open that `wss://` endpoint — Reddit’s iframe CSP only allows `/api/*` on Reddit’s origin ([HTTP fetch / network policy](../../docs/research/devvit-reddit-games-packaging.md)). There is no supported Devvit proxy for the universal chat WebSocket.
+**Global / universal chat** on the standalone site uses droplet `platform: "web"` sessions + WebSocket (`/ws?channel=universal`) or HTTP (`GET/POST /api/chat/universal`). Session JWTs must allow `platform: "web"` in `@witch-hunt/shared` `isSessionClaims` (same fix as the droplet).
 
-- **Web (droplet):** universal chat + per-lobby match chat over WebSockets.
-- **Reddit Devvit:** **match-local chat only** (`POST /api/match/chat` + realtime `chat_line` on the post channel). Players who want global chat use the standalone site outside the post.
+Reddit’s iframe **cannot** open droplet `wss://` (CSP). Devvit bridges global chat server-side:
+
+| Route | Role |
+| --- | --- |
+| `GET /api/global/chat` | Poll droplet `GET /api/chat/universal` (history) |
+| `POST /api/global/chat` | Mint/cache `web` session (`rd-{userId}`), `POST` send to droplet |
+
+Set `WITCH_HUNT_WEB_ORIGIN` (default `https://witchhunt.duckdns.org`; `0` / `off` disables bridge). `/api/init` exposes `globalChatAvailable`.
+
+- **Web (droplet):** universal + per-lobby match chat over WebSockets (+ HTTP universal for proxies).
+- **Reddit Devvit:** global chat via bridge above + **post-local** match chat (`POST /api/match/chat` + realtime).
 
 ## HTTP security (parity with droplet)
 

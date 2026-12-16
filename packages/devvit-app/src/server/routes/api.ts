@@ -18,8 +18,16 @@ import type {
   MatchProfileResponse,
   MatchReadyResponse,
   MatchStateResponse,
+  GlobalChatHistoryResponse,
+  GlobalChatRequest,
+  GlobalChatResponse,
 } from "../../shared/api.js";
 import { handlePostChat, handleReadChat } from "../core/match-chat-facade.js";
+import {
+  fetchWebGlobalChatHistory,
+  isWebGlobalChatEnabled,
+  postWebGlobalChat,
+} from "../core/web-global-chat.js";
 import { joinLobbySeat, readLobbySnapshot } from "../core/lobby-store.js";
 import { buildMatchStateResponse } from "../core/match-state.js";
 import {
@@ -81,6 +89,58 @@ api.get("/init", async (c) => {
     lobbyStatus: snapshot.lobbyStatus,
     seatsFilled: snapshot.seatsFilled,
     seatsMax: snapshot.seatsMax,
+    globalChatAvailable: isWebGlobalChatEnabled(),
+  });
+});
+
+api.get("/global/chat", async (c) => {
+  if (!isWebGlobalChatEnabled()) {
+    return c.json<GlobalChatHistoryResponse>({ type: "global_chat_history", lines: [] });
+  }
+  const limited = await enforceUserRateLimit(c, "match_msg", context.userId ?? "anon", context.postId ?? "global-read");
+  if (limited) return limited;
+  const lines = await fetchWebGlobalChatHistory();
+  return c.json<GlobalChatHistoryResponse>({ type: "global_chat_history", lines });
+});
+
+api.post("/global/chat", async (c) => {
+  const { postId, userId } = context;
+  if (!userId) {
+    return c.json<ApiError>({ status: "error", message: "user required" }, 401);
+  }
+  if (!isWebGlobalChatEnabled()) {
+    return c.json<GlobalChatResponse>({
+      type: "global_chat",
+      ok: false,
+      code: "global_chat_disabled",
+      message: "Global chat is unavailable",
+    });
+  }
+  const limited = await enforceUserRateLimit(c, "match_msg", userId, postId ?? "global-send");
+  if (limited) return limited;
+
+  const parsed = await readBoundedJsonBody(c);
+  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
+  const body = parsed.value as GlobalChatRequest;
+  const text = typeof body.text === "string" ? body.text : "";
+  const displayName =
+    typeof body.displayName === "string" && body.displayName.trim()
+      ? body.displayName.trim()
+      : "Pilgrim";
+
+  const result = await postWebGlobalChat(userId, displayName, text);
+  if (!result.ok) {
+    return c.json<GlobalChatResponse>({
+      type: "global_chat",
+      ok: false,
+      code: result.code,
+      message: result.message,
+    });
+  }
+  return c.json<GlobalChatResponse>({
+    type: "global_chat",
+    ok: true,
+    line: result.line,
   });
 });
 
@@ -101,7 +161,15 @@ api.post("/lobby/join", async (c) => {
       ? body.displayName.trim()
       : "Pilgrim";
 
-  const result = await joinLobbySeat(postId, userId, name);
+  const validated = validateDisplayName(name);
+  if (!validated.ok) {
+    return c.json<ApiError>(
+      { status: "error", message: validated.code, code: validated.code },
+      400
+    );
+  }
+
+  const result = await joinLobbySeat(postId, userId, validated.name);
   if (!result.ok) {
     return c.json<ApiError>({ status: "error", message: result.message }, 400);
   }

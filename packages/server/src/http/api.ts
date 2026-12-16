@@ -11,6 +11,7 @@ import type { SessionService } from "../auth/session-service.js";
 import type { SessionRequestBody } from "../auth/platform-auth.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
 import type { UniversalChatHub } from "../chat/universal-chat-hub.js";
+import { resolveUniversalChatIdentity } from "../security/universal-chat-connect.js";
 import { verifyJoinToken } from "../auth/join-token.js";
 import {
   clientIp,
@@ -72,6 +73,49 @@ export function createApiHandler(deps: ApiDeps) {
     const isWrite = req.method !== "GET" && req.method !== "HEAD";
     if (!apiReadLimiter.allow(ip) || (isWrite && !apiWriteLimiter.allow(ip))) {
       json(res, 429, { error: "rate_limited" });
+      return true;
+    }
+
+    if (req.method === "GET" && path === "/api/chat/universal") {
+      json(res, 200, { type: "universal_chat_history", lines: universalChat.readHistory() });
+      return true;
+    }
+
+    if (req.method === "POST" && path === "/api/chat/universal") {
+      const rawBody = await readJsonBody(req, res);
+      if (rawBody === null) return true;
+      const body = rawBody as {
+        sessionToken?: string;
+        text?: string;
+        displayName?: string;
+      };
+      const sessionToken =
+        typeof body.sessionToken === "string" ? body.sessionToken.trim() : "";
+      const identity = resolveUniversalChatIdentity(
+        sessions,
+        sessionToken,
+        typeof body.displayName === "string" ? body.displayName : null
+      );
+      if (!identity.ok) {
+        json(res, 401, { error: identity.reason });
+        return true;
+      }
+      universalChat.updateDisplayName(
+        identity.playerId,
+        identity.displayName,
+        identity.canSendChat
+      );
+      const text = typeof body.text === "string" ? body.text : "";
+      const sent = universalChat.postChatFromSender(
+        identity.displayName,
+        identity.canSendChat,
+        text
+      );
+      if (!sent.ok) {
+        json(res, 400, { error: sent.code, message: sent.message });
+        return true;
+      }
+      json(res, 200, { ok: true, line: sent.line });
       return true;
     }
 

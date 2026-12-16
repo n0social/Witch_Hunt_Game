@@ -67,6 +67,15 @@ describe("UniversalChatHub", () => {
     httpServer.close();
   });
 
+  it("postChatFromSender broadcasts without a websocket peer", () => {
+    const hub = new UniversalChatHub();
+    const sent = hub.postChatFromSender("Alice", true, "http path");
+    expect(sent.ok).toBe(true);
+    if (!sent.ok) return;
+    expect(sent.line.channel).toBe("universal");
+    expect(hub.readHistory()).toHaveLength(1);
+  });
+
   it("accepts profile_update before chat send", async () => {
     const hub = new UniversalChatHub();
     const { httpServer, wss } = mountHub(hub);

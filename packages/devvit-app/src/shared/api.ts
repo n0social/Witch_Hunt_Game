@@ -22,7 +22,20 @@ export type InitResponse = {
   lobbyStatus: "waiting" | "open";
   seatsFilled: number;
   seatsMax: number;
+  /** Reddit iframe can proxy droplet universal chat over Devvit server fetch. */
+  globalChatAvailable: boolean;
 };
+
+export type GlobalChatHistoryResponse = {
+  type: "global_chat_history";
+  lines: ChatLineMessage[];
+};
+
+export type GlobalChatRequest = { text: string; displayName: string };
+
+export type GlobalChatResponse =
+  | { type: "global_chat"; ok: true; line: ChatLineMessage }
+  | { type: "global_chat"; ok: false; code: string; message: string };
 
 export type JoinLobbyResponse = {
   type: "join_lobby";
