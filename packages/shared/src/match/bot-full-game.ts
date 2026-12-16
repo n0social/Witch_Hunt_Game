@@ -116,8 +116,10 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
           if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
         } else if (seat.roleId === "constable") {
           const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "constable");
-          const witchSeat = engine.state.seats.find((s) => s.alive && s.roleId === "witch");
-          const target = witchSeat?.seatIndex ?? (legal[0] ?? null);
+          const witchSeat = engine.state.seats.find(
+            (s) => s.alive && s.roleId === "witch" && legal.includes(s.seatIndex)
+          );
+          const target = witchSeat?.seatIndex ?? legal[0] ?? null;
           if (target !== null) action = { kind: "target", seatIndex: target };
         }
 
