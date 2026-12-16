@@ -403,9 +403,6 @@ body {
   display: none !important;
 }
 
-.chat-stack--in-rail:not(.chat-collapsed) .chat-stack-toggle {
-  margin-top: auto;
-}
 
 .chat-stack-toggle {
   align-self: flex-end;
@@ -843,13 +840,20 @@ body {
 
 .match-rail .match-chat-scroll {
   flex: 1 1 auto;
-  min-height: min(42vh, 420px);
+  min-height: 5.5rem;
   max-height: none;
+  overflow-y: auto;
 }
 
 .chat-stack--in-rail .vote-rail:not([hidden]) {
   flex: 0 0 auto;
-  max-height: min(300px, 38vh);
+  max-height: min(260px, 32vh);
+  overflow-y: auto;
+}
+
+.chat-stack--in-rail .chat-stack-toggle {
+  flex-shrink: 0;
+  margin-top: auto;
 }
 
 .hud-minimal {
