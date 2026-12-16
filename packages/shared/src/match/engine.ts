@@ -819,7 +819,7 @@ export class MatchEngine {
       );
     }
 
-    if (this.state.phase === "ended") {
+    if (this.state.winner) {
       return;
     }
 

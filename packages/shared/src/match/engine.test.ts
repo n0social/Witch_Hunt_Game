@@ -4,7 +4,6 @@ import { LOBBY_SIZE } from "../constants.js";
 import { nightActionStepId } from "./night-steps.js";
 import {
   legalCovenKillTargets,
-  seatIsLivingCoven,
   seatParticipatesInCovenKillVote,
 } from "./night.js";
 
