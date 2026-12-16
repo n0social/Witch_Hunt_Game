@@ -16,3 +16,4 @@ export * from "./match/night.js";
 export * from "./match/night-steps.js";
 export * from "./match/engine.js";
 export * from "./ability-ui.js";
+export * from "./dev-roles.js";

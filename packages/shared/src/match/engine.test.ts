@@ -213,6 +213,24 @@ describe("Herbalist salve", () => {
   });
 });
 
+describe("Dev mechanics", () => {
+  it("devSetPlayerRole replaces journal with Your role is line", () => {
+    const engine = new MatchEngine("m-dev-role", {
+      instantTimers: true,
+      devMechanics: true,
+      skipAutoDealOnFull: true,
+    });
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      engine.join(i === 0 ? "sky" : `bot-${i}`, `P${i}`);
+    }
+    engine.devStartMatchWithBots();
+    engine.devSetPlayerRole("sky", "constable");
+    const journal = engine.playerJournalForSeat(0)!;
+    expect(journal[0]).toContain("Your role is the Minister");
+    expect(engine.state.seats[0]?.roleId).toBe("constable");
+  });
+});
+
 describe("Day vote", () => {
   it("rejects vote during intro day", () => {
     const engine = new MatchEngine("m-intro-vote", { instantTimers: true });

@@ -1,6 +1,7 @@
 import {
   isDevBotPlayerId,
   isDevMechanicsLobby,
+  isDevSelectableRole,
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
   type ClientMessage,
@@ -274,6 +275,7 @@ export class MatchRoom {
       case "dev_advance_phase":
       case "dev_toggle_timer_pause":
       case "dev_cycle_role":
+      case "dev_set_role":
       case "dev_reset_lobby": {
         if (!this.engine.config.devMechanics) break;
         if (msg.type === "dev_start_match") {
@@ -284,6 +286,16 @@ export class MatchRoom {
           this.engine.devTogglePhaseTimerPause();
         } else if (msg.type === "dev_cycle_role") {
           this.engine.devCyclePlayerRole(playerId);
+        } else if (msg.type === "dev_set_role") {
+          if (!isDevSelectableRole(msg.roleId)) {
+            this.sendTo(playerId, {
+              type: "error",
+              code: "invalid_role",
+              message: "Unknown role",
+            });
+            break;
+          }
+          this.engine.devSetPlayerRole(playerId, msg.roleId);
         } else if (msg.type === "dev_reset_lobby") {
           this.engine.devResetToLobby();
         }

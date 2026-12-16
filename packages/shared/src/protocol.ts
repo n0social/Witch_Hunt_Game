@@ -29,6 +29,7 @@ export type ClientMessage =
   | { type: "dev_advance_phase" }
   | { type: "dev_toggle_timer_pause" }
   | { type: "dev_cycle_role" }
+  | { type: "dev_set_role"; roleId: RoleId }
   | { type: "dev_reset_lobby" };
 
 /** Real-time chat line — not mixed into Cantor log */

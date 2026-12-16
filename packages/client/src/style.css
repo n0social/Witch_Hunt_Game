@@ -559,6 +559,33 @@ body {
   background: #3d2a52;
 }
 
+.match-dev-toolbar .dev-role-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border);
+  background: rgba(12, 10, 18, 0.92);
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #f0e6dc;
+}
+
+.match-dev-toolbar .dev-role-picker-label {
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.match-dev-toolbar .dev-role-select {
+  max-width: min(12rem, 42vw);
+  font: inherit;
+  color: inherit;
+  background: #1a1524;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 0.15rem 0.25rem;
+}
+
 .chat-stack--in-rail {
   position: relative;
   right: auto;

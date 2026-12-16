@@ -398,6 +398,42 @@ export class MatchEngine {
     }
   }
 
+  /** Reset once-per-match charges so each dev role pick can exercise abilities fresh. */
+  private devResetOncePerMatchFlags(): void {
+    this.state.herbalistSalveUsed = false;
+    this.state.ministerAccusationUsed = false;
+    this.state.seerInvestigationUsed = false;
+    this.state.witchHunterVoteUsed = false;
+    this.state.hagCastConsumed = false;
+    this.state.hagCastTarget = undefined;
+    this.state.nightActions = emptyNightActions();
+    this.state.covenKillVoteLocked = new Set();
+    this.state.dayVoteLocked = new Set();
+    this.state.dayVotes = new Map();
+  }
+
+  devSetPlayerRole(playerId: string, roleId: RoleId): RoleId | null {
+    const seat = this.seatByPlayer(playerId);
+    if (!seat || isDevBotPlayerId(playerId)) return null;
+    if (this.state.phase === "lobby") {
+      this.devStartMatchWithBots();
+    }
+    const seated = this.seatByPlayer(playerId);
+    if (!seated) return null;
+    seated.roleId = roleId;
+    seated.alive = true;
+    seated.revealedRoleId = null;
+    seated.castOutImmune = false;
+    if (!seated.teenId) {
+      seated.teenId = ALL_TEEN_IDS[seated.seatIndex % ALL_TEEN_IDS.length]!;
+    }
+    if (this.config.devMechanics) {
+      this.devResetOncePerMatchFlags();
+    }
+    this.state.playerJournal.set(seated.seatIndex, roleJournalLinesOnDeal(roleId));
+    return roleId;
+  }
+
   devCyclePlayerRole(playerId: string): RoleId | null {
     const seat = this.seatByPlayer(playerId);
     if (!seat || isDevBotPlayerId(playerId)) return null;
@@ -406,22 +442,11 @@ export class MatchEngine {
     }
     const seated = this.seatByPlayer(playerId);
     if (!seated) return null;
-    if (!seated.roleId) {
-      seated.roleId = DEV_ROLE_PREVIEW_CYCLE[0]!;
-    } else {
-      const idx = DEV_ROLE_PREVIEW_CYCLE.indexOf(seated.roleId);
-      const next = DEV_ROLE_PREVIEW_CYCLE[(idx + 1) % DEV_ROLE_PREVIEW_CYCLE.length]!;
-      seated.roleId = next;
-    }
-    seated.alive = true;
-    if (!seated.teenId) {
-      seated.teenId = ALL_TEEN_IDS[seated.seatIndex % ALL_TEEN_IDS.length]!;
-    }
-    this.state.playerJournal.set(
-      seated.seatIndex,
-      roleJournalLinesOnDeal(seated.roleId)
-    );
-    return seated.roleId;
+    const current = seated.roleId ?? DEV_ROLE_PREVIEW_CYCLE[0]!;
+    const idx = DEV_ROLE_PREVIEW_CYCLE.indexOf(current);
+    const next =
+      DEV_ROLE_PREVIEW_CYCLE[(idx < 0 ? 0 : idx + 1) % DEV_ROLE_PREVIEW_CYCLE.length]!;
+    return this.devSetPlayerRole(playerId, next);
   }
 
   private runDeal(rng?: () => number): void {

@@ -27,6 +27,7 @@ import {
   teenSilhouetteKey,
   validateDisplayName,
   validateChatText,
+  devSelectableRoles,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
 
@@ -193,7 +194,7 @@ const matchDevToolbar = document.getElementById("match-dev-toolbar")!;
 const devBtnStart = document.getElementById("dev-btn-start") as HTMLButtonElement;
 const devBtnAdvance = document.getElementById("dev-btn-advance") as HTMLButtonElement;
 const devBtnPause = document.getElementById("dev-btn-pause") as HTMLButtonElement;
-const devBtnRole = document.getElementById("dev-btn-role") as HTMLButtonElement;
+const devRoleSelect = document.getElementById("dev-role-select") as HTMLSelectElement;
 const devBtnReset = document.getElementById("dev-btn-reset") as HTMLButtonElement;
 
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
@@ -218,6 +219,9 @@ let matchPlayerWasAlive = true;
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
 let lastPlayerJournalLen = 0;
+let lastPlayerJournalDigest = "";
+let devRoleSelectPopulated = false;
+let devRoleSelectSyncing = false;
 let matchEndReturnTimer: ReturnType<typeof setTimeout> | null = null;
 /** Avoid re-scheduling return while viewing the same finished match */
 let matchEndScheduledForId: string | null = null;
@@ -586,6 +590,7 @@ function clearShellChatLog(): void {
 }
 
 function clearMatchChatLog(): void {
+  lastPlayerJournalDigest = "";
   matchChatLog.innerHTML = "";
   matchGraveyardLog.innerHTML = "";
   matchPlayerWasAlive = true;
@@ -1105,7 +1110,23 @@ if (devMode) {
 devBtnStart.addEventListener("click", () => send({ type: "dev_start_match" }));
 devBtnAdvance.addEventListener("click", () => send({ type: "dev_advance_phase" }));
 devBtnPause.addEventListener("click", () => send({ type: "dev_toggle_timer_pause" }));
-devBtnRole.addEventListener("click", () => send({ type: "dev_cycle_role" }));
+function ensureDevRoleSelectOptions(): void {
+  if (devRoleSelectPopulated) return;
+  for (const { roleId, label } of devSelectableRoles()) {
+    const opt = document.createElement("option");
+    opt.value = roleId;
+    opt.textContent = label;
+    devRoleSelect.appendChild(opt);
+  }
+  devRoleSelectPopulated = true;
+}
+
+devRoleSelect.addEventListener("change", () => {
+  if (devRoleSelectSyncing) return;
+  const roleId = devRoleSelect.value as RoleId;
+  if (!roleId) return;
+  send({ type: "dev_set_role", roleId });
+});
 devBtnReset.addEventListener("click", () => send({ type: "dev_reset_lobby" }));
 
 lobbyCreateBtn.addEventListener("click", async () => {
@@ -1303,13 +1324,21 @@ function appendJournalLine(text: string, scroll = true): void {
 
 function syncPlayerJournalFromPrivate(msg: PrivateEnvelope): void {
   const lines = msg.playerJournal ?? [];
-  if (lines.length < lastPlayerJournalLen) {
+  const digest = lines.join("\n");
+  if (digest !== lastPlayerJournalDigest) {
     clearMatchChatLog();
     lastCantorLen = 0;
     lastPlayerJournalLen = 0;
+    lastPlayerJournalDigest = digest;
     if (publicState) {
       syncCantorFromSnapshot(publicState);
     }
+    for (const line of lines) {
+      appendJournalLine(line, false);
+    }
+    matchChatLog.scrollTop = matchChatLog.scrollHeight;
+    lastPlayerJournalLen = lines.length;
+    return;
   }
   for (let i = lastPlayerJournalLen; i < lines.length; i++) {
     appendJournalLine(lines[i]!);
@@ -1898,9 +1927,16 @@ function renderDevToolbar(): void {
   const show = Boolean(dev?.toolsEnabled);
   matchDevToolbar.hidden = !show;
   if (!show) return;
+  ensureDevRoleSelectOptions();
   const paused = dev!.timerPaused;
   devBtnPause.textContent = paused ? "Resume" : "Pause";
   devBtnPause.classList.toggle("dev-chip--on", paused);
+  const myRole = privateState?.roleId ?? "";
+  if (devRoleSelect.value !== myRole) {
+    devRoleSelectSyncing = true;
+    devRoleSelect.value = myRole;
+    devRoleSelectSyncing = false;
+  }
 }
 
 function renderWaitingLobby(): void {
