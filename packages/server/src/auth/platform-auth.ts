@@ -17,6 +17,13 @@ export type DevSessionBody = {
   playerId?: string;
 };
 
+/** Browser / duckdns sessions — allowed in production for universal chat. */
+export type WebSessionBody = {
+  platform: "web";
+  displayName: string;
+  playerId?: string;
+};
+
 export type FacebookSessionBody = {
   platform: "facebook";
   platformToken: string;
@@ -27,7 +34,30 @@ export type RedditSessionBody = {
   platformToken: string;
 };
 
-export type SessionRequestBody = DevSessionBody | FacebookSessionBody | RedditSessionBody;
+export type SessionRequestBody =
+  | DevSessionBody
+  | WebSessionBody
+  | FacebookSessionBody
+  | RedditSessionBody;
+
+function browserPlatformSession(
+  body: DevSessionBody | WebSessionBody,
+  platform: "dev" | "web"
+): PlatformAuthResult {
+  const displayName =
+    typeof body.displayName === "string" && body.displayName.trim()
+      ? body.displayName.trim().slice(0, 32)
+      : "Pilgrim";
+  let playerId: string = randomUUID();
+  if (typeof body.playerId === "string" && body.playerId.trim()) {
+    const trimmed = body.playerId.trim();
+    if (!isValidPlayerId(trimmed)) {
+      return { ok: false, code: "bad_request", message: "invalid playerId" };
+    }
+    playerId = trimmed;
+  }
+  return { ok: true, identity: { playerId, displayName, platform } };
+}
 
 function parseDevFbRedditTestToken(
   platform: "facebook" | "reddit",
@@ -50,6 +80,10 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
   }
   const platform = (body as { platform?: string }).platform;
 
+  if (platform === "web") {
+    return browserPlatformSession(body as WebSessionBody, "web");
+  }
+
   if (platform === "dev") {
     if (
       process.env.NODE_ENV === "production" &&
@@ -57,20 +91,7 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
     ) {
       return { ok: false, code: "bad_request", message: "dev platform auth disabled in production" };
     }
-    const b = body as DevSessionBody;
-    const displayName =
-      typeof b.displayName === "string" && b.displayName.trim()
-        ? b.displayName.trim().slice(0, 32)
-        : "Pilgrim";
-    let playerId: string = randomUUID();
-    if (typeof b.playerId === "string" && b.playerId.trim()) {
-      const trimmed = b.playerId.trim();
-      if (!isValidPlayerId(trimmed)) {
-        return { ok: false, code: "bad_request", message: "invalid playerId" };
-      }
-      playerId = trimmed;
-    }
-    return { ok: true, identity: { playerId, displayName, platform: "dev" } };
+    return browserPlatformSession(body as DevSessionBody, "dev");
   }
 
   if (platform === "facebook") {
@@ -136,5 +157,5 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
     };
   }
 
-  return { ok: false, code: "bad_request", message: "platform must be facebook, reddit, or dev" };
+  return { ok: false, code: "bad_request", message: "platform must be facebook, reddit, web, or dev" };
 }

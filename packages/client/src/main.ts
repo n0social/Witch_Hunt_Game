@@ -528,7 +528,7 @@ async function ensureGameSession(forceRefresh = false): Promise<string> {
     playerId: string;
     displayName: string;
   }>("/api/auth/session", {
-    platform: "dev",
+    platform: "web",
     displayName: hasValidDisplayName() ? activeDisplayName : "Pilgrim",
     playerId: activePlayerId,
   });
@@ -696,6 +696,9 @@ function toggleShellChat(open?: boolean): void {
     open ?? !shellChatStack.classList.contains("chat-open");
   shellChatPanel.hidden = !wantOpen;
   shellChatStack.classList.toggle("chat-open", wantOpen);
+  if (wantOpen && currentShell !== "match") {
+    syncUniversalChatForDisplayName();
+  }
 }
 
 function toggleMatchChat(open?: boolean): void {
@@ -869,9 +872,12 @@ async function openUniversalChat(retryOnAuth = true): Promise<void> {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
     if (msg.type === "chat_line" && msg.channel === "universal") {
       appendChatLine("shell", msg);
-    } else     if (msg.type === "error") {
+    } else if (msg.type === "error") {
       if (msg.code === "moderated_chat") showChatBlockedFeedback();
       else if (msg.code === "rate_limited") showChatRateLimitedFeedback();
+      else if (msg.code === "display_name_required") {
+        appendShellChatSystemLine("Set a display name to chat globally.");
+      }
     }
   });
   ws.addEventListener("close", (ev) => {
@@ -895,6 +901,17 @@ async function openUniversalChat(retryOnAuth = true): Promise<void> {
       once: true,
     });
   });
+  if (hasValidDisplayName()) {
+    sendUniversalProfileUpdate(activeDisplayName);
+  }
+}
+
+function appendShellChatSystemLine(message: string): void {
+  const li = document.createElement("li");
+  li.className = "chat-line chat-line--sanctum pixel-text";
+  li.textContent = message;
+  shellChatLog.appendChild(li);
+  shellChatLog.scrollTop = shellChatLog.scrollHeight;
 }
 
 function showChatRateLimitedFeedback(): void {
@@ -947,7 +964,13 @@ function sendChat(text: string): void {
       }
       const pendingConnect = universalChatConnectInFlight;
       if (pendingConnect) {
-        void pendingConnect.then(sendWhenOpen).catch(() => {});
+        void pendingConnect
+          .then(sendWhenOpen)
+          .catch(() => {
+            appendShellChatSystemLine("Global chat is reconnecting — try again in a moment.");
+          });
+      } else {
+        appendShellChatSystemLine("Global chat is offline — open chat again to retry.");
       }
     }
   } else if (
@@ -1347,11 +1370,9 @@ introQuitBtn.addEventListener("click", () => {
 });
 
 shellChatToggle.addEventListener("click", () => {
-  playMenuClick();
   toggleShellChat();
 });
 shellChatClose.addEventListener("click", () => {
-  playMenuClick();
   toggleShellChat(false);
 });
 
@@ -1370,7 +1391,6 @@ matchChatInput.addEventListener("keydown", (ev) => {
 });
 
 matchChatToggle.addEventListener("click", () => {
-  playMenuClick();
   toggleMatchChat();
 });
 

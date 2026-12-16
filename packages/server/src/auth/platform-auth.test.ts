@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { verifyPlatformSession } from "./platform-auth.js";
 import { SessionService } from "./session-service.js";
 
 describe("SessionService dev platform", () => {
@@ -36,6 +37,23 @@ describe("SessionService dev platform", () => {
     expect(out.ok).toBe(false);
     if (out.ok) return;
     expect(out.httpStatus).toBe(501);
+  });
+
+  it("allows web platform session in production", () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_DEV_PLATFORM_AUTH;
+    const out = verifyPlatformSession({
+      platform: "web",
+      displayName: "Sky",
+      playerId: "p1-browser-user",
+    });
+    if (prev === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prev;
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.identity.platform).toBe("web");
+    expect(out.identity.playerId).toBe("p1-browser-user");
   });
 
   it("accepts dev-fb test token when FB_APP_SECRET=dev", () => {

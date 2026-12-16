@@ -1,5 +1,5 @@
 /** Platform session — issued by POST /api/auth/session before lobby/queue join */
-export type SessionPlatform = "facebook" | "reddit" | "dev";
+export type SessionPlatform = "facebook" | "reddit" | "dev" | "web";
 
 export type SessionClaims = {
   playerId: string;
