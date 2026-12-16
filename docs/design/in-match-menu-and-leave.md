@@ -11,7 +11,7 @@
 
 ## Placement & UX
 
-- **Cogwheel** top-right on `#shell-match` (same kit family as intro `btn-settings.png`).
+- **Settings** (`btn-settings.png`) in the **phase banner** top-right — not overlaying the chat rail (replaces the old floating cog).
 - Opens a small sheet/modal with two actions:
   - **Resume** — closes the menu only. **Does not pause** timers, night steps, or votes; the match keeps running.
   - **Leave** — opens a **confirm** dialog (“Leave this match?”) → **Stay** or **Leave match** (same as disconnect).

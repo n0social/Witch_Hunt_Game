@@ -134,7 +134,6 @@ const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchPortraitFill = document.getElementById("match-portrait-fill")!;
 const matchChatStack = document.getElementById("match-chat-stack")!;
 const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
-const matchChatCollapse = document.getElementById("match-chat-collapse") as HTMLButtonElement;
 const matchChatLog = document.getElementById("match-chat-log")!;
 const matchChatInput = document.getElementById("match-chat-input") as HTMLInputElement;
 const matchChatChannel = document.getElementById("match-chat-channel")!;
@@ -471,6 +470,7 @@ function showMatchShell(): void {
   showShell("match");
   disconnectUniversalChat();
   setChatChannel("lobby");
+  matchChatStack.classList.remove("chat-collapsed");
 }
 
 function toggleShellChat(open?: boolean): void {
@@ -490,7 +490,7 @@ function setChatChannel(channel: ChatChannel): void {
   chatChannel = channel;
   const label = channel === "universal" ? "Global" : "Lobby";
   shellChatChannel.textContent = label;
-  matchChatChannel.textContent = label;
+  matchChatChannel.textContent = channel === "lobby" ? "Chat" : label;
   shellChatInput.placeholder = channel === "universal" ? "Global chat…" : "Lobby chat…";
 }
 
@@ -920,7 +920,6 @@ matchChatInput.addEventListener("keydown", (ev) => {
 });
 
 matchChatToggle.addEventListener("click", () => toggleMatchChat());
-matchChatCollapse.addEventListener("click", () => toggleMatchChat(false));
 
 function send(msg: object): void {
   if (socket?.readyState === WebSocket.OPEN) {
