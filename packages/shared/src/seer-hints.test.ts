@@ -17,4 +17,21 @@ describe("nextSeerHint", () => {
     const { hint } = nextSeerHint("witch", new Map());
     expect(hint).toContain("✦");
   });
+
+  it("cycles three distinct hints for matriarch", () => {
+    let rot = new Map();
+    const a = nextSeerHint("matriarch", rot);
+    const b = nextSeerHint("matriarch", a.rotation);
+    const c = nextSeerHint("matriarch", b.rotation);
+    expect(new Set([a.hint, b.hint, c.hint]).size).toBe(3);
+    expect(a.hint).toMatch(/veil|silence/i);
+  });
+
+  it("cycles hints for hex_thief", () => {
+    let rot = new Map();
+    const a = nextSeerHint("hex_thief", rot);
+    const b = nextSeerHint("hex_thief", a.rotation);
+    const c = nextSeerHint("hex_thief", b.rotation);
+    expect(new Set([a.hint, b.hint, c.hint]).size).toBe(3);
+  });
 });
