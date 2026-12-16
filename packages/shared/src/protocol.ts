@@ -116,4 +116,12 @@ export type PrivateEnvelope = {
     canTakeShot: boolean;
     shotUsed: boolean;
   };
+  /** Private match-chat lines for this seat only (role briefings, voting reminders). */
+  playerJournal: string[];
+  confessor: {
+    /** Confessor only — last hint this dawn */
+    hintResult: { targetSeatIndex: number; hint: string } | null;
+    /** Target only — who leaned on you and which teen they wear */
+    revealedConfessor: { confessorSeatIndex: number; teenId: TeenId } | null;
+  };
 };

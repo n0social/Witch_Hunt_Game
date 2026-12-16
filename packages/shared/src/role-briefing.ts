@@ -1,0 +1,169 @@
+import type { RoleId } from "./constants.js";
+import { ROLE_DISPLAY } from "./constants.js";
+
+/** Player-facing role card copy (match chat + private journal). */
+export type RolePlayerBrief = {
+  displayTitle: string;
+  /** One or two sentences — what the role is for. */
+  description: string;
+  /** Extra lines when this role has non-standard voting (day, night, or both). */
+  votingNotes: readonly string[];
+};
+
+const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
+  wayfarer: {
+    description: "You walk with the host and trust the light. Watch faces, speak your mind, and join the day vote.",
+    votingNotes: [],
+  },
+  doubter: {
+    description: "You swore this was only a story — same road as any Wayfarer, with a skeptic's tongue.",
+    votingNotes: [],
+  },
+  herbalist: {
+    description: "Sister of Salves: at night you may protect one pilgrim from a single kill.",
+    votingNotes: [],
+  },
+  seer: {
+    description: "At night you may inspect one soul; the sanctum answers with a hint, not a name.",
+    votingNotes: [],
+  },
+  witch: {
+    description: "You are Coven. After the first night you join a hidden kill vote — majority chooses one victim.",
+    votingNotes: [
+      "Coven kill: during the coven kill step, vote on the face grid with your sister witch(es). Majority picks the victim; this is not the day pile-on vote.",
+    ],
+  },
+  nymph: {
+    description: "Seduce one player at night; they cannot act or be killed until dawn.",
+    votingNotes: [],
+  },
+  hex_thief: {
+    description: "Block one night ability before it resolves.",
+    votingNotes: [],
+  },
+  bulwark: {
+    description: "Protect one seat at night; if they would die, you die in their stead.",
+    votingNotes: [],
+  },
+  matriarch: {
+    description: "Silence one player for the next day — named when the sun rises.",
+    votingNotes: [],
+  },
+  black_scribe: {
+    description: "Investigate one player at night; only you see the truth.",
+    votingNotes: [],
+  },
+  false_witness: {
+    description: "Smear one seat so investigators see a false witch card.",
+    votingNotes: [],
+  },
+  mad_prophet: {
+    description: "Carry an independent kill that answers to no tally.",
+    votingNotes: [],
+  },
+  mourning_witch: {
+    description: "Your kill cannot claim a mere Wayfarer.",
+    votingNotes: [
+      "Coven kill votes follow the same majority rules as other witches when you share the cauldron.",
+    ],
+  },
+  mesmerist: {
+    description: "Steer one player's day vote from the shadows.",
+    votingNotes: [],
+  },
+  witchfinder: {
+    description: "Witch Hunter: from the second vote day onward you may take one lone shot separate from the eight pile-on votes.",
+    votingNotes: [
+      "Witch Hunter shot: use the separate shot panel during day vote — not the same control as the circle execution vote. Right target kills the witch; wrong target kills you.",
+    ],
+  },
+  elder: {
+    description: "Your conscience weighs heavy: you are still one pilgrim, but the host counts your day vote twice.",
+    votingNotes: [
+      "Day vote: your ballot adds 2 toward execution on the progress bar (everyone else adds 1).",
+    ],
+  },
+  binder: {
+    description: "Investigate at night; if you find Coven, they are bound and cannot vote or act.",
+    votingNotes: [],
+  },
+  confessor: {
+    description: "At night you may softly question one soul — they receive a hint and glimpse your teen face.",
+    votingNotes: [],
+  },
+  constable: {
+    description: "Minister: at night you accuse one player. If they are a witch, they burn; if not, only you receive a private note.",
+    votingNotes: [
+      "Minister hunt happens at night on the face grid — not during the day execution vote.",
+    ],
+  },
+  two_witness: {
+    description: "Point at two seats at night; the sanctum nods if they share a faction.",
+    votingNotes: [],
+  },
+  pretender: {
+    description: "False Convert: you are pilgrim, not Coven, but the night may dress you in borrowed shadows.",
+    votingNotes: [
+      "You do not vote on the real coven kill tally — any coven-styled vote is misdirection only until implemented.",
+    ],
+  },
+  lone_heretic: {
+    description: "Neutral omen-seeker with your own parity win.",
+    votingNotes: [],
+  },
+  rival: {
+    description: "A rival cult with a hidden kill and its own reckoning.",
+    votingNotes: [],
+  },
+};
+
+export function rolePlayerBrief(roleId: RoleId): RolePlayerBrief {
+  const base = BRIEFS[roleId];
+  return {
+    displayTitle: ROLE_DISPLAY[roleId],
+    description: base.description,
+    votingNotes: base.votingNotes,
+  };
+}
+
+/** Lines pushed to the owning player's match chat journal after deal. */
+export function roleJournalLinesOnDeal(roleId: RoleId): string[] {
+  const b = rolePlayerBrief(roleId);
+  const lines = [
+    `You are the ${b.displayTitle}.`,
+    b.description,
+  ];
+  for (const note of b.votingNotes) {
+    lines.push(note);
+  }
+  return lines;
+}
+
+/** Reminders when a vote phase opens (day execution or special shot). */
+export function roleJournalLinesOnDayVoteOpen(
+  roleId: RoleId,
+  round: number
+): string[] {
+  const lines: string[] = [];
+  if (roleId === "elder") {
+    lines.push(
+      "Day vote is open — remember, your vote counts twice toward execution."
+    );
+  }
+  if (roleId === "witchfinder" && round >= 2) {
+    lines.push(
+      "Vote day: you may take your Witch Hunter shot now (separate from the pile-on vote)."
+    );
+  }
+  if (roleId === "wayfarer" || roleId === "doubter") {
+    lines.push("Day vote is open — choose who the circle casts out.");
+  }
+  return lines;
+}
+
+export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
+  if (roleId !== "witch") return [];
+  return [
+    "Coven kill step: vote with your sister witch(es). Majority selects the victim.",
+  ];
+}

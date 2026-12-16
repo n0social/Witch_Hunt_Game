@@ -178,6 +178,7 @@ let matchPlayerWasAlive = true;
 
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
+let lastPlayerJournalLen = 0;
 
 let currentShell: ShellView = "intro";
 
@@ -516,6 +517,7 @@ function clearMatchChatLog(): void {
   matchChatLog.innerHTML = "";
   matchGraveyardLog.innerHTML = "";
   matchPlayerWasAlive = true;
+  lastPlayerJournalLen = 0;
 }
 
 function amAliveInMatch(): boolean {
@@ -688,6 +690,7 @@ function leaveMatchToLobbyBrowser(): void {
   publicState = null;
   privateState = null;
   lastCantorLen = 0;
+  lastPlayerJournalLen = 0;
   activeLobbyId = null;
   activePlayerToken = null;
   try {
@@ -744,6 +747,7 @@ function connect(): void {
       render();
     } else if (msg.type === "private_state") {
       privateState = msg;
+      syncPlayerJournalFromPrivate(msg);
       updateChatStatus();
       updateMatchGraveyardShell();
       renderNight();
@@ -1025,6 +1029,28 @@ function appendLog(text: string, scroll = true): void {
   }
 }
 
+/** Role briefings + voting reminders — only you see these in the match chat. */
+function appendJournalLine(text: string, scroll = true): void {
+  const li = document.createElement("li");
+  li.className = "chat-line chat-line--journal pixel-text";
+  li.textContent = text;
+  matchChatLog.appendChild(li);
+  if (scroll) {
+    matchChatLog.scrollTop = matchChatLog.scrollHeight;
+  }
+}
+
+function syncPlayerJournalFromPrivate(msg: PrivateEnvelope): void {
+  const lines = msg.playerJournal ?? [];
+  if (lines.length < lastPlayerJournalLen) {
+    lastPlayerJournalLen = 0;
+  }
+  for (let i = lastPlayerJournalLen; i < lines.length; i++) {
+    appendJournalLine(lines[i]!);
+  }
+  lastPlayerJournalLen = lines.length;
+}
+
 /** Power roles / “deputies” — light brown in chat (v1). */
 const DEPUTY_ROLE_IDS = new Set<RoleId>([
   "herbalist",
@@ -1103,6 +1129,8 @@ function nightActionTitle(roleId: string, stepId: string | null): string {
       return "Coven action";
     case "constable":
       return "Accuse a witch";
+    case "confessor":
+      return "Confess toward one soul";
     case "bulwark":
       return "Shield a seat";
     default:
@@ -1235,7 +1263,9 @@ function renderNight(): void {
           ? "Inspect"
           : roleId === "constable"
             ? "Accuse"
-            : "Target";
+            : roleId === "confessor"
+              ? "Question"
+              : "Target";
 
     for (const seatIndex of night.legalTargets) {
       const btn = document.createElement("button");
@@ -1259,6 +1289,21 @@ function renderNight(): void {
     const reveal = document.createElement("p");
     reveal.className = "muted pixel-text";
     reveal.textContent = `Vision (${seatLabel(night.seerResult.targetSeatIndex)}): ${night.seerResult.hint}`;
+    nightActions.appendChild(reveal);
+  }
+  if (privateState.confessor?.hintResult) {
+    const c = privateState.confessor.hintResult;
+    const reveal = document.createElement("p");
+    reveal.className = "muted pixel-text";
+    reveal.textContent = `Confession (${seatLabel(c.targetSeatIndex)}): ${c.hint}`;
+    nightActions.appendChild(reveal);
+  }
+  if (privateState.confessor?.revealedConfessor) {
+    const r = privateState.confessor.revealedConfessor;
+    const teen = TEEN_DISPLAY_NAMES[r.teenId] ?? r.teenId;
+    const reveal = document.createElement("p");
+    reveal.className = "muted pixel-text";
+    reveal.textContent = `Someone confessed to you — face: ${teen} (${seatLabel(r.confessorSeatIndex)}).`;
     nightActions.appendChild(reveal);
   }
 }
@@ -1741,12 +1786,15 @@ function runVoteUiPreview(): boolean {
     },
     day: { voteLocked: false, myVoteTarget: null },
     witchHunter: { canTakeShot: false, shotUsed: false },
+    playerJournal: [],
+    confessor: { hintResult: null, revealedConfessor: null },
   };
   activeDisplayName = "Preview";
   showShell("match");
   matchChatStack.classList.remove("chat-collapsed");
   clearMatchChatLog();
   lastCantorLen = 0;
+  lastPlayerJournalLen = 0;
   render();
   syncCantorFromSnapshot(publicState);
   return true;

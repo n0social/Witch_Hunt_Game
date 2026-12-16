@@ -5,7 +5,7 @@ import {
   type RoleId,
   type TeenId,
 } from "../constants.js";
-import type { InternalSeat } from "./types.js";
+import type { DeckVersion, InternalSeat } from "./types.js";
 
 export function shuffle<T>(arr: readonly T[], rng: () => number = Math.random): T[] {
   const out = [...arr];
@@ -35,13 +35,50 @@ export function buildV1RoleDeck(rng: () => number = Math.random): RoleId[] {
   return shuffle(roles, rng);
 }
 
+/** Phase B — 2 witch, 2 good specialty, 2 pilgrim filler, 2 blind pilgrim-side (pretender). */
+export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
+  "herbalist",
+  "seer",
+  "elder",
+  "bulwark",
+  "confessor",
+  "witchfinder",
+  "two_witness",
+  "binder",
+] as const;
+
+export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
+  const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
+  const pilgrims = shuffle<RoleId>(["wayfarer", "doubter"], rng);
+  const roles: RoleId[] = [
+    "witch",
+    "witch",
+    ...specialties,
+    ...pilgrims,
+    "pretender",
+    "pretender",
+  ];
+  if (roles.length !== 8) {
+    throw new Error(`buildV2RoleDeck: expected 8 roles, got ${roles.length}`);
+  }
+  return shuffle(roles, rng);
+}
+
+export function buildRoleDeckForVersion(
+  version: DeckVersion,
+  rng: () => number = Math.random
+): RoleId[] {
+  return version === "v2" ? buildV2RoleDeck(rng) : buildV1RoleDeck(rng);
+}
+
 /**
  * At Deal: three independent server shuffles — players onto pillows (seat indices),
  * roles onto seats, teens onto seats. Join order does not determine pillow, teen, or role.
  */
 export function dealRandomizedPlacement(
   seats: InternalSeat[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  deckVersion: DeckVersion = "v1"
 ): void {
   const entrants = seats
     .filter((s) => s.playerId !== null)
@@ -56,7 +93,7 @@ export function dealRandomizedPlacement(
   }
 
   const playersOnSeats = shuffle(entrants, rng);
-  const roles = buildV1RoleDeck(rng);
+  const roles = buildRoleDeckForVersion(deckVersion, rng);
   const teens = shuffle([...ALL_TEEN_IDS], rng).slice(0, seats.length) as TeenId[];
 
   for (let i = 0; i < seats.length; i++) {

@@ -36,7 +36,9 @@ export class MatchRoom {
 
   constructor(matchId: string, auth: MatchRoomAuth) {
     this.auth = auth;
-    this.engine = new MatchEngine(matchId);
+    const deckVersion =
+      process.env.WITCH_HUNT_DECK_VERSION === "v2" ? "v2" : "v1";
+    this.engine = new MatchEngine(matchId, { deckVersion });
     this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
   }
 
@@ -347,6 +349,16 @@ export class MatchRoom {
       seat && seat.roleId === "constable"
         ? (this.engine.state.pendingMinisterNotes.get(seat.seatIndex) ?? null)
         : null;
+    const confessorResults = this.engine.state.pendingConfessorResults;
+    const confessorReveals = this.engine.state.pendingConfessorReveals;
+    const confessorHint =
+      seat && seat.roleId === "confessor" && confessorResults
+        ? (confessorResults.get(seat.seatIndex) ?? null)
+        : null;
+    const confessorReveal =
+      seat !== undefined && confessorReveals
+        ? (confessorReveals.get(seat.seatIndex) ?? null)
+        : null;
 
     const engSt = this.engine.state;
     const voteLocked = seat !== undefined && engSt.dayVoteLocked.has(seat.seatIndex);
@@ -391,6 +403,13 @@ export class MatchRoom {
           engSt.round >= 2 &&
           !engSt.witchHunterVoteUsed,
         shotUsed: engSt.witchHunterVoteUsed,
+      },
+      playerJournal: seat
+        ? this.engine.playerJournalForSeat(seat.seatIndex)
+        : [],
+      confessor: {
+        hintResult: confessorHint,
+        revealedConfessor: confessorReveal,
       },
     };
   }

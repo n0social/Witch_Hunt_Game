@@ -145,6 +145,61 @@ describe("Day vote tie", () => {
   });
 });
 
+describe("Player journal", () => {
+  it("delivers role briefing on deal", () => {
+    const engine = new MatchEngine("m-journal", { instantTimers: true });
+    fillLobby(engine);
+    for (const seat of engine.state.seats) {
+      if (!seat.roleId) continue;
+      const journal = engine.playerJournalForSeat(seat.seatIndex);
+      expect(journal[0]).toMatch(/^You are the /);
+      expect(journal[1]?.length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe("Confessor", () => {
+  it("gives hint to confessor and face reveal to target", () => {
+    const engine = new MatchEngine("m-confessor", { instantTimers: true });
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      engine.join(`p${i}`, `Player ${i}`);
+    }
+    let confessorSeat = engine.state.seats[0]!;
+    let witchSeat = engine.state.seats[1]!;
+    engine.state.seats.forEach((s, i) => {
+      s.roleId = i === 0 ? "confessor" : i === 1 ? "witch" : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+    });
+    confessorSeat = engine.state.seats[0]!;
+    witchSeat = engine.state.seats[1]!;
+    engine.state.round = 1;
+    engine.beginNight();
+    while (engine.state.phase === "night") {
+      const cur = engine.currentNightStep();
+      if (!cur) break;
+      if (
+        cur.step.kind === "role_wake" &&
+        cur.step.roleId === "confessor"
+      ) {
+        engine.submitNightAction(confessorSeat.playerId!, cur.id, {
+          kind: "target",
+          seatIndex: witchSeat.seatIndex,
+        });
+      }
+      engine.advanceNightStep();
+    }
+    expect(
+      engine.state.pendingConfessorResults.get(confessorSeat.seatIndex)?.hint
+    ).toBeTruthy();
+    expect(
+      engine.state.pendingConfessorReveals.get(witchSeat.seatIndex)?.teenId
+    ).toBe("T01");
+    const targetJournal = engine.playerJournalForSeat(witchSeat.seatIndex);
+    expect(targetJournal.some((l) => l.includes("Confessor"))).toBe(true);
+  });
+});
+
 describe("Win check", () => {
   it("coven wins at parity", () => {
     const engine = new MatchEngine("m4", { instantTimers: true });

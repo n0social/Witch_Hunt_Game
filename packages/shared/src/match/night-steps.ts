@@ -5,7 +5,12 @@ import {
 } from "../constants.js";
 
 /** Role wakes with server/client night action handling in v1 */
-const V1_IMPLEMENTED_ROLE_WAKES = new Set<RoleId>(["herbalist", "seer", "constable"]);
+const V1_IMPLEMENTED_ROLE_WAKES = new Set<RoleId>([
+  "herbalist",
+  "seer",
+  "constable",
+  "confessor",
+]);
 
 export function buildNightStepsForDeck(
   rolesInDeck: Set<RoleId>,

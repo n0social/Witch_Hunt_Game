@@ -8,6 +8,8 @@ export type NightActionRecord = {
   herbalistPassed: boolean;
   seerTarget: number | null;
   seerPassed: boolean;
+  confessorTarget: number | null;
+  confessorPassed: boolean;
   /** seat index -> vote target for coven members */
   covenVotes: Map<number, number | null>;
 };
@@ -18,6 +20,8 @@ export function emptyNightActions(): NightActionRecord {
     herbalistPassed: false,
     seerTarget: null,
     seerPassed: false,
+    confessorTarget: null,
+    confessorPassed: false,
     covenVotes: new Map(),
   };
 }
@@ -29,7 +33,7 @@ export function legalTargetsForRole(
 ): number[] {
   const actor = seats[actorSeatIndex];
   if (!actor?.alive || !actor.roleId) return [];
-  if (roleId === "herbalist" || roleId === "seer") {
+  if (roleId === "herbalist" || roleId === "seer" || roleId === "confessor") {
     return seats
       .filter((s) => s.alive && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);

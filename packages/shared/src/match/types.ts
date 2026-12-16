@@ -39,12 +39,15 @@ export type NightResolution = {
   seerResults: Map<number, { targetSeatIndex: number; hint: string }>;
 };
 
+export type DeckVersion = "v1" | "v2";
+
 export type MatchConfig = {
   discussionMs: number;
   voteMs: number;
   nightStepMs: number;
   /** Instant timers for unit tests */
   instantTimers: boolean;
+  deckVersion: DeckVersion;
 };
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
@@ -52,6 +55,7 @@ export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   voteMs: 45_000,
   nightStepMs: 15_000,
   instantTimers: false,
+  deckVersion: "v1",
 };
 
 export type MatchEndState = WinResult;

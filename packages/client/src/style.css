@@ -504,6 +504,11 @@ body {
   color: #9a8fa8;
 }
 
+.chat-line--journal {
+  color: #c9b896;
+  font-style: italic;
+}
+
 .chat-line--sanctum {
   color: var(--accent);
   font-style: italic;

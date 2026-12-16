@@ -18,8 +18,9 @@ Sky’s design notes broken into shippable slices. **Current code branch:** `cur
 
 | Item | Spec | Status |
 | --- | --- | --- |
-| Confessor | Optional inspect → hint table; **target sees confessor’s teen face** | Planned |
-| Deck v2 | 2 good specialty, 2 pilgrim (wayfarer/doubter), 2 “pilgrim-side blind” specialty, 2 witch | Designed below |
+| Confessor | Optional inspect → hint table; **target sees confessor’s teen face** | Shipped |
+| Deck v2 | 2 good specialty, 2 pilgrim (wayfarer/doubter), 2 “pilgrim-side blind” specialty, 2 witch | Shipped (`WITCH_HUNT_DECK_VERSION=v2`) |
+| Role chat briefings | Description + voting notes in private match journal | Shipped (`role-briefing.ts`) |
 
 ### Deck v2 (target composition)
 

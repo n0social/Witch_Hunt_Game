@@ -5,6 +5,7 @@ export * from "./display-name.js";
 export * from "./moderation/display-name.js";
 export * from "./win.js";
 export * from "./seer-hints.js";
+export * from "./role-briefing.js";
 export * from "./protocol.js";
 export * from "./match/types.js";
 export * from "./match/deal.js";

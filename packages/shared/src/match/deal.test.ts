@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { LOBBY_SIZE } from "../constants.js";
-import { buildV1RoleDeck, shuffle, dealRandomizedPlacement } from "./deal.js";
+import {
+  buildV1RoleDeck,
+  buildV2RoleDeck,
+  shuffle,
+  dealRandomizedPlacement,
+} from "./deal.js";
 import { V1_MINISTER_ROLE_ID } from "../constants.js";
 import type { InternalSeat } from "./types.js";
 
@@ -44,6 +49,24 @@ describe("dealRandomizedPlacement", () => {
           r !== V1_MINISTER_ROLE_ID
       ).length
     ).toBe(2);
+  });
+});
+
+describe("buildV2RoleDeck", () => {
+  it("deals 2 witches, 2 specialties, 2 pilgrims, 2 pretenders", () => {
+    const roles = buildV2RoleDeck(() => 0.42);
+    expect(roles).toHaveLength(8);
+    expect(roles.filter((r) => r === "witch").length).toBe(2);
+    expect(roles.filter((r) => r === "pretender").length).toBe(2);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
+    const specialtyCount = roles.filter(
+      (r) =>
+        r !== "witch" &&
+        r !== "pretender" &&
+        r !== "wayfarer" &&
+        r !== "doubter"
+    ).length;
+    expect(specialtyCount).toBe(2);
   });
 });
 

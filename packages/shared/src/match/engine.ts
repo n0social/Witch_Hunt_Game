@@ -1,8 +1,13 @@
-import { LOBBY_SIZE, ROLE_DISPLAY } from "../constants.js";
+import { LOBBY_SIZE, ROLE_DISPLAY, TEEN_DISPLAY_NAMES, type TeenId } from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { tallyDayVotes } from "./day.js";
 import { nextSeerHint, type SeerHintRotation } from "../seer-hints.js";
+import {
+  roleJournalLinesOnCovenKillStep,
+  roleJournalLinesOnDayVoteOpen,
+  roleJournalLinesOnDeal,
+} from "../role-briefing.js";
 import {
   emptyNightActions,
   legalTargetsForRole,
@@ -31,6 +36,14 @@ export type MatchEngineState = {
   pendingSeerResults: Map<number, { targetSeatIndex: number; hint: string }>;
   seerHintRotations: Map<number, SeerHintRotation>;
   pendingMinisterNotes: Map<number, string>;
+  pendingConfessorResults: Map<number, { targetSeatIndex: number; hint: string }>;
+  confessorHintRotations: Map<number, SeerHintRotation>;
+  /** Target seat → who revealed and which teen sprite */
+  pendingConfessorReveals: Map<
+    number,
+    { confessorSeatIndex: number; teenId: TeenId }
+  >;
+  playerJournal: Map<number, string[]>;
   witchHunterVoteUsed: boolean;
   dayVotes: Map<number, number | null>;
   dayVoteLocked: Set<number>;
@@ -75,6 +88,10 @@ export class MatchEngine {
       pendingSeerResults: new Map(),
       seerHintRotations: new Map(),
       pendingMinisterNotes: new Map(),
+      pendingConfessorResults: new Map(),
+      confessorHintRotations: new Map(),
+      pendingConfessorReveals: new Map(),
+      playerJournal: new Map(),
       witchHunterVoteUsed: false,
       dayVotes: new Map(),
       dayVoteLocked: new Set(),
@@ -88,6 +105,35 @@ export class MatchEngine {
 
   private log(text: string): void {
     this.state.cantorLog.push(text);
+  }
+
+  private pushPlayerJournal(seatIndex: number, line: string): void {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    const prev = this.state.playerJournal.get(seatIndex) ?? [];
+    this.state.playerJournal.set(seatIndex, [...prev, trimmed]);
+  }
+
+  private briefAllPlayersOnDeal(): void {
+    for (const seat of this.state.seats) {
+      if (!seat.roleId) continue;
+      for (const line of roleJournalLinesOnDeal(seat.roleId)) {
+        this.pushPlayerJournal(seat.seatIndex, line);
+      }
+    }
+  }
+
+  private briefDayVoteOpen(): void {
+    for (const seat of this.state.seats) {
+      if (!seat.alive || !seat.roleId) continue;
+      for (const line of roleJournalLinesOnDayVoteOpen(seat.roleId, this.state.round)) {
+        this.pushPlayerJournal(seat.seatIndex, line);
+      }
+    }
+  }
+
+  playerJournalForSeat(seatIndex: number): string[] {
+    return this.state.playerJournal.get(seatIndex) ?? [];
   }
 
   private now(): number {
@@ -192,7 +238,9 @@ export class MatchEngine {
 
   private runDeal(rng?: () => number): void {
     this.state.phase = "deal";
-    dealRandomizedPlacement(this.state.seats, rng);
+    dealRandomizedPlacement(this.state.seats, rng, this.config.deckVersion);
+    this.state.playerJournal = new Map();
+    this.briefAllPlayersOnDeal();
     this.log("Everyone is seated.");
     this.state.round = 1;
     this.beginIntroDay();
@@ -231,6 +279,15 @@ export class MatchEngine {
     if (this.state.nightStepIndex >= this.state.nightSteps.length) {
       this.endNight();
       return;
+    }
+    const cur = this.currentNightStep();
+    if (cur?.step.kind === "coven_kill") {
+      for (const seat of this.state.seats) {
+        if (!seat.alive || seat.roleId !== "witch") continue;
+        for (const line of roleJournalLinesOnCovenKillStep("witch")) {
+          this.pushPlayerJournal(seat.seatIndex, line);
+        }
+      }
     }
     this.state.phaseEndsAtMs = this.schedule(this.config.nightStepMs);
   }
@@ -314,6 +371,16 @@ export class MatchEngine {
       }
       return null;
     }
+    if (step.roleId === "confessor") {
+      if (action.kind === "pass") {
+        this.state.nightActions.confessorPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "confessor");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.confessorTarget = action.seatIndex;
+      }
+      return null;
+    }
     return "not_eligible";
   }
 
@@ -362,6 +429,8 @@ export class MatchEngine {
     const res = resolveNight(this.state.seats, this.state.nightActions, allowKill);
     this.state.lastNightRitualFailed = res.ritualFailed;
     this.state.pendingSeerResults = new Map();
+    this.state.pendingConfessorResults = new Map();
+    this.state.pendingConfessorReveals = new Map();
     if (!this.state.nightActions.seerPassed && this.state.nightActions.seerTarget !== null) {
       const seerSeat = this.state.seats.find((s) => s.alive && s.roleId === "seer");
       const target = this.state.seats[this.state.nightActions.seerTarget];
@@ -373,6 +442,37 @@ export class MatchEngine {
           targetSeatIndex: this.state.nightActions.seerTarget,
           hint,
         });
+      }
+    }
+    if (
+      !this.state.nightActions.confessorPassed &&
+      this.state.nightActions.confessorTarget !== null
+    ) {
+      const confessorSeat = this.state.seats.find((s) => s.alive && s.roleId === "confessor");
+      const targetIdx = this.state.nightActions.confessorTarget;
+      const target = this.state.seats[targetIdx];
+      if (confessorSeat && target?.alive && target.roleId && confessorSeat.teenId) {
+        const rot =
+          this.state.confessorHintRotations.get(confessorSeat.seatIndex) ?? new Map();
+        const { hint, rotation } = nextSeerHint(target.roleId, rot);
+        this.state.confessorHintRotations.set(confessorSeat.seatIndex, rotation);
+        this.state.pendingConfessorResults.set(confessorSeat.seatIndex, {
+          targetSeatIndex: targetIdx,
+          hint,
+        });
+        this.state.pendingConfessorReveals.set(targetIdx, {
+          confessorSeatIndex: confessorSeat.seatIndex,
+          teenId: confessorSeat.teenId,
+        });
+        const confessorName = TEEN_DISPLAY_NAMES[confessorSeat.teenId];
+        this.pushPlayerJournal(
+          confessorSeat.seatIndex,
+          `You confessed toward ${this.seatDisplayName(targetIdx)}. Hint: ${hint}`
+        );
+        this.pushPlayerJournal(
+          targetIdx,
+          `The Confessor leaned close — you glimpse their face: ${confessorName}. Hint: ${hint}`
+        );
       }
     }
 
@@ -417,6 +517,7 @@ export class MatchEngine {
     this.state.lastVoteTally = null;
     this.state.dayVoteOpen = true;
     this.log("VOTE THE WITCH!");
+    this.briefDayVoteOpen();
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
   }
 
