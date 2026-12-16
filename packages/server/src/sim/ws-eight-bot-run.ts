@@ -58,7 +58,19 @@ type BotConn = {
   private: PrivateEnvelope | null;
   nightStepsActed: Set<string>;
   voteSubmittedRound: number;
+  witchHunterShotRound: number;
 };
+
+/** Server rejects these correctly when bots race timers — not soak failures */
+const BENIGN_WS_ERROR_CODES = new Set([
+  "vote_locked",
+  "already_used",
+  "wrong_phase",
+  "wrong_step",
+  "moderated_chat",
+  "illegal_target",
+  "not_eligible",
+]);
 
 function pickRandom<T>(arr: T[], rng: () => number): T {
   return arr[Math.floor(rng() * arr.length)]!;
@@ -185,11 +197,14 @@ function tryDayVote(bot: BotConn): void {
 function tryWitchHunterShot(bot: BotConn, rng: () => number): void {
   const pub = bot.public;
   const priv = bot.private;
-  if (!pub || !priv?.witchHunter?.canTakeShot || priv.roleId !== "witchfinder") return;
+  if (!pub || pub.phase !== "day" || pub.day.subphase !== "vote") return;
+  if (!priv?.witchHunter?.canTakeShot || priv.roleId !== "witchfinder") return;
+  if (bot.witchHunterShotRound === pub.round) return;
   const seat = pub.seats.find((s) => s.playerId === bot.playerId);
   if (!seat?.alive) return;
   const living = pub.seats.filter((s) => s.alive && s.seatIndex !== seat.seatIndex);
   if (!living.length) return;
+  bot.witchHunterShotRound = pub.round;
   send(bot.ws, {
     type: "witch_hunter_vote",
     targetSeatIndex: pickRandom(living, rng).seatIndex,
@@ -201,9 +216,15 @@ function handleServerMsg(
   msg: ServerMessage,
   errors: string[],
   events: FlowEvent[],
-  rng: () => number
+  rng: () => number,
+  flags: { moderatedChatSeen: boolean }
 ): void {
   if (msg.type === "error") {
+    if (msg.code === "moderated_chat") {
+      flags.moderatedChatSeen = true;
+      return;
+    }
+    if (BENIGN_WS_ERROR_CODES.has(msg.code)) return;
     errors.push(`${bot.playerId}: ${msg.code} — ${msg.message}`);
     return;
   }
@@ -218,15 +239,23 @@ function handleServerMsg(
         round: msg.round,
         detail: `phase → ${msg.phase}`,
       });
+      if (msg.phase !== "night") {
+        bot.nightStepsActed.clear();
+      }
     }
     tryNightAction(bot, rng);
     tryDayVote(bot);
     tryWitchHunterShot(bot, rng);
   } else if (msg.type === "private_state") {
     bot.private = msg;
-    tryNightAction(bot, rng);
-    tryDayVote(bot);
-    tryWitchHunterShot(bot, rng);
+    const pub = bot.public;
+    if (pub?.phase === "night") {
+      tryNightAction(bot, rng);
+    }
+    if (pub?.phase === "day" && pub.day.subphase === "vote") {
+      tryDayVote(bot);
+      tryWitchHunterShot(bot, rng);
+    }
   }
 }
 
@@ -235,7 +264,8 @@ function connectBot(
   joined: JoinedPlayer,
   errors: string[],
   events: FlowEvent[],
-  rng: () => number
+  rng: () => number,
+  flags: { moderatedChatSeen: boolean }
 ): Promise<BotConn> {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrlFor(lobbyId, joined.playerToken));
@@ -246,6 +276,7 @@ function connectBot(
       private: null,
       nightStepsActed: new Set(),
       voteSubmittedRound: -1,
+      witchHunterShotRound: -1,
     };
 
     ws.on("open", () => {
@@ -260,7 +291,7 @@ function connectBot(
     ws.on("message", (data) => {
       try {
         const msg = JSON.parse(data.toString()) as ServerMessage;
-        handleServerMsg(bot, msg, errors, events, rng);
+        handleServerMsg(bot, msg, errors, events, rng, flags);
       } catch {
         errors.push(`${joined.playerId}: bad_json from server`);
       }
@@ -313,6 +344,7 @@ export async function runEightBotMatch(
   const events: FlowEvent[] = [];
   const rng = Math.random;
   let midLeaveDone = false;
+  const flags = { moderatedChatSeen: false };
 
   const roster: { playerId: string; displayName: string }[] = [
     { playerId: "agent-sky", displayName: "Agent" },
@@ -347,7 +379,7 @@ export async function runEightBotMatch(
 
   const bots: BotConn[] = [];
   for (const j of joined) {
-    bots.push(await connectBot(lobbyId, j, errors, events, rng));
+    bots.push(await connectBot(lobbyId, j, errors, events, rng, flags));
   }
 
   try {
@@ -372,7 +404,7 @@ export async function runEightBotMatch(
     send(bots[0]!.ws, { type: "chat", text: "hello circle" });
     send(bots[0]!.ws, { type: "chat", text: "n1gg4" });
     await new Promise((r) => setTimeout(r, 400));
-    if (errors.some((e) => e.includes("moderated_chat"))) {
+    if (flags.moderatedChatSeen) {
       mechanics.push("Chat moderation rejected blocked message.");
     } else {
       errors.push("expected moderated_chat error for profanity test");

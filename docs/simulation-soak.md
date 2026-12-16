@@ -20,6 +20,8 @@ PORT=8787 npm run start -w @witch-hunt/server   # or: npm run dev -w @witch-hunt
 
 Reports default to `/opt/cursor/artifacts/ws-bot-game-report.json` and `multi-match-soak-report.json`.
 
+Soak **pass** means the match reached `ended` with no fatal server errors (benign bot races like `vote_locked` / `wrong_step` are ignored). See `game-flow-soak-findings.md` on the agent artifact path for a full 10-run report.
+
 ## Manual UI path
 
 1. `npm run dev` (client `:5173`, `?dev=1` optional).
