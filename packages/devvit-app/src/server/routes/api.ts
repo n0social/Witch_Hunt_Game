@@ -12,7 +12,10 @@ import type {
   MatchChatRequest,
   MatchChatResponse,
   MatchLeaveResponse,
+  MatchPresenceResponse,
   MatchPrivateResponse,
+  MatchProfileRequest,
+  MatchProfileResponse,
   MatchReadyResponse,
   MatchStateResponse,
 } from "../../shared/api.js";
@@ -24,8 +27,11 @@ import {
   buildPrivateStateForUser,
   getEngineWithTimerAdvance,
   mutateEngine,
+  purgeLobbyGhostSeats,
   runMatchAction,
   runMatchLeave,
+  runMatchPresence,
+  runMatchProfileUpdate,
   toMatchPrivateResponse,
   trySealLobby,
 } from "../core/match-authority.js";
@@ -33,6 +39,13 @@ import { broadcastMatchState } from "../core/realtime-lobby.js";
 import { saveMatchEngine } from "../core/engine-store.js";
 
 export const api = new Hono();
+
+async function maybePurgeLobbyGhosts(postId: string): Promise<void> {
+  const purged = await purgeLobbyGhostSeats(postId);
+  if (purged) {
+    await broadcastMatchState(postId);
+  }
+}
 
 api.get("/init", async (c) => {
   const { postId, subredditName, userId } = context;
@@ -98,8 +111,47 @@ api.get("/match/state", async (c) => {
   if (!postId) {
     return c.json<ApiError>({ status: "error", message: "postId required" }, 400);
   }
+  await maybePurgeLobbyGhosts(postId);
   const state = await buildMatchStateResponse(postId);
   return c.json<MatchStateResponse>(state);
+});
+
+api.post("/match/presence", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+  const { ok } = await runMatchPresence(postId, userId);
+  if (!ok) {
+    return c.json<MatchPresenceResponse>({ type: "match_presence", ok: false }, 400);
+  }
+  return c.json<MatchPresenceResponse>({ type: "match_presence", ok: true });
+});
+
+api.post("/match/profile", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as MatchProfileRequest | null;
+  const displayName = typeof body?.displayName === "string" ? body.displayName : "";
+  const result = await runMatchProfileUpdate(postId, userId, displayName);
+  if (!result.ok) {
+    return c.json<MatchProfileResponse>(
+      {
+        type: "match_profile",
+        ok: false,
+        code: result.code,
+        message: result.message,
+      },
+      400
+    );
+  }
+  return c.json<MatchProfileResponse>({
+    type: "match_profile",
+    ok: true,
+    displayName: result.displayName,
+  });
 });
 
 api.post("/match/tick", async (c) => {
@@ -107,6 +159,7 @@ api.post("/match/tick", async (c) => {
   if (!postId) {
     return c.json<ApiError>({ status: "error", message: "postId required" }, 400);
   }
+  await maybePurgeLobbyGhosts(postId);
   const engine = await getEngineWithTimerAdvance(postId);
   if (engine) {
     const changed = advanceEngineTimers(engine);

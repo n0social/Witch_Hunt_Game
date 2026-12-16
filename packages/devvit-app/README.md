@@ -50,7 +50,16 @@ npm run launch       # deploy + devvit publish (review)
 | `GET /api/match/chat` | Chat history visible to the current user |
 | `POST /api/match/chat` | Send in-post chat (`{ text }`) — realtime `chat_line` fan-out |
 | `POST /api/match/leave` | Vacate seat / `playerDeparted` (also on `pagehide` from client) |
+| `POST /api/match/presence` | Lobby heartbeat while seated (ghost vacate after ~90s without ping) |
+| `POST /api/match/profile` | Lobby display name update (`{ displayName }`) |
 | `POST /api/match/tick` | Explicit timer advance + realtime broadcast |
+
+### Chat scope (Devvit vs web)
+
+**Global / universal Reddit chat** (pre-match lobby browser on the standalone site) uses the droplet WebSocket hub at [https://witchhunt.duckdns.org](https://witchhunt.duckdns.org). The in-feed Devvit shell **cannot** open that `wss://` endpoint — Reddit’s iframe CSP only allows `/api/*` on Reddit’s origin ([HTTP fetch / network policy](../../docs/research/devvit-reddit-games-packaging.md)). There is no supported Devvit proxy for the universal chat WebSocket.
+
+- **Web (droplet):** universal chat + per-lobby match chat over WebSockets.
+- **Reddit Devvit:** **match-local chat only** (`POST /api/match/chat` + realtime `chat_line` on the post channel). Players who want global chat use the standalone site outside the post.
 
 ## Moderator setup
 

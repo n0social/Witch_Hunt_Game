@@ -178,6 +178,23 @@ export type MatchLeaveResponse = {
   ok: boolean;
 };
 
+export type MatchPresenceResponse = {
+  type: "match_presence";
+  ok: boolean;
+};
+
+export type MatchProfileRequest = {
+  displayName: string;
+};
+
+export type MatchProfileResponse = {
+  type: "match_profile";
+  ok: boolean;
+  displayName?: string;
+  code?: string;
+  message?: string;
+};
+
 export type ApiError = {
   status: "error";
   message: string;

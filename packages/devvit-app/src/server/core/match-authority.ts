@@ -8,14 +8,24 @@ import {
   legalCovenKillTargets,
   legalHagCastTargets,
   legalTargetsForRole,
+  validateDisplayName,
 } from "@witch-hunt/shared";
 import type { MatchPrivateResponse } from "../../shared/api.js";
 import { loadMatchEngine, saveMatchEngine } from "./engine-store.js";
 import {
+  findLobbySeatForUser,
   readLobbyOccupants,
   readLobbySnapshot,
+  updateLobbySeatDisplayName,
   vacateLobbySeat,
 } from "./lobby-store.js";
+import {
+  clearLobbyPresence,
+  lobbySeatGhostMs,
+  readLobbyPresence,
+  shouldVacateLobbySeat,
+  touchLobbyPresence,
+} from "./lobby-presence.js";
 import { broadcastMatchState } from "./realtime-lobby.js";
 import { applyClientMessageOnEngine } from "./match-client-actions.js";
 
@@ -370,11 +380,97 @@ export async function runMatchAction(
   return { ok: true, engine, privateRefresh: applied.privateRefresh };
 }
 
+/** Drop Redis / engine lobby seats with no recent heartbeat (HTTP parity with WS ghost vacate). */
+export async function purgeLobbyGhostSeats(postId: string): Promise<boolean> {
+  const ghostMs = lobbySeatGhostMs();
+  const now = Date.now();
+  const occupants = await readLobbyOccupants(postId);
+  const ghosts: string[] = [];
+  for (const occ of occupants) {
+    const lastSeen = await readLobbyPresence(postId, occ.userId);
+    if (shouldVacateLobbySeat(lastSeen, now, ghostMs)) {
+      ghosts.push(occ.userId);
+    }
+  }
+  if (ghosts.length === 0) return false;
+
+  let engine = await loadMatchEngine(postId);
+  const inEngineLobby = engine?.state.phase === "lobby";
+  let engineMutated = false;
+
+  for (const userId of ghosts) {
+    await vacateLobbySeat(postId, userId);
+    await clearLobbyPresence(postId, userId);
+    if (inEngineLobby && engine?.seatByPlayer(userId)) {
+      if (engine.playerDeparted(userId)) {
+        engineMutated = true;
+      }
+    }
+  }
+
+  if (engineMutated && engine) {
+    advanceEngineTimers(engine);
+    await saveMatchEngine(postId, engine);
+  }
+
+  return true;
+}
+
+export async function runMatchPresence(
+  postId: string,
+  userId: string
+): Promise<{ ok: boolean }> {
+  const seated = await findLobbySeatForUser(postId, userId);
+  if (!seated) {
+    return { ok: false };
+  }
+  await touchLobbyPresence(postId, userId);
+  return { ok: true };
+}
+
+export async function runMatchProfileUpdate(
+  postId: string,
+  userId: string,
+  rawDisplayName: string
+): Promise<
+  | { ok: true; displayName: string }
+  | { ok: false; code: string; message: string }
+> {
+  const parsed = validateDisplayName(
+    typeof rawDisplayName === "string" ? rawDisplayName.trim() : ""
+  );
+  if (!parsed.ok) {
+    return { ok: false, code: parsed.code, message: parsed.code };
+  }
+
+  const seated = await findLobbySeatForUser(postId, userId);
+  if (!seated) {
+    return { ok: false, code: "not_seated", message: "Not in this circle" };
+  }
+
+  const updatedRedis = await updateLobbySeatDisplayName(postId, userId, parsed.name);
+  if (!updatedRedis) {
+    return { ok: false, code: "not_seated", message: "Not in this circle" };
+  }
+
+  let engine = await loadMatchEngine(postId);
+  if (engine && engine.state.phase === "lobby") {
+    engine.setDisplayName(userId, parsed.name);
+    advanceEngineTimers(engine);
+    await saveMatchEngine(postId, engine);
+  }
+
+  await touchLobbyPresence(postId, userId);
+  await broadcastMatchState(postId);
+  return { ok: true, displayName: parsed.name };
+}
+
 export async function runMatchLeave(
   postId: string,
   userId: string
 ): Promise<{ ok: boolean; message?: string }> {
   await vacateLobbySeat(postId, userId);
+  await clearLobbyPresence(postId, userId);
 
   let engine = await loadMatchEngine(postId);
   if (!engine) {

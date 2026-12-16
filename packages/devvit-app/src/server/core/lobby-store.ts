@@ -4,6 +4,7 @@ import {
   DISPLAY_NAME_MIN,
   validateDisplayName,
 } from "@witch-hunt/shared";
+import { touchLobbyPresence } from "./lobby-presence.js";
 
 const SEATS_MAX = 8;
 
@@ -95,11 +96,14 @@ export async function joinLobbySeat(
     const key = seatKey(postId, i);
     const existing = await redis.get(key);
     if (existing === userId) {
+      await redis.hSet(lobbyKey(postId), { [`seat:${i}:name`]: validated.name });
+      await touchLobbyPresence(postId, userId);
       return { ok: true, seatIndex: i, displayName: validated.name };
     }
     if (!existing) {
       await redis.set(key, userId);
       await redis.hSet(lobbyKey(postId), { [`seat:${i}:name`]: validated.name });
+      await touchLobbyPresence(postId, userId);
       return { ok: true, seatIndex: i, displayName: validated.name };
     }
   }
@@ -125,4 +129,20 @@ export async function findLobbySeatForUser(
 ): Promise<LobbyOccupant | null> {
   const occupants = await readLobbyOccupants(postId);
   return occupants.find((o) => o.userId === userId) ?? null;
+}
+
+export async function updateLobbySeatDisplayName(
+  postId: string,
+  userId: string,
+  displayName: string
+): Promise<boolean> {
+  for (let i = 0; i < SEATS_MAX; i++) {
+    const key = seatKey(postId, i);
+    const existing = await redis.get(key);
+    if (existing === userId) {
+      await redis.hSet(lobbyKey(postId), { [`seat:${i}:name`]: displayName });
+      return true;
+    }
+  }
+  return false;
 }

@@ -23,6 +23,7 @@ import type {
   MatchActionResponse,
   MatchChatHistoryResponse,
   MatchChatResponse,
+  MatchProfileResponse,
   MatchStateResponse,
 } from "../../shared/api.js";
 
@@ -157,6 +158,32 @@ export function createDevvitMatchTransport(): MatchTransport & {
           return { ok: true };
         } catch {
           return { ok: false, reason: "disconnected" };
+        }
+      }
+      if (msg.type === "profile_update") {
+        try {
+          const res = await readJson<MatchProfileResponse>(
+            await fetch("/api/match/profile", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ displayName: msg.displayName }),
+            })
+          );
+          if (!res.ok) {
+            return {
+              ok: false,
+              reason: "rejected",
+              code: res.code,
+              message: res.message,
+            };
+          }
+          return { ok: true };
+        } catch (e) {
+          return {
+            ok: false,
+            reason: "disconnected",
+            message: e instanceof Error ? e.message : "request failed",
+          };
         }
       }
       try {
