@@ -7,8 +7,8 @@ set -euo pipefail
 WORKSPACE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$WORKSPACE_DIR"
 
-PUBLIC_HOST="www.witchhunt.duckdns.org"
-DUCKDNS_DOMAIN="www.witchhunt"
+PUBLIC_HOST="witchhunt.duckdns.org"
+DUCKDNS_DOMAIN="witchhunt"
 
 for v in WITCH_HUNT_DEPLOY_HOST WITCH_HUNT_DEPLOY_USER WITCH_HUNT_DEPLOY_SSH_PRIVATE_KEY; do
   if [[ -z "${!v:-}" ]]; then
@@ -52,7 +52,7 @@ command -v curl >/dev/null || { echo "curl missing on server" >&2; exit 1; }
 mkdir -p "\${HOME}/duckdns"
 cat >"\${HOME}/duckdns/duck.sh" <<EOS
 #!/bin/bash
-echo url="https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAIN}&token=\${DUCKDNS_TOKEN}&ip=" | curl -k -o \${HOME}/duckdns/duck.log -K -
+echo url="https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAIN}&token=\${DUCKDNS_TOKEN}&ip=" | curl -k -o ~/duckdns/duck.log -K -
 EOS
 chmod 700 "\${HOME}/duckdns/duck.sh"
 
