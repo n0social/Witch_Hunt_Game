@@ -30,8 +30,6 @@ export type ApiDeps = {
   registry: RoomRegistry;
   universalChat: UniversalChatHub;
   joinTokenSecret: string;
-  /** Top up open lobby pool after a successful seat join */
-  onLobbyJoined?: () => void;
 };
 
 export function createApiHandler(deps: ApiDeps) {
@@ -42,7 +40,6 @@ export function createApiHandler(deps: ApiDeps) {
     registry,
     universalChat,
     joinTokenSecret,
-    onLobbyJoined,
   } = deps;
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
@@ -162,8 +159,8 @@ export function createApiHandler(deps: ApiDeps) {
       const limit =
         limitParam !== null && /^\d+$/.test(limitParam)
           ? Math.min(64, Math.max(1, Number(limitParam)))
-          : 32;
-      const open = lobbies.listOpenLobbies(limit);
+          : 10;
+      const open = lobbies.listBrowserLobbies(limit);
       const devRow = lobbies.getStatus(DEV_MECHANICS_LOBBY_ID);
       const rows = open
         .filter((row) => row.lobbyId !== DEV_MECHANICS_LOBBY_ID)
@@ -332,7 +329,6 @@ export function createApiHandler(deps: ApiDeps) {
         seatIndex: result.seatIndex,
         wsUrl: result.wsUrl,
       });
-      onLobbyJoined?.();
       return true;
     }
 

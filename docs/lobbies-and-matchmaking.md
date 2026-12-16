@@ -51,11 +51,9 @@ Engine phase after Deal: `night` / `dawn` / `day` / `ended` ([implementation.md]
 
 | Setting | Default | Behavior |
 | --- | ---: | --- |
-| `OPEN_LOBBY_POOL_MIN` | 10 | Target empty/joinable tables when load is low |
-| `OPEN_LOBBY_POOL_MAX` | 32 | Ceiling when joinable slots drop below min or more than min tables are actively filling |
-| Tick | 15s | `replenishOpenLobbyPool` on interval **and** after each successful `POST …/join` |
-
-Legacy env `OPEN_LOBBY_POOL_SIZE` maps to **min**.
+| `OPEN_LOBBY_POOL_MIN` / `OPEN_LOBBY_POOL_SIZE` | 10 | **Browser shows 10** not-full lobbies (`Lobby 1` … `Lobby 10`, oldest first) |
+| `OPEN_LOBBY_POOL_MAX` | 32 | When lobby *n* hits **8/8** (or deals), spawn lobby *n+1* until 32 tables exist on the worker |
+| Tick / seal | 15s + on fill | `replenishOpenLobbyPool` prunes extra empty shells from soak/restarts, bootstraps to 10, then +1 per capacity event |
 
 ### Production v1 (recommended mix)
 

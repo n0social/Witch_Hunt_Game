@@ -20,22 +20,28 @@ describe("LobbyService", () => {
     if (!ninth.ok) expect(ninth.code).toBe("not_lobby");
   });
 
-  it("scales pool target toward max when joinable slots run low", async () => {
+  it("bootstraps 10 browser lobbies and lists only non-full", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
-    service.ensureOpenLobbyPool(3);
-    const target = service.computeOpenLobbyPoolTarget(10, 32);
-    expect(target).toBeGreaterThan(10);
+    service.configureLobbyPool(10, 32);
+    const { created } = service.replenishOpenLobbyPool();
+    expect(created).toBe(10);
+    expect(service.listBrowserLobbies(10)).toHaveLength(10);
+    const again = service.replenishOpenLobbyPool();
+    expect(again.created).toBe(0);
   });
 
-  it("stocks an open lobby pool for the browser", () => {
+  it("adds lobby 11 when a table reaches 8 players", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
-    const created = service.ensureOpenLobbyPool(3);
-    expect(created).toBe(3);
-    expect(service.listOpenLobbies(10)).toHaveLength(3);
-    const again = service.ensureOpenLobbyPool(3);
-    expect(again).toBe(0);
+    service.configureLobbyPool(10, 32);
+    service.replenishOpenLobbyPool();
+    const lobbyId = service.listBrowserLobbies(1)[0]!.lobbyId;
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      await service.joinLobby(lobbyId, `P${i}`);
+    }
+    expect(registry.listLocalLobbyIds().length).toBeGreaterThanOrEqual(11);
+    expect(service.listBrowserLobbies(10).length).toBe(10);
   });
 
   it("leaveLobby vacates a staged seat in lobby phase", async () => {

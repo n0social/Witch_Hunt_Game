@@ -46,17 +46,18 @@ if (MATCH_ID_LEGACY) {
 }
 lobbyService.ensureDevMechanicsLobby();
 
-const OPEN_LOBBY_POOL_MIN = Math.min(
+const BROWSER_LOBBY_COUNT = Math.min(
   64,
   Math.max(1, Number(process.env.OPEN_LOBBY_POOL_MIN ?? process.env.OPEN_LOBBY_POOL_SIZE ?? 10))
 );
-const OPEN_LOBBY_POOL_MAX = Math.min(
+const MAX_LOBBY_COUNT = Math.min(
   64,
-  Math.max(OPEN_LOBBY_POOL_MIN, Number(process.env.OPEN_LOBBY_POOL_MAX ?? 32))
+  Math.max(BROWSER_LOBBY_COUNT, Number(process.env.OPEN_LOBBY_POOL_MAX ?? 32))
 );
+lobbyService.configureLobbyPool(BROWSER_LOBBY_COUNT, MAX_LOBBY_COUNT);
 
-function replenishOpenLobbyPool(): { target: number; created: number } {
-  return lobbyService.replenishOpenLobbyPool(OPEN_LOBBY_POOL_MIN, OPEN_LOBBY_POOL_MAX);
+function replenishOpenLobbyPool(): { created: number; pruned: number } {
+  return lobbyService.replenishOpenLobbyPool();
 }
 
 const universalChat = new UniversalChatHub();
@@ -68,7 +69,6 @@ const handleApi = createApiHandler({
   registry,
   universalChat,
   joinTokenSecret: JOIN_TOKEN_SECRET,
-  onLobbyJoined: replenishOpenLobbyPool,
 });
 
 const httpServer = createServer(async (req, res) => {
@@ -221,7 +221,7 @@ httpServer.listen(PORT, () => {
   }
   const seeded = replenishOpenLobbyPool();
   console.log(
-    `Open lobby pool: min=${OPEN_LOBBY_POOL_MIN} max=${OPEN_LOBBY_POOL_MAX} target=${seeded.target} created=${seeded.created} joinable=${lobbyService.listOpenLobbies(OPEN_LOBBY_POOL_MAX).length}`
+    `Open lobby pool: browser=${BROWSER_LOBBY_COUNT} max=${MAX_LOBBY_COUNT} created=${seeded.created} pruned=${seeded.pruned} listed=${lobbyService.listBrowserLobbies().length}`
   );
   console.log(`Witch Hunt match server listening on :${PORT} worker=${registry.workerId()}`);
   console.log(`REST  POST /api/auth/session, /api/matchmaking/enqueue, /api/lobbies`);

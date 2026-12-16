@@ -10,10 +10,11 @@ import { signJoinToken } from "../auth/join-token.js";
 import { MatchRoom, type MatchRoomAuth } from "../match-room.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
 import {
-  DEFAULT_OPEN_LOBBY_POOL_MAX,
-  DEFAULT_OPEN_LOBBY_POOL_MIN,
-  desiredOpenLobbyPoolTarget,
-  openLobbyPoolCounts,
+  bootstrapLobbiesToCreate,
+  countNonFullLobbies,
+  DEFAULT_BROWSER_LOBBY_COUNT,
+  DEFAULT_MAX_LOBBY_COUNT,
+  lobbiesToAddAfterCapacityEvent,
 } from "./open-lobby-pool.js";
 
 export type CreateLobbyResult = { lobbyId: string };
@@ -44,6 +45,9 @@ export type LobbyStatus = {
 };
 
 export class LobbyService {
+  private browserCount = DEFAULT_BROWSER_LOBBY_COUNT;
+  private maxLobbies = DEFAULT_MAX_LOBBY_COUNT;
+
   constructor(
     private registry: RoomRegistry,
     private joinSecret: string,
@@ -51,13 +55,72 @@ export class LobbyService {
     private roomAuth: MatchRoomAuth
   ) {}
 
+  configureLobbyPool(browserCount: number, maxLobbies: number): void {
+    this.browserCount = Math.min(64, Math.max(1, Math.floor(browserCount)));
+    this.maxLobbies = Math.min(64, Math.max(this.browserCount, Math.floor(maxLobbies)));
+  }
+
   private getOrCreateRoom(lobbyId: string): MatchRoom {
     let room = this.registry.getLocalRoom(lobbyId);
     if (!room) {
-      room = new MatchRoom(lobbyId, this.roomAuth);
+      room = new MatchRoom(lobbyId, this.roomAuth, {
+        onLobbySealed: () => this.replenishOpenLobbyPool({ capacityEvent: true }),
+      });
       this.registry.registerLocalRoom(lobbyId, room);
     }
     return room;
+  }
+
+  private destroyEmptyLobby(lobbyId: string): boolean {
+    if (isDevMechanicsLobby(lobbyId)) return false;
+    const room = this.registry.getLocalRoom(lobbyId);
+    if (!room || room.engine.state.phase !== "lobby") return false;
+    const fill = room.engine.state.seats.filter((s) => s.playerId !== null).length;
+    if (fill > 0) return false;
+    room.dispose();
+    this.registry.unregisterLocalRoom(lobbyId);
+    return true;
+  }
+
+  /**
+   * Drop excess zero-player lobby shells so the browser shows ~browserCount tables, not soak leftovers.
+   */
+  pruneExcessEmptyLobbies(): number {
+    const rows = this.listOpenLobbies(64).filter(
+      (r) => !isDevMechanicsLobby(r.lobbyId)
+    );
+    const nonFull = rows.filter((r) => r.fillCount < LOBBY_SIZE);
+    const empty = nonFull
+      .filter((r) => r.fillCount === 0)
+      .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
+
+    let removed = 0;
+    for (;;) {
+      const current = this.listOpenLobbies(64).filter(
+        (r) => !isDevMechanicsLobby(r.lobbyId)
+      );
+      const openNonFull = current.filter((r) => r.fillCount < LOBBY_SIZE);
+      const vacant = openNonFull
+        .filter((r) => r.fillCount === 0)
+        .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
+      if (openNonFull.length <= this.browserCount || vacant.length === 0) break;
+      const victim = vacant[vacant.length - 1]!;
+      if (!this.destroyEmptyLobby(victim.lobbyId)) break;
+      removed += 1;
+    }
+    for (;;) {
+      const current = this.listOpenLobbies(64).filter(
+        (r) => !isDevMechanicsLobby(r.lobbyId)
+      );
+      const vacant = current
+        .filter((r) => r.fillCount === 0)
+        .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
+      if (current.length <= this.maxLobbies || vacant.length === 0) break;
+      const victim = vacant[vacant.length - 1]!;
+      if (!this.destroyEmptyLobby(victim.lobbyId)) break;
+      removed += 1;
+    }
+    return removed;
   }
 
   createLobby(): CreateLobbyResult {
@@ -117,6 +180,14 @@ export class LobbyService {
     const host = await this.registry.resolveRoomHost(lobbyId);
     const wsUrl = host?.wsBaseUrl;
     room.broadcast();
+    if (room.engine.state.phase !== "lobby") {
+      this.replenishOpenLobbyPool({ capacityEvent: true });
+    } else {
+      const fill = room.engine.state.seats.filter((s) => s.playerId !== null).length;
+      if (fill >= LOBBY_SIZE) {
+        this.replenishOpenLobbyPool({ capacityEvent: true });
+      }
+    }
     return { ok: true, playerId: id, playerToken, seatIndex, lobbyId, wsUrl };
   }
 
@@ -165,38 +236,47 @@ export class LobbyService {
     return updated;
   }
 
-  /**
-   * Keep at least `target` joinable lobbies (lobby phase, not full) for the browser UI.
-   * Creates empty rooms until the pool is stocked.
-   */
-  ensureOpenLobbyPool(target = DEFAULT_OPEN_LOBBY_POOL_MIN): number {
-    const capped = Math.min(64, Math.max(1, Math.floor(target)));
-    const open = this.listOpenLobbies(64);
-    const joinable = open.filter((row) => row.fillCount < LOBBY_SIZE);
+  replenishOpenLobbyPool(opts?: { capacityEvent?: boolean }): {
+    created: number;
+    pruned: number;
+  } {
+    const pruned = this.pruneExcessEmptyLobbies();
+    const open = this.listOpenLobbies(64).filter(
+      (r) => !isDevMechanicsLobby(r.lobbyId)
+    );
+    const total = open.length;
+    const nonFull = countNonFullLobbies(open);
+
+    let createCount = bootstrapLobbiesToCreate(
+      total,
+      this.browserCount,
+      this.maxLobbies
+    );
+    if (opts?.capacityEvent && total >= this.browserCount) {
+      createCount += lobbiesToAddAfterCapacityEvent(
+        nonFull,
+        total,
+        this.browserCount,
+        this.maxLobbies
+      );
+    }
+    createCount = Math.min(createCount, this.maxLobbies - total);
     let created = 0;
-    for (let need = capped - joinable.length; need > 0; need--) {
+    for (let i = 0; i < createCount; i++) {
       this.createLobby();
       created += 1;
     }
-    return created;
+    return { created, pruned };
   }
 
-  /** Demand-aware pool size (between min and max joinable empty tables). */
-  computeOpenLobbyPoolTarget(
-    min = DEFAULT_OPEN_LOBBY_POOL_MIN,
-    max = DEFAULT_OPEN_LOBBY_POOL_MAX
-  ): number {
-    const open = this.listOpenLobbies(64);
-    const { joinable, activeFilling } = openLobbyPoolCounts(open);
-    return desiredOpenLobbyPoolTarget(joinable, activeFilling, min, max);
-  }
-
-  replenishOpenLobbyPool(
-    min = DEFAULT_OPEN_LOBBY_POOL_MIN,
-    max = DEFAULT_OPEN_LOBBY_POOL_MAX
-  ): { target: number; created: number } {
-    const target = this.computeOpenLobbyPoolTarget(min, max);
-    return { target, created: this.ensureOpenLobbyPool(target) };
+  /**
+   * Browser list: not-full tables only, oldest first (Lobby 1 … Lobby 10), capped at browserCount.
+   */
+  listBrowserLobbies(limit = this.browserCount): LobbyStatus[] {
+    return this.listOpenLobbies(64)
+      .filter((row) => row.fillCount < LOBBY_SIZE)
+      .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId))
+      .slice(0, limit);
   }
 
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */

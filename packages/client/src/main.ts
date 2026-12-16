@@ -808,7 +808,7 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
   lobbyList.innerHTML = "";
   selectedLobbyId = null;
   try {
-    const data = await apiGet<{ lobbies: LobbyListRow[] }>("/api/lobbies");
+    const data = await apiGet<{ lobbies: LobbyListRow[] }>("/api/lobbies?limit=10");
     if (!data.lobbies.length) {
       lobbyListMsg.textContent = "No open lobbies — check back soon or use Quick match when available.";
       return;

@@ -35,6 +35,11 @@ export type MatchRoomAuth = {
   allowLegacyQueryJoin?: boolean;
 };
 
+export type MatchRoomHooks = {
+  /** 8/8 join or deal left lobby phase — spawn next browser lobby if under cap */
+  onLobbySealed?: () => void;
+};
+
 const LOBBY_SEAT_GHOST_MS = Math.max(
   15_000,
   Number(process.env.LOBBY_SEAT_GHOST_SEC ?? 90) * 1000
@@ -44,11 +49,13 @@ export class MatchRoom {
   readonly engine: MatchEngine;
   private connections = new Map<string, Connection>();
   private readonly auth: MatchRoomAuth;
+  private readonly hooks: MatchRoomHooks;
   /** Seated in lobby with no active WebSocket — vacate after LOBBY_SEAT_GHOST_MS. */
   private lobbyGhostSince = new Map<string, number>();
 
-  constructor(matchId: string, auth: MatchRoomAuth) {
+  constructor(matchId: string, auth: MatchRoomAuth, hooks: MatchRoomHooks = {}) {
     this.auth = auth;
+    this.hooks = hooks;
     const deckEnv = process.env.WITCH_HUNT_DECK_VERSION;
     const deckVersion =
       deckEnv === "v1" || deckEnv === "v2" || deckEnv === "v3" ? deckEnv : "v3";
@@ -65,6 +72,17 @@ export class MatchRoom {
 
   dispose(): void {
     clearInterval(this.tickInterval);
+  }
+
+  private notifyLobbyCapacityIfNeeded(): void {
+    const fill = this.engine.state.seats.filter((s) => s.playerId !== null).length;
+    if (this.engine.state.phase !== "lobby") {
+      this.hooks.onLobbySealed?.();
+      return;
+    }
+    if (fill >= LOBBY_SIZE) {
+      this.hooks.onLobbySealed?.();
+    }
   }
 
   addConnection(playerId: string, ws: WebSocket): void {
@@ -155,6 +173,8 @@ export class MatchRoom {
             code: "not_in_lobby",
             message: "Player not on this lobby roster",
           });
+        } else {
+          this.notifyLobbyCapacityIfNeeded();
         }
         this.broadcast();
         break;
