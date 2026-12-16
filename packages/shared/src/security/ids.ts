@@ -10,11 +10,14 @@ export function isValidLobbyId(id: string): boolean {
   return UUID_RE.test(id);
 }
 
-/** Player ids are UUIDs (or dev-bot-* from dev fills). */
+const PLAYER_ID_SAFE_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+
+/** Player ids: UUID, dev-bot-*, or platform-safe opaque id (no spaces/quotes). */
 export function isValidPlayerId(id: string): boolean {
   if (typeof id !== "string" || id.length > 128 || id.length < 4) return false;
   if (id.startsWith("dev-bot-")) return /^dev-bot-[a-z0-9_-]+$/.test(id);
-  return UUID_RE.test(id);
+  if (UUID_RE.test(id)) return true;
+  return PLAYER_ID_SAFE_RE.test(id);
 }
 
 export function isValidQueueTicket(ticket: string): boolean {

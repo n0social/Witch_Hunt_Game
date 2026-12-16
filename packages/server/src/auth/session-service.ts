@@ -1,4 +1,4 @@
-import { SESSION_TOKEN_TTL_SEC } from "@witch-hunt/shared";
+import { isValidPlayerId, SESSION_TOKEN_TTL_SEC } from "@witch-hunt/shared";
 import { signSessionToken, verifySessionToken } from "./session-token.js";
 import { verifyPlatformSession, type SessionRequestBody } from "./platform-auth.js";
 
@@ -35,7 +35,10 @@ export class SessionService {
       if (!v.ok) return null;
       return v.claims.playerId;
     }
-    if (fallbackPlayerId?.trim()) return fallbackPlayerId.trim();
+    if (fallbackPlayerId?.trim()) {
+      const id = fallbackPlayerId.trim();
+      return isValidPlayerId(id) ? id : null;
+    }
     return null;
   }
 

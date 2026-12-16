@@ -1,3 +1,4 @@
+import { wsMessageTooLarge } from "./security/ws-limits.js";
 import {
   isDevBotPlayerId,
   isDevMechanicsLobby,
@@ -132,6 +133,14 @@ export class MatchRoom {
   }
 
   handleMessage(playerId: string, raw: string): void {
+    if (wsMessageTooLarge(raw)) {
+      this.sendTo(playerId, {
+        type: "error",
+        code: "message_too_large",
+        message: "Message too large",
+      });
+      return;
+    }
     let msg: ClientMessage;
     try {
       msg = JSON.parse(raw) as ClientMessage;

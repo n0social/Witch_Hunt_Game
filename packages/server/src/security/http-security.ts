@@ -18,15 +18,23 @@ export function applySecurityHeaders(res: ServerResponse): void {
   }
 }
 
-/** Trust X-Forwarded-For only from local reverse proxy (Caddy). */
+function isLocalReverseProxy(remote: string): boolean {
+  return remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+}
+
+/** Trust forwarded client IP only from local reverse proxy (Caddy). */
 export function clientIp(req: IncomingMessage): string {
   const remote = req.socket?.remoteAddress ?? "unknown";
-  if (remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1") {
-    const xff = req.headers["x-forwarded-for"];
-    if (typeof xff === "string" && xff.trim()) {
-      const first = xff.split(",")[0]!.trim();
-      if (first) return first;
-    }
+  if (!isLocalReverseProxy(remote)) return remote;
+
+  const xReal = req.headers["x-real-ip"];
+  if (typeof xReal === "string" && xReal.trim()) {
+    return xReal.split(",")[0]!.trim();
+  }
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) {
+    const first = xff.split(",")[0]!.trim();
+    if (first) return first;
   }
   return remote;
 }
@@ -64,6 +72,10 @@ export async function readBoundedJsonBody(
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.length;
     if (total > maxBytes) {
+      // Drain remainder so the connection can be reused cleanly.
+      for await (const _ of req) {
+        /* discard */
+      }
       return { ok: false, code: "body_too_large" };
     }
     chunks.push(buf);
@@ -93,6 +105,9 @@ export function assertProductionSecrets(): void {
   }
   if (process.env.FB_APP_SECRET === "dev" || process.env.REDDIT_CLIENT_ID === "dev") {
     throw new Error("Refusing to start: dev platform auth secrets are not allowed in production");
+  }
+  if (process.env.MATCH_ID?.trim()) {
+    throw new Error("Refusing to start: unset MATCH_ID in production (legacy query join is dev-only)");
   }
 }
 

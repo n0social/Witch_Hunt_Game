@@ -1,5 +1,6 @@
 import type WebSocket from "ws";
 import {
+  isValidPlayerId,
   validateDisplayName,
   validateChatText,
   type ChatLineMessage,
@@ -43,6 +44,7 @@ export class UniversalChatHub {
   }
 
   private onMessage(playerId: string, raw: string): void {
+    if (raw.length > 16 * 1024) return;
     let msg: ClientMessage;
     try {
       msg = JSON.parse(raw) as ClientMessage;

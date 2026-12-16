@@ -14,9 +14,11 @@ describe("id validators", () => {
     expect(isValidLobbyId("")).toBe(false);
   });
 
-  it("accepts player UUIDs and dev-bot ids", () => {
+  it("accepts player UUIDs, dev-bot ids, and platform opaque ids", () => {
     expect(isValidPlayerId("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
     expect(isValidPlayerId("dev-bot-7")).toBe(true);
+    expect(isValidPlayerId("fb-user")).toBe(true);
+    expect(isValidPlayerId("stable-id")).toBe(true);
   });
 
   it("validates queue tickets as UUIDs", () => {

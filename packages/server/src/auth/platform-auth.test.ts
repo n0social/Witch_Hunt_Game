@@ -17,11 +17,11 @@ describe("SessionService dev platform", () => {
     const out = service.createSession({
       platform: "dev",
       displayName: "Pilgrim",
-      playerId: "p-1",
+      playerId: "p1-test-user",
     });
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.playerId).toBe("p-1");
+    expect(out.playerId).toBe("p1-test-user");
     const verified = service.verifySessionToken(out.sessionToken);
     expect(verified.ok).toBe(true);
   });

@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import { describe, expect, it } from "vitest";
-import { readBoundedJsonBody, SlidingWindowRateLimiter } from "./http-security.js";
+import { clientIp, readBoundedJsonBody, SlidingWindowRateLimiter } from "./http-security.js";
 
 function mockReq(chunks: Buffer[]): IncomingMessage {
   return {
@@ -20,6 +20,22 @@ describe("readBoundedJsonBody", () => {
   it("rejects oversized bodies", async () => {
     const r = await readBoundedJsonBody(mockReq([Buffer.alloc(65 * 1024)]), 64 * 1024);
     expect(r).toEqual({ ok: false, code: "body_too_large" });
+  });
+});
+
+describe("clientIp", () => {
+  it("uses X-Forwarded-For only from localhost proxy", () => {
+    const remoteClient = {
+      socket: { remoteAddress: "203.0.113.10" },
+      headers: { "x-forwarded-for": "198.51.100.1" },
+    } as IncomingMessage;
+    expect(clientIp(remoteClient)).toBe("203.0.113.10");
+
+    const proxied = {
+      socket: { remoteAddress: "127.0.0.1" },
+      headers: { "x-forwarded-for": "198.51.100.1, 127.0.0.1" },
+    } as IncomingMessage;
+    expect(clientIp(proxied)).toBe("198.51.100.1");
   });
 });
 

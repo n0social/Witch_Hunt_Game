@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
-import { isValidLobbyId, validateDisplayName } from "@witch-hunt/shared";
+import { isValidLobbyId, isValidPlayerId, validateDisplayName } from "@witch-hunt/shared";
 import { verifyJoinToken } from "./auth/join-token.js";
 import { SessionService } from "./auth/session-service.js";
 import { createApiHandler } from "./http/api.js";
@@ -114,7 +114,9 @@ function resolveConnectionIdentity(
   if (playerToken) {
     const verified = verifyJoinToken(playerToken, JOIN_TOKEN_SECRET);
     if (!verified.ok) return { error: `invalid_token:${verified.reason}` };
+    if (!isValidLobbyId(verified.claims.lobbyId)) return { error: "invalid_token:lobby" };
     if (verified.claims.lobbyId !== lobbyId) return { error: "lobby_mismatch" };
+    if (!isValidPlayerId(verified.claims.playerId)) return { error: "invalid_token:player" };
     return { playerId: verified.claims.playerId };
   }
   if (MATCH_ID_LEGACY && lobbyId === MATCH_ID_LEGACY && legacyPlayerId) {
@@ -128,9 +130,11 @@ wss.on("connection", (ws, req) => {
   const channel = url.searchParams.get("channel");
 
   if (channel === "universal") {
+    const queryPlayerId = url.searchParams.get("playerId")?.trim() ?? "";
     const playerId =
-      url.searchParams.get("playerId")?.trim() ||
-      `anon-${Math.random().toString(36).slice(2, 10)}`;
+      queryPlayerId && isValidPlayerId(queryPlayerId)
+        ? queryPlayerId
+        : `anon-${Math.random().toString(36).slice(2, 10)}`;
     const rawName =
       url.searchParams.get("displayName") ?? url.searchParams.get("name");
     let displayName = "";

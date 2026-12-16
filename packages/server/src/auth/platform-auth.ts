@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SessionPlatform } from "@witch-hunt/shared";
+import { isValidPlayerId, type SessionPlatform } from "@witch-hunt/shared";
 
 export type PlatformAuthSuccess = {
   playerId: string;
@@ -62,10 +62,14 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
       typeof b.displayName === "string" && b.displayName.trim()
         ? b.displayName.trim().slice(0, 32)
         : "Pilgrim";
-    const playerId =
-      typeof b.playerId === "string" && b.playerId.trim()
-        ? b.playerId.trim()
-        : randomUUID();
+    let playerId = randomUUID();
+    if (typeof b.playerId === "string" && b.playerId.trim()) {
+      const trimmed = b.playerId.trim();
+      if (!isValidPlayerId(trimmed)) {
+        return { ok: false, code: "bad_request", message: "invalid playerId" };
+      }
+      playerId = trimmed;
+    }
     return { ok: true, identity: { playerId, displayName, platform: "dev" } };
   }
 

@@ -40,7 +40,9 @@ export class RedisRoomRegistry implements RoomRegistry {
 
   unregisterLocalRoom(lobbyId: string): void {
     this.rooms.delete(lobbyId);
-    void this.redis.del(roomKey(lobbyId));
+    if (isValidLobbyId(lobbyId)) {
+      void this.redis.del(roomKey(lobbyId));
+    }
   }
 
   getLocalRoom(lobbyId: string): MatchRoom | undefined {
@@ -48,6 +50,7 @@ export class RedisRoomRegistry implements RoomRegistry {
   }
 
   async resolveRoomHost(lobbyId: string): Promise<RoomHostInfo | null> {
+    if (!isValidLobbyId(lobbyId)) return null;
     const raw = await this.redis.get(roomKey(lobbyId));
     if (!raw) return null;
     try {
