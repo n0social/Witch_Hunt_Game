@@ -9,6 +9,7 @@ import {
   type PublicEnvelope,
   type ServerMessage,
   MatchEngine,
+  legalCovenKillTargets,
   legalTargetsForRole,
   factionOf,
   validateDisplayName,
@@ -267,13 +268,6 @@ export class MatchRoom {
           this.engine.devStartMatchWithBots();
         } else if (msg.type === "dev_advance_phase") {
           this.engine.devAdvancePhase();
-          while (
-            this.engine.state.phase === "night" &&
-            this.engine.currentNightStep() &&
-            !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
-          ) {
-            this.engine.advanceNightStep();
-          }
         } else if (msg.type === "dev_toggle_timer_pause") {
           this.engine.devTogglePhaseTimerPause();
         } else if (msg.type === "dev_cycle_role") {
@@ -291,26 +285,10 @@ export class MatchRoom {
 
   /** When all eligible players submitted or step timer ends */
   private tryAutoAdvanceNightStep(): void {
-    const cur = this.engine.currentNightStep();
-    if (!cur || this.engine.state.phase !== "night") return;
-    // Simplified v1: advance on any single action for role wakes; coven needs all witches
-    const { step } = cur;
-    if (step.kind === "role_wake") {
-      this.engine.advanceNightStep();
-      while (
-        this.engine.state.phase === "night" &&
-        this.engine.currentNightStep() &&
-        !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
-      ) {
-        this.engine.advanceNightStep();
-      }
-    } else if (step.kind === "coven_meet") {
-      this.engine.advanceNightStep();
-    } else if (step.kind === "coven_kill") {
-      const { submitted, eligible } = this.engine.covenKillVoteProgress();
-      if (eligible > 0 && submitted >= eligible) {
-        this.engine.advanceNightStep();
-      }
+    if (this.engine.state.phase !== "night") return;
+    const { submitted, eligible } = this.engine.covenKillVoteProgress();
+    if (eligible > 0 && submitted >= eligible) {
+      this.engine.endNight();
     }
   }
 
@@ -321,7 +299,8 @@ export class MatchRoom {
         s.roleId &&
         ((step.kind === "role_wake" && step.roleId === s.roleId) ||
           ((step.kind === "coven_meet" || step.kind === "coven_kill") &&
-            s.roleId === "witch"))
+            s.roleId &&
+            factionOf(s.roleId) === "coven"))
     );
   }
 
@@ -364,14 +343,7 @@ export class MatchRoom {
     if (ends === null || Date.now() < ends) return;
 
     if (this.engine.state.phase === "night") {
-      this.engine.advanceNightStep();
-      while (
-        this.engine.state.phase === "night" &&
-        this.engine.currentNightStep() &&
-        !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
-      ) {
-        this.engine.advanceNightStep();
-      }
+      this.engine.endNight();
     } else if (this.engine.state.phase === "day") {
       const st = this.engine.state;
       if (st.introDayActive) {
@@ -463,10 +435,12 @@ export class MatchRoom {
         hagCastEndsAtMs: phase === "day" && st.hagCastOpen ? st.phaseEndsAtMs : null,
       },
       night: (() => {
-        const kind = this.engine.currentNightStepKind();
         const prog = this.engine.covenKillVoteProgress();
+        const covenKillActive =
+          phase === "night" &&
+          this.engine.state.seats.some((s) => s.alive && s.roleId && factionOf(s.roleId) === "coven");
         return {
-          covenKillActive: phase === "night" && kind === "coven_kill",
+          covenKillActive,
           covenVotesSubmitted: prog.submitted,
           covenVotesEligible: prog.eligible,
           stepEndsAtMs: phase === "night" ? st.phaseEndsAtMs : null,
@@ -499,11 +473,12 @@ export class MatchRoom {
         canPass = step.roleId !== "constable";
       } else if (
         (step.kind === "coven_kill" || step.kind === "coven_meet") &&
-        seat.roleId === "witch"
+        seat.roleId &&
+        factionOf(seat.roleId) === "coven"
       ) {
         legalTargets =
           step.kind === "coven_kill"
-            ? legalTargetsForRole(this.engine.state.seats, seat.seatIndex, "witch")
+            ? legalCovenKillTargets(this.engine.state.seats)
             : [];
         canPass = false;
       }

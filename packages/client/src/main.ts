@@ -931,10 +931,8 @@ function connect(): void {
     } else if (msg.type === "private_state") {
       privateState = msg;
       syncPlayerJournalFromPrivate(msg);
-      updateChatStatus();
       updateMatchGraveyardShell();
-      renderNight();
-      renderVoteAbilityPanel();
+      render();
     } else if (msg.type === "cantor_line") {
       appendLog(msg.text);
     } else if (msg.type === "phase_tick") {
@@ -969,6 +967,11 @@ function connect(): void {
 }
 
 function syncCantorFromSnapshot(msg: PublicEnvelope): void {
+  if (msg.cantorLog.length < lastCantorLen) {
+    clearMatchChatLog();
+    lastPlayerJournalLen = 0;
+    lastCantorLen = 0;
+  }
   if (msg.cantorLog.length > lastCantorLen) {
     for (let i = lastCantorLen; i < msg.cantorLog.length; i++) {
       const line = msg.cantorLog[i];
@@ -1238,7 +1241,12 @@ function appendJournalLine(text: string, scroll = true): void {
 function syncPlayerJournalFromPrivate(msg: PrivateEnvelope): void {
   const lines = msg.playerJournal ?? [];
   if (lines.length < lastPlayerJournalLen) {
+    clearMatchChatLog();
+    lastCantorLen = 0;
     lastPlayerJournalLen = 0;
+    if (publicState) {
+      syncCantorFromSnapshot(publicState);
+    }
   }
   for (let i = lastPlayerJournalLen; i < lines.length; i++) {
     appendJournalLine(lines[i]!);
@@ -1307,14 +1315,17 @@ function updateChatStatus(lobbyHint?: string): void {
   chatStatusRound.hidden = false;
   chatStatusRound.className = "chat-line chat-line--status pixel-text";
 
-  if (!privateState?.roleId || !privateState.faction) {
-    chatStatusRole.textContent = "";
-    chatStatusRole.hidden = true;
+  if (!privateState?.roleId) {
+    chatStatusRole.textContent =
+      publicState.phase === "lobby" ? "" : "Your role is being assigned…";
+    chatStatusRole.hidden = publicState.phase === "lobby";
+    chatStatusRole.className = "chat-line chat-line--status pixel-text";
     return;
   }
 
   const label = ROLE_DISPLAY[privateState.roleId] ?? privateState.roleId;
-  const tone = roleChatToneClass(privateState.roleId, privateState.faction);
+  const faction = privateState.faction ?? "pilgrim";
+  const tone = roleChatToneClass(privateState.roleId, faction);
   let roleHtml = `Your role is <span class="${tone}">${escapeHtml(label)}</span>`;
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
@@ -1385,7 +1396,7 @@ function isCovenKillVotingActive(): boolean {
   return Boolean(
     publicState?.phase === "night" &&
       publicState.night.covenKillActive &&
-      privateState?.roleId === "witch" &&
+      privateState?.faction === "coven" &&
       privateState.voteAbility.ability.available &&
       !privateState.voteAbility.ability.submitted,
   );
@@ -1393,7 +1404,11 @@ function isCovenKillVotingActive(): boolean {
 
 function syncAbilityArmContext(): void {
   if (!privateState?.voteAbility) return;
-  const key = `${publicState?.phase ?? ""}:${publicState?.day?.subphase ?? ""}:${privateState.night?.stepId ?? ""}:${privateState.voteAbility.ability.submitted}`;
+  const nightKey =
+    publicState?.phase === "night"
+      ? `r${publicState.round}:${privateState.night?.stepEndsAtMs ?? ""}`
+      : (privateState.night?.stepId ?? "");
+  const key = `${publicState?.phase ?? ""}:${publicState?.day?.subphase ?? ""}:${nightKey}:${privateState.voteAbility.ability.submitted}`;
   if (key !== abilityArmContextKey) {
     abilityArmContextKey = key;
     abilityArmed = isCovenKillVotingActive();
@@ -1518,7 +1533,7 @@ function renderVoteAbilityPanel(): void {
     );
   } else if (
     publicState.phase === "night" &&
-    privateState.roleId === "witch" &&
+    privateState.faction === "coven" &&
     publicState.night?.covenKillActive
   ) {
     voteProgressCount.textContent = String(publicState.night.covenVotesSubmitted);
@@ -1602,7 +1617,11 @@ function renderVoteAbilityPanel(): void {
       btn.disabled = true;
     } else if (abilityTarget) {
       btn.classList.add("vote-tile--ability-target");
+      btn.disabled = false;
       btn.onclick = () => dispatchAbilityTarget(seat.seatIndex);
+    } else if (covenKillPick && !seat.alive) {
+      btn.classList.add("vote-tile--empty");
+      btn.disabled = true;
     } else if (voteTarget) {
       btn.onclick = () =>
         send({ type: "day_vote", targetSeatIndex: seat.seatIndex });

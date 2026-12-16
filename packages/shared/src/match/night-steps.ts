@@ -34,6 +34,19 @@ export function buildNightStepsForDeck(
   return steps;
 }
 
+/** Stable night action id for client/server (not tied to step queue index). */
+export function nightActionStepId(round: number, key: string): string {
+  return `r${round}-night-${key}`;
+}
+
+export function parseNightActionStepId(
+  stepId: string
+): { round: number; key: string } | null {
+  const m = /^r(\d+)-night-(.+)$/.exec(stepId);
+  if (!m) return null;
+  return { round: Number(m[1]), key: m[2]! };
+}
+
 export function stepId(round: number, index: number, step: NightStep): string {
   const label =
     step.kind === "role_wake"

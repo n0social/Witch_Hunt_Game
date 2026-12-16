@@ -1,21 +1,28 @@
 import type { RoleId } from "./constants.js";
+import { ROLE_FACTION } from "./constants.js";
 import { legalHagCastTargets } from "./match/day.js";
+import { nightActionStepId } from "./match/night-steps.js";
+import type { NightActionRecord } from "./match/night.js";
 import type { InternalSeat, MatchPhase } from "./match/types.js";
+import { legalCovenKillTargets, legalTargetsForRole } from "./match/night.js";
 
 type AbilityUiEngineSlice = {
   phase: MatchPhase;
+  round: number;
   seats: InternalSeat[];
   introDayActive: boolean;
   dayVoteOpen: boolean;
   hagCastOpen: boolean;
   hagCastConsumed: boolean;
   herbalistSalveUsed: boolean;
+  ministerAccusationUsed: boolean;
+  seerInvestigationUsed: boolean;
   hagCastTarget: number | null | undefined;
   voteDayNumber: number;
   witchHunterVoteUsed: boolean;
   dayVoteLocked: Set<number>;
   dayVotes: Map<number, number | null>;
-  nightActions: { covenVotes: Map<number, number | null> };
+  nightActions: NightActionRecord;
   covenKillVoteLocked: Set<number>;
 };
 
@@ -57,6 +64,8 @@ export type VoteAbilityPanelState = {
   portraitsGreyed: boolean;
   circleVote: CircleVoteChromeState;
   ability: AbilityChromeState;
+  /** True during unified night window when coven may kill-vote */
+  covenKillWindowOpen: boolean;
 };
 
 function dayVoteLegalTargets(
@@ -94,7 +103,7 @@ const ABILITY_COPY: Partial<
   },
   constable: {
     label: "Accuse",
-    description: "If they are Coven, they burn at dawn; if not, only you will know.",
+    description: "Once per match: if they are Coven, they burn at dawn.",
     nightLabel: "Accuse",
   },
   herbalist: {
@@ -104,12 +113,12 @@ const ABILITY_COPY: Partial<
   },
   seer: {
     label: "Scry",
-    description: "Search one soul; the sanctum answers with a hint.",
+    description: "Once per match, search one soul for a hint.",
     nightLabel: "Scry",
   },
   confessor: {
     label: "Question",
-    description: "Softly question one soul — they glimpse your face.",
+    description: "Question one soul (each night you may act once).",
     nightLabel: "Question",
   },
 };
@@ -123,9 +132,6 @@ export function buildVoteAbilityPanelState(
   seatIndex: number,
   roleId: RoleId | null,
   alive: boolean,
-  nightStepId: string | null,
-  nightStepKind: "role_wake" | "coven_kill" | "coven_meet" | null,
-  nightStepRoleId: RoleId | null,
   nightLegalTargets: number[],
   nightCanPass: boolean,
   covenKillVoteLocked: boolean,
@@ -133,6 +139,7 @@ export function buildVoteAbilityPanelState(
 ): VoteAbilityPanelState {
   const seat = eng.seats[seatIndex];
   const copy = roleId ? ABILITY_COPY[roleId] : undefined;
+  const covenCopy = ABILITY_COPY.witch;
 
   const circleVote: CircleVoteChromeState = {
     active: false,
@@ -157,14 +164,17 @@ export function buildVoteAbilityPanelState(
 
   let panelVisible = false;
   let portraitsGreyed = false;
+  let covenKillWindowOpen = false;
 
   if (!alive || !roleId || !seat) {
-    return { panelVisible, portraitsGreyed, circleVote, ability };
+    return { panelVisible, portraitsGreyed, circleVote, ability, covenKillWindowOpen };
   }
 
   const voteLocked = eng.dayVoteLocked.has(seatIndex);
   const myDayVote =
     voteLocked ? (eng.dayVotes.get(seatIndex) ?? null) : null;
+  const na = eng.nightActions;
+  const r = eng.round;
 
   if (eng.phase === "day" && eng.dayVoteOpen && !eng.introDayActive) {
     panelVisible = true;
@@ -203,54 +213,102 @@ export function buildVoteAbilityPanelState(
   }
 
   if (eng.phase === "night") {
-    panelVisible = true;
-    portraitsGreyed = false;
-
-    if (roleId === "wayfarer" || roleId === "doubter") {
+    const covenRole = ROLE_FACTION[roleId] === "coven";
+    if (covenRole) {
+      covenKillWindowOpen = !covenKillVoteLocked;
+      panelVisible = !covenKillVoteLocked;
+      const legal = legalCovenKillTargets(eng.seats);
       ability.showButton = true;
-      ability.label = "Ability";
-      ability.description = "You have no night power.";
-      ability.exhausted = true;
-      ability.available = false;
-    } else if (roleId === "witch" && nightStepKind === "coven_kill" && nightStepId) {
-      ability.showButton = true;
-      ability.label = copy!.label;
-      ability.description = copy!.description;
+      ability.label = copy?.label ?? covenCopy!.label;
+      ability.description = copy?.description ?? covenCopy!.description;
       ability.exhausted = false;
       ability.submitted = covenKillVoteLocked;
-      ability.available = !covenKillVoteLocked;
-      ability.legalTargets = nightLegalTargets;
+      ability.available = !covenKillVoteLocked && legal.length > 0;
+      ability.legalTargets = legal;
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "coven_kill"),
+      };
       ability.myTarget = myCovenKillTarget;
-      ability.submit = { kind: "night_action", stepId: nightStepId };
+    } else if (roleId === "constable" && !eng.ministerAccusationUsed && na.ministerTarget === null) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "constable");
+      panelVisible = legal.length > 0;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = panelVisible;
+      ability.legalTargets = legal;
+      ability.canPass = false;
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "constable"),
+      };
     } else if (
-      nightStepKind === "role_wake" &&
-      nightStepRoleId === roleId &&
-      nightStepId &&
-      copy
+      roleId === "seer" &&
+      !eng.seerInvestigationUsed &&
+      !na.seerPassed &&
+      na.seerTarget === null
     ) {
-      const salveSpent =
-        roleId === "herbalist" && eng.herbalistSalveUsed;
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "seer");
+      panelVisible = true;
       ability.showButton = true;
-      ability.label = copy.nightLabel ?? copy.label;
-      ability.description = copy.description;
-      ability.exhausted = salveSpent;
-      ability.submitted =
-        salveSpent || (nightLegalTargets.length === 0 && !nightCanPass);
-      ability.available =
-        !salveSpent && (nightLegalTargets.length > 0 || nightCanPass);
-      ability.legalTargets = nightLegalTargets;
-      ability.canPass = nightCanPass && !salveSpent;
-      ability.passLabel =
-        roleId === "herbalist" ? "Skip heal" : "Pass";
-      ability.submit = { kind: "night_action", stepId: nightStepId };
-    } else if (copy) {
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "seer"),
+      };
+    } else if (
+      roleId === "herbalist" &&
+      !eng.herbalistSalveUsed &&
+      !na.herbalistPassed &&
+      na.herbalistTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "herbalist");
+      panelVisible = true;
       ability.showButton = true;
-      ability.label = copy.nightLabel ?? copy.label;
-      ability.description = copy.description;
-      ability.exhausted = true;
-      ability.available = false;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Skip heal";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "herbalist"),
+      };
+    } else if (
+      roleId === "confessor" &&
+      !na.confessorPassed &&
+      na.confessorTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "confessor");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "confessor"),
+      };
     }
   }
 
-  return { panelVisible, portraitsGreyed, circleVote, ability };
+  return { panelVisible, portraitsGreyed, circleVote, ability, covenKillWindowOpen };
 }

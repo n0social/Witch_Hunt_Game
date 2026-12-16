@@ -48,6 +48,7 @@ export type DeckVersion = "v1" | "v2" | "v3";
 export type MatchConfig = {
   discussionMs: number;
   voteMs: number;
+  /** Duration of the whole night phase (one timer for all night actions). */
   nightStepMs: number;
   /** Instant timers for unit tests */
   instantTimers: boolean;
@@ -60,7 +61,7 @@ export type MatchConfig = {
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   discussionMs: 30_000,
   voteMs: 45_000,
-  nightStepMs: 15_000,
+  nightStepMs: 45_000,
   instantTimers: false,
   deckVersion: "v3",
 };

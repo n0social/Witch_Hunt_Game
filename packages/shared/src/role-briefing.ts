@@ -1,5 +1,6 @@
 import type { RoleId } from "./constants.js";
 import { ROLE_DISPLAY } from "./constants.js";
+import { factionOf } from "./win.js";
 
 /** Player-facing role card copy (match chat + private journal). */
 export type RolePlayerBrief = {
@@ -25,7 +26,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   seer: {
-    description: "At night you may inspect one soul; the sanctum answers with a hint, not a name.",
+    description:
+      "Once per match, at night inspect one soul; the sanctum answers with a hint, not a name.",
     votingNotes: [],
   },
   witch: {
@@ -91,7 +93,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   constable: {
-    description: "Minister: at night you accuse one player. If they are a witch, they burn; if not, only you receive a private note.",
+    description:
+      "Minister: once per match, at night accuse one player. If they are Coven, they burn at dawn; if not, only you receive a private note.",
     votingNotes: [
       "Minister hunt happens at night on the face grid — not during the day execution vote.",
     ],
@@ -175,7 +178,7 @@ export function roleJournalLinesOnHagCastOpen(): string[] {
 }
 
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
-  if (roleId !== "witch") return [];
+  if (factionOf(roleId) !== "coven") return [];
   return [
     "Coven kill step: vote with your sister witch(es). Majority selects the victim.",
   ];

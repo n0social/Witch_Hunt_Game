@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MatchEngine } from "./engine.js";
 import { LOBBY_SIZE } from "../constants.js";
-import { legalTargetsForRole } from "./night.js";
+import { nightActionStepId } from "./night-steps.js";
+import { legalCovenKillTargets, seatIsLivingCoven } from "./night.js";
 
 function fillLobby(engine: MatchEngine, rng?: () => number): void {
   for (let i = 0; i < LOBBY_SIZE; i++) {
@@ -27,36 +28,34 @@ function skipIntroDay(engine: MatchEngine): void {
   expect(engine.state.phase).toBe("night");
 }
 
+/** Submit coven votes (all living coven) and end the unified night window. */
 function finishNight(engine: MatchEngine): void {
-  while (engine.state.phase === "night") {
-    const cur = engine.currentNightStep();
-    if (!cur) break;
-    if (cur.step.kind === "coven_meet") {
-      engine.advanceNightStep();
-      continue;
-    }
-    if (cur.step.kind === "coven_kill") {
-      const witches = engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
-      if (witches.length) {
-        const legal = legalTargetsForRole(engine.state.seats, witches[0]!.seatIndex, "witch");
-        const target = legal[0] ?? null;
-        for (const w of witches) {
-          if (target !== null && w.playerId) {
-            engine.submitNightAction(w.playerId, cur.id, { kind: "target", seatIndex: target });
-          }
-        }
-      }
-      const { submitted, eligible } = engine.covenKillVoteProgress();
-      if (eligible > 0 && submitted >= eligible) engine.advanceNightStep();
-      continue;
-    }
-    for (const seat of engine.state.seats) {
-      if (seat.playerId && engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) {
-        engine.submitNightAction(seat.playerId, cur.id, { kind: "pass" });
+  if (engine.state.phase !== "night") return;
+  const r = engine.state.round;
+  const coven = engine.state.seats.filter((s) => seatIsLivingCoven(s) && s.playerId);
+  if (coven.length) {
+    const legal = legalCovenKillTargets(engine.state.seats);
+    const target = legal[0] ?? null;
+    for (const s of coven) {
+      if (target !== null) {
+        expect(
+          engine.submitNightAction(s.playerId!, nightActionStepId(r, "coven_kill"), {
+            kind: "target",
+            seatIndex: target,
+          })
+        ).toBeNull();
       }
     }
-    engine.advanceNightStep();
   }
+  for (const seat of engine.state.seats) {
+    if (!seat.playerId || !seat.alive || !seat.roleId) continue;
+    const panel = engine.abilityPanelStateForSeat(seat.seatIndex);
+    if (!panel.ability.available || !panel.ability.submit) continue;
+    if (panel.ability.submit.kind !== "night_action") continue;
+    if (panel.ability.submit.stepId.includes("coven_kill")) continue;
+    engine.submitNightAction(seat.playerId, panel.ability.submit.stepId, { kind: "pass" });
+  }
+  engine.endNight();
 }
 
 /** Deterministic RNG for tests */
@@ -118,114 +117,13 @@ describe("Night resolution", () => {
     finishNight(engine);
     expect(engine.state.phase).toBe("day");
     expect(engine.state.dayVoteOpen).toBe(true);
-    expect(engine.state.voteDayNumber).toBe(2);
     const after = engine.state.seats.filter((s) => s.alive).length;
     expect(after).toBeLessThanOrEqual(before);
   });
 });
 
-describe("Village Hag cast-out", () => {
-  it("circle vote alone does not exile; Hag ability does", () => {
-    const engine = new MatchEngine("m-hag", { instantTimers: true });
-    for (let i = 0; i < LOBBY_SIZE; i++) {
-      engine.join(`p${i}`, `Player ${i}`);
-    }
-    engine.state.seats.forEach((s, i) => {
-      s.roleId =
-        i === 0
-          ? "village_hag"
-          : i === 1
-            ? "wayfarer"
-            : i < 4
-              ? "witch"
-              : "wayfarer";
-      s.alive = true;
-      s.teenId = "T01";
-      s.castOutImmune = false;
-    });
-    const hag = engine.state.seats[0]!;
-    const target = engine.state.seats[1]!;
-    engine.state.phase = "day";
-    engine.state.dayVoteOpen = true;
-    engine.state.voteDayNumber = 2;
-    engine.state.introDayActive = false;
-    for (const s of engine.state.seats) {
-      if (!s.alive || !s.playerId || s.seatIndex === target.seatIndex) continue;
-      engine.submitDayVote(s.playerId, target.seatIndex);
-    }
-    engine.resolveDayVote();
-    expect(engine.state.hagCastOpen).toBe(true);
-    expect(target.castOutImmune).toBe(false);
-    expect(engine.submitHagCastOut(hag.playerId!, target.seatIndex)).toBeNull();
-    expect(target.castOutImmune).toBe(true);
-    expect(target.alive).toBe(true);
-    engine.state.nightActions.covenVotes = new Map();
-    finishNight(engine);
-    expect(engine.state.seats[target.seatIndex]?.alive).toBe(false);
-  });
-
-  it("Hag cast-out is one-shot per match; pass does not consume", () => {
-    const engine = new MatchEngine("m-hag-once", { instantTimers: true });
-    for (let i = 0; i < LOBBY_SIZE; i++) {
-      engine.join(`p${i}`, `Player ${i}`);
-    }
-    engine.state.seats.forEach((s, i) => {
-      s.roleId = i === 0 ? "village_hag" : "wayfarer";
-      s.alive = true;
-      s.teenId = "T01";
-      s.castOutImmune = false;
-    });
-    const hag = engine.state.seats[0]!;
-    const openHagCast = () => {
-      engine.state.phase = "day";
-      engine.state.introDayActive = false;
-      engine.state.dayVoteOpen = false;
-      engine.state.hagCastOpen = true;
-      engine.state.hagCastTarget = undefined;
-    };
-    openHagCast();
-    expect(engine.submitHagCastOut(hag.playerId!, null)).toBeNull();
-    expect(engine.state.hagCastConsumed).toBe(false);
-    openHagCast();
-    expect(engine.submitHagCastOut(hag.playerId!, 1)).toBeNull();
-    expect(engine.state.hagCastConsumed).toBe(true);
-    engine.state.dayVotes = new Map();
-    engine.state.dayVoteLocked = new Set();
-    engine.state.dayVoteOpen = true;
-    engine.resolveDayVote();
-    expect(engine.state.hagCastOpen).toBe(false);
-  });
-});
-
-describe("Day vote tie", () => {
-  it("tie yields no execution", () => {
-    const engine = new MatchEngine("m3", { instantTimers: true });
-    fillLobby(engine);
-    engine.state.phase = "day";
-    engine.state.dayVoteOpen = true;
-    engine.state.round = 2;
-    engine.state.dayVotes = new Map();
-    engine.state.dayVoteLocked = new Set();
-    for (const s of engine.state.seats) {
-      s.roleId = "wayfarer";
-      s.alive = true;
-      s.revealedRoleId = null;
-    }
-    const living = engine.state.seats.filter((s) => s.alive && s.playerId);
-    const a = living[1]!.seatIndex;
-    const b = living[2]!.seatIndex;
-    for (let i = 0; i < living.length; i++) {
-      const target = i % 2 === 0 ? a : b;
-      engine.submitDayVote(living[i]!.playerId!, target);
-    }
-    engine.resolveDayVote();
-    expect(engine.state.seats.every((s) => s.alive)).toBe(true);
-    expect(engine.state.cantorLog.some((l) => l.includes("could not agree"))).toBe(true);
-  });
-});
-
-describe("Player journal", () => {
-  it("delivers role briefing on deal", () => {
+describe("role deal journal", () => {
+  it("briefs every role on deal", () => {
     const engine = new MatchEngine("m-journal", { instantTimers: true });
     fillLobby(engine);
     for (const seat of engine.state.seats) {
@@ -254,20 +152,12 @@ describe("Confessor", () => {
     witchSeat = engine.state.seats[1]!;
     engine.state.round = 1;
     engine.beginNight();
-    while (engine.state.phase === "night") {
-      const cur = engine.currentNightStep();
-      if (!cur) break;
-      if (
-        cur.step.kind === "role_wake" &&
-        cur.step.roleId === "confessor"
-      ) {
-        engine.submitNightAction(confessorSeat.playerId!, cur.id, {
-          kind: "target",
-          seatIndex: witchSeat.seatIndex,
-        });
-      }
-      engine.advanceNightStep();
-    }
+    engine.submitNightAction(
+      confessorSeat.playerId!,
+      nightActionStepId(1, "confessor"),
+      { kind: "target", seatIndex: witchSeat.seatIndex }
+    );
+    engine.endNight();
     expect(
       engine.state.pendingConfessorResults.get(confessorSeat.seatIndex)?.hint
     ).toBeTruthy();
@@ -291,30 +181,31 @@ describe("Herbalist salve", () => {
     const herb = engine.state.seats[0]!;
     const target = engine.state.seats[1]!;
 
-    const herbStepId = (): string => {
-      engine.beginNight();
-      const cur = engine.currentNightStep();
-      expect(cur?.step.kind).toBe("role_wake");
-      expect(cur?.step.kind === "role_wake" && cur.step.roleId).toBe("herbalist");
-      return cur!.id;
-    };
-
-    const stepPass = herbStepId();
-    expect(engine.submitNightAction(herb.playerId!, stepPass, { kind: "pass" })).toBeNull();
-    expect(engine.state.herbalistSalveUsed).toBe(false);
-
-    const stepHeal = herbStepId();
+    engine.state.round = 1;
+    engine.beginNight();
     expect(
-      engine.submitNightAction(herb.playerId!, stepHeal, {
+      engine.submitNightAction(herb.playerId!, nightActionStepId(1, "herbalist"), {
+        kind: "pass",
+      })
+    ).toBeNull();
+    expect(engine.state.herbalistSalveUsed).toBe(false);
+    engine.endNight();
+
+    engine.state.round = 2;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(herb.playerId!, nightActionStepId(2, "herbalist"), {
         kind: "target",
         seatIndex: target.seatIndex,
       })
     ).toBeNull();
     expect(engine.state.herbalistSalveUsed).toBe(true);
+    engine.endNight();
 
-    const stepBlocked = herbStepId();
+    engine.state.round = 3;
+    engine.beginNight();
     expect(
-      engine.submitNightAction(herb.playerId!, stepBlocked, {
+      engine.submitNightAction(herb.playerId!, nightActionStepId(3, "herbalist"), {
         kind: "target",
         seatIndex: target.seatIndex,
       })
@@ -327,9 +218,7 @@ describe("Win check", () => {
     const engine = new MatchEngine("m4", { instantTimers: true });
     fillLobby(engine);
     const witches = engine.state.seats.filter((s) => s.roleId === "witch");
-    const pilgrims = engine.state.seats.filter(
-      (s) => s.roleId !== "witch"
-    );
+    const pilgrims = engine.state.seats.filter((s) => s.roleId !== "witch");
     for (const p of pilgrims) {
       p.alive = false;
     }

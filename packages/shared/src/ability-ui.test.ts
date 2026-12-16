@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildVoteAbilityPanelState } from "./ability-ui.js";
+import { emptyNightActions } from "./match/night.js";
 import type { InternalSeat } from "./match/types.js";
 
 function seat(i: number, roleId: InternalSeat["roleId"]): InternalSeat {
@@ -16,35 +17,43 @@ function seat(i: number, roleId: InternalSeat["roleId"]): InternalSeat {
   };
 }
 
+function baseEng(
+  seats: InternalSeat[],
+  overrides: Partial<Parameters<typeof buildVoteAbilityPanelState>[0]> = {}
+) {
+  return {
+    phase: "night" as const,
+    round: 1,
+    seats,
+    introDayActive: false,
+    dayVoteOpen: false,
+    hagCastOpen: false,
+    hagCastConsumed: false,
+    herbalistSalveUsed: false,
+    ministerAccusationUsed: false,
+    seerInvestigationUsed: false,
+    hagCastTarget: undefined,
+    voteDayNumber: 2,
+    witchHunterVoteUsed: false,
+    dayVoteLocked: new Set<number>(),
+    dayVotes: new Map(),
+    nightActions: emptyNightActions(),
+    covenKillVoteLocked: new Set<number>(),
+    ...overrides,
+  };
+}
+
 describe("buildVoteAbilityPanelState", () => {
   it("shows witch coven kill ability at night", () => {
     const seats = Array.from({ length: 8 }, (_, i) =>
       seat(i, i < 2 ? "witch" : "wayfarer")
     );
     const panel = buildVoteAbilityPanelState(
-      {
-        phase: "night",
-        seats,
-        introDayActive: false,
-        dayVoteOpen: false,
-        hagCastOpen: false,
-        hagCastConsumed: false,
-        herbalistSalveUsed: false,
-        hagCastTarget: undefined,
-        voteDayNumber: 2,
-        witchHunterVoteUsed: false,
-        dayVoteLocked: new Set(),
-        dayVotes: new Map(),
-        nightActions: { covenVotes: new Map() },
-        covenKillVoteLocked: new Set(),
-      },
+      baseEng(seats),
       0,
       "witch",
       true,
-      "r1-s0-coven_kill",
-      "coven_kill",
-      null,
-      [2, 3, 4],
+      [],
       false,
       false,
       null
@@ -52,42 +61,78 @@ describe("buildVoteAbilityPanelState", () => {
     expect(panel.panelVisible).toBe(true);
     expect(panel.ability.showButton).toBe(true);
     expect(panel.ability.available).toBe(true);
-    expect(panel.portraitsGreyed).toBe(false);
+    expect(panel.covenKillWindowOpen).toBe(true);
   });
 
-  it("shows greyed ability button but not grey portraits for wayfarer at night", () => {
+  it("hides vote rail for wayfarer at night", () => {
     const seats = [seat(0, "wayfarer"), seat(1, "witch")];
     const panel = buildVoteAbilityPanelState(
-      {
-        phase: "night",
-        seats,
-        introDayActive: false,
-        dayVoteOpen: false,
-        hagCastOpen: false,
-        hagCastConsumed: false,
-        herbalistSalveUsed: false,
-        hagCastTarget: undefined,
-        voteDayNumber: 2,
-        witchHunterVoteUsed: false,
-        dayVoteLocked: new Set(),
-        dayVotes: new Map(),
-        nightActions: { covenVotes: new Map() },
-        covenKillVoteLocked: new Set(),
-      },
+      baseEng(seats),
       0,
       "wayfarer",
       true,
-      null,
-      null,
-      null,
       [],
       false,
       false,
       null
     );
-    expect(panel.panelVisible).toBe(true);
-    expect(panel.portraitsGreyed).toBe(false);
-    expect(panel.ability.showButton).toBe(true);
-    expect(panel.ability.exhausted).toBe(true);
+    expect(panel.panelVisible).toBe(false);
+    expect(panel.ability.showButton).toBe(false);
+  });
+
+  it("shows minister accuse only until used once", () => {
+    const seats = [seat(0, "constable"), seat(1, "witch"), seat(2, "wayfarer")];
+    const available = buildVoteAbilityPanelState(
+      baseEng(seats),
+      0,
+      "constable",
+      true,
+      [],
+      false,
+      false,
+      null
+    );
+    expect(available.panelVisible).toBe(true);
+    expect(available.ability.label).toBe("Accuse");
+
+    const spent = buildVoteAbilityPanelState(
+      baseEng(seats, { ministerAccusationUsed: true }),
+      0,
+      "constable",
+      true,
+      [],
+      false,
+      false,
+      null
+    );
+    expect(spent.panelVisible).toBe(false);
+  });
+
+  it("shows seer scry only until investigation used", () => {
+    const seats = [seat(0, "seer"), seat(1, "witch")];
+    const available = buildVoteAbilityPanelState(
+      baseEng(seats),
+      0,
+      "seer",
+      true,
+      [],
+      false,
+      false,
+      null
+    );
+    expect(available.panelVisible).toBe(true);
+    expect(available.ability.canPass).toBe(true);
+
+    const spent = buildVoteAbilityPanelState(
+      baseEng(seats, { seerInvestigationUsed: true }),
+      0,
+      "seer",
+      true,
+      [],
+      false,
+      false,
+      null
+    );
+    expect(spent.panelVisible).toBe(false);
   });
 });

@@ -24,11 +24,18 @@ import {
 } from "../role-briefing.js";
 import {
   emptyNightActions,
+  legalCovenKillTargets,
   legalTargetsForRole,
   resolveNight,
+  seatIsLivingCoven,
   type NightActionRecord,
 } from "./night.js";
-import { buildNightStepsForDeck, stepId } from "./night-steps.js";
+import {
+  buildNightStepsForDeck,
+  nightActionStepId,
+  parseNightActionStepId,
+  stepId,
+} from "./night-steps.js";
 import type {
   InternalSeat,
   MatchConfig,
@@ -83,6 +90,10 @@ export type MatchEngineState = {
   hagCastConsumed: boolean;
   /** Sister of Salves — one shield per match (pass does not consume) */
   herbalistSalveUsed: boolean;
+  /** Minister (constable) — one accusation per match */
+  ministerAccusationUsed: boolean;
+  /** Seer — one inspection per match */
+  seerInvestigationUsed: boolean;
   /** Dev lobby — phase timers do not tick down while true */
   phaseTimerPaused: boolean;
 };
@@ -141,6 +152,8 @@ export class MatchEngine {
       hagCastTarget: undefined,
       hagCastConsumed: false,
       herbalistSalveUsed: false,
+      ministerAccusationUsed: false,
+      seerInvestigationUsed: false,
       phaseTimerPaused: false,
     };
   }
@@ -313,6 +326,8 @@ export class MatchEngine {
     this.state.hagCastTarget = undefined;
     this.state.hagCastConsumed = false;
     this.state.herbalistSalveUsed = false;
+    this.state.ministerAccusationUsed = false;
+    this.state.seerInvestigationUsed = false;
     this.state.phaseTimerPaused = false;
     this.pausedPhaseRemainingMs = null;
     this.log("Dev lobby reset — take a seat to begin.");
@@ -360,7 +375,7 @@ export class MatchEngine {
       return;
     }
     if (this.state.phase === "night") {
-      this.advanceNightStep();
+      this.endNight();
       return;
     }
     if (this.state.phase === "day") {
@@ -436,32 +451,25 @@ export class MatchEngine {
     this.state.pendingMinisterBurn = null;
     this.state.covenKillVoteLocked = new Set();
     this.state.pendingMinisterNotes = new Map();
-    this.state.nightStepIndex = -1;
+    this.state.nightStepIndex = 0;
     this.state.nightSteps = buildNightStepsForDeck(
       rolesInDeck(this.state.seats),
       this.state.round
     );
     this.state.nightNumber++;
     this.log("Bow your heads. The sanctum keeps its secrets.");
-    this.advanceNightStep();
-  }
-
-  advanceNightStep(): void {
-    this.state.nightStepIndex++;
-    if (this.state.nightStepIndex >= this.state.nightSteps.length) {
-      this.endNight();
-      return;
-    }
-    const cur = this.currentNightStep();
-    if (cur?.step.kind === "coven_kill") {
-      for (const seat of this.state.seats) {
-        if (!seat.alive || seat.roleId !== "witch") continue;
-        for (const line of roleJournalLinesOnCovenKillStep("witch")) {
-          this.pushPlayerJournal(seat.seatIndex, line);
-        }
+    for (const seat of this.state.seats) {
+      if (!seat.roleId || !seatIsLivingCoven(seat)) continue;
+      for (const line of roleJournalLinesOnCovenKillStep(seat.roleId)) {
+        this.pushPlayerJournal(seat.seatIndex, line);
       }
     }
     this.state.phaseEndsAtMs = this.schedule(this.config.nightStepMs);
+  }
+
+  /** Legacy step queue — used only by tests / bots until migrated; timer no longer advances steps. */
+  advanceNightStep(): void {
+    this.endNight();
   }
 
   currentNightStep(): {
@@ -480,32 +488,28 @@ export class MatchEngine {
     action: { kind: "pass" } | { kind: "target"; seatIndex: number }
   ): string | null {
     if (this.state.phase !== "night") return "wrong_phase";
-    const cur = this.currentNightStep();
-    if (!cur || cur.id !== stepIdExpected) return "wrong_step";
+    const parsed = parseNightActionStepId(stepIdExpected);
+    if (!parsed || parsed.round !== this.state.round) return "wrong_step";
     const seat = this.seatByPlayer(playerId);
     if (!seat || !seat.alive || !seat.roleId) return "not_eligible";
 
-    const { step } = cur;
-    if (step.kind === "coven_meet") {
-      if (seat.roleId !== "witch") return "not_eligible";
-      return null;
-    }
-    if (step.kind === "coven_kill") {
-      if (seat.roleId !== "witch") return "not_eligible";
+    const key = parsed.key;
+    if (key === "coven_kill") {
+      if (!seatIsLivingCoven(seat)) return "not_eligible";
       if (this.state.covenKillVoteLocked.has(seat.seatIndex)) return "vote_locked";
       if (action.kind === "pass") return "must_vote";
-      const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "witch");
+      const legal = legalCovenKillTargets(this.state.seats);
       if (!legal.includes(action.seatIndex)) return "illegal_target";
       this.state.nightActions.covenVotes.set(seat.seatIndex, action.seatIndex);
       this.state.covenKillVoteLocked.add(seat.seatIndex);
       return null;
     }
-    if (step.kind !== "role_wake") return "not_eligible";
-    if (step.roleId !== seat.roleId) {
-      return "not_eligible";
-    }
-    if (step.roleId === "herbalist") {
+    if (key === "herbalist") {
+      if (seat.roleId !== "herbalist") return "not_eligible";
       if (this.state.herbalistSalveUsed) return "already_used";
+      if (this.state.nightActions.herbalistPassed || this.state.nightActions.herbalistTarget !== null) {
+        return "vote_locked";
+      }
       if (action.kind === "pass") {
         this.state.nightActions.herbalistPassed = true;
       } else {
@@ -516,26 +520,40 @@ export class MatchEngine {
       }
       return null;
     }
-    if (step.roleId === "seer") {
+    if (key === "seer") {
+      if (seat.roleId !== "seer") return "not_eligible";
+      if (this.state.seerInvestigationUsed) return "already_used";
+      if (this.state.nightActions.seerPassed || this.state.nightActions.seerTarget !== null) {
+        return "vote_locked";
+      }
       if (action.kind === "pass") {
         this.state.nightActions.seerPassed = true;
       } else {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "seer");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.seerTarget = action.seatIndex;
+        this.state.seerInvestigationUsed = true;
       }
       return null;
     }
-    if (step.roleId === "constable") {
+    if (key === "constable") {
+      if (seat.roleId !== "constable") return "not_eligible";
+      if (this.state.ministerAccusationUsed) return "already_used";
+      if (this.state.nightActions.ministerTarget !== null) return "vote_locked";
       if (action.kind === "pass") return "must_vote";
       const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "constable");
       if (!legal.includes(action.seatIndex)) return "illegal_target";
       const target = this.state.seats[action.seatIndex];
       if (target?.castOutImmune) return "illegal_target";
       this.state.nightActions.ministerTarget = action.seatIndex;
+      this.state.ministerAccusationUsed = true;
       return null;
     }
-    if (step.roleId === "confessor") {
+    if (key === "confessor") {
+      if (seat.roleId !== "confessor") return "not_eligible";
+      if (this.state.nightActions.confessorPassed || this.state.nightActions.confessorTarget !== null) {
+        return "vote_locked";
+      }
       if (action.kind === "pass") {
         this.state.nightActions.confessorPassed = true;
       } else {
@@ -545,7 +563,7 @@ export class MatchEngine {
       }
       return null;
     }
-    return "not_eligible";
+    return "wrong_step";
   }
 
   submitWitchHunterVote(playerId: string, targetSeatIndex: number): string | null {
@@ -604,7 +622,11 @@ export class MatchEngine {
           ministerSeat.seatIndex,
           `You accused ${targetName}, but the Village Hag's threshold shields them tonight.`
         );
-      } else if (target?.alive && target.roleId === "witch") {
+      } else if (
+        target?.alive &&
+        target.roleId &&
+        factionOf(target.roleId) === "coven"
+      ) {
         this.state.pendingMinisterBurn = ministerTargetIdx;
       } else if (target?.alive) {
         this.state.pendingMinisterNotes.set(
@@ -892,13 +914,16 @@ export class MatchEngine {
     const seat = this.state.seats[forSeatIndex];
     if (!seat?.roleId || factionOf(seat.roleId) !== "coven") return [];
     return this.state.seats
-      .filter((s) => s.alive && s.roleId === "witch" && s.seatIndex !== forSeatIndex)
+      .filter(
+        (s) =>
+          seatIsLivingCoven(s) && s.seatIndex !== forSeatIndex,
+      )
       .map((s) => s.seatIndex);
   }
 
   covenKillVoteProgress(): { submitted: number; eligible: number } {
     const eligible = this.state.seats.filter(
-      (s) => s.alive && s.roleId === "witch"
+      (s) => seatIsLivingCoven(s),
     ).length;
     return {
       submitted: this.state.covenKillVoteLocked.size,
@@ -912,44 +937,36 @@ export class MatchEngine {
 
   abilityPanelStateForSeat(seatIndex: number): ReturnType<typeof buildVoteAbilityPanelState> {
     const seat = this.state.seats[seatIndex];
-    const cur = this.currentNightStep();
-    const step = cur?.step ?? null;
-    const nightStepKind = step?.kind ?? null;
-    const nightStepRoleId =
-      step?.kind === "role_wake" ? step.roleId : null;
-    let nightLegal: number[] = [];
-    let nightCanPass = false;
-    if (seat?.alive && seat.roleId && cur) {
-      if (step?.kind === "role_wake" && step.roleId === seat.roleId) {
-        nightLegal = legalTargetsForRole(
-          this.state.seats,
-          seat.seatIndex,
-          seat.roleId
-        );
-        nightCanPass = step.roleId !== "constable";
-      } else if (step?.kind === "coven_kill" && seat.roleId === "witch") {
-        nightLegal = legalTargetsForRole(
-          this.state.seats,
-          seat.seatIndex,
-          "witch"
-        );
-      }
-    }
     const covenLocked = this.state.covenKillVoteLocked.has(seatIndex);
-    const myCoven =
-      covenLocked
-        ? (this.state.nightActions.covenVotes.get(seatIndex) ?? null)
-        : null;
+    const myCoven = covenLocked
+      ? (this.state.nightActions.covenVotes.get(seatIndex) ?? null)
+      : null;
+    const engSlice = {
+      phase: this.state.phase,
+      round: this.state.round,
+      seats: this.state.seats,
+      introDayActive: this.state.introDayActive,
+      dayVoteOpen: this.state.dayVoteOpen,
+      hagCastOpen: this.state.hagCastOpen,
+      hagCastConsumed: this.state.hagCastConsumed,
+      herbalistSalveUsed: this.state.herbalistSalveUsed,
+      ministerAccusationUsed: this.state.ministerAccusationUsed,
+      seerInvestigationUsed: this.state.seerInvestigationUsed,
+      hagCastTarget: this.state.hagCastTarget,
+      voteDayNumber: this.state.voteDayNumber,
+      witchHunterVoteUsed: this.state.witchHunterVoteUsed,
+      dayVoteLocked: this.state.dayVoteLocked,
+      dayVotes: this.state.dayVotes,
+      nightActions: this.state.nightActions,
+      covenKillVoteLocked: this.state.covenKillVoteLocked,
+    };
     return buildVoteAbilityPanelState(
-      this.state,
+      engSlice,
       seatIndex,
       seat?.roleId ?? null,
       seat?.alive ?? false,
-      cur?.id ?? null,
-      nightStepKind,
-      nightStepRoleId,
-      nightLegal,
-      nightCanPass,
+      [],
+      false,
       covenLocked,
       myCoven
     );
@@ -971,13 +988,10 @@ export class MatchEngine {
   }
 
   isPlayerEligibleForCurrentNightStep(playerId: string): boolean {
-    const cur = this.currentNightStep();
+    if (this.state.phase !== "night") return false;
     const seat = this.seatByPlayer(playerId);
-    if (!cur || !seat?.alive || !seat.roleId) return false;
-    const { step } = cur;
-    if (step.kind === "coven_meet" || step.kind === "coven_kill") {
-      return seat.roleId === "witch";
-    }
-    return step.kind === "role_wake" && step.roleId === seat.roleId;
+    if (!seat?.alive || !seat.roleId) return false;
+    const panel = this.abilityPanelStateForSeat(seat.seatIndex);
+    return panel.panelVisible && panel.ability.available;
   }
 }

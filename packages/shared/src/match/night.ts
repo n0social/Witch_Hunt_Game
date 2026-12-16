@@ -28,6 +28,22 @@ export function emptyNightActions(): NightActionRecord {
   };
 }
 
+export function legalCovenKillTargets(seats: InternalSeat[]): number[] {
+  return seats
+    .filter(
+      (s) =>
+        s.alive &&
+        !s.castOutImmune &&
+        s.roleId &&
+        factionOf(s.roleId) !== "coven",
+    )
+    .map((s) => s.seatIndex);
+}
+
+export function seatIsLivingCoven(seat: InternalSeat): boolean {
+  return Boolean(seat.alive && seat.roleId && factionOf(seat.roleId) === "coven");
+}
+
 export function legalTargetsForRole(
   seats: InternalSeat[],
   actorSeatIndex: number,
@@ -40,10 +56,8 @@ export function legalTargetsForRole(
       .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);
   }
-  if (roleId === "witch") {
-    return seats
-      .filter((s) => s.alive && !s.castOutImmune && factionOf(s.roleId!) !== "coven")
-      .map((s) => s.seatIndex);
+  if (roleId === "witch" || factionOf(roleId) === "coven") {
+    return legalCovenKillTargets(seats);
   }
   if (roleId === "constable") {
     return seats
@@ -60,7 +74,7 @@ export function resolveCovenKillTarget(
 ): number | null {
   const tallies = new Map<number, number>();
   for (const seat of seats) {
-    if (!seat.alive || seat.roleId !== "witch") continue;
+    if (!seatIsLivingCoven(seat)) continue;
     const vote = covenVotes.get(seat.seatIndex);
     if (vote === undefined || vote === null) continue;
     tallies.set(vote, (tallies.get(vote) ?? 0) + 1);
@@ -77,7 +91,7 @@ export function resolveCovenKillTarget(
       tie = true;
     }
   }
-  const activeCoven = seats.filter((s) => s.alive && s.roleId === "witch").length;
+  const activeCoven = seats.filter((s) => seatIsLivingCoven(s)).length;
   const majority = Math.floor(activeCoven / 2) + 1;
   if (bestCount < majority || tie) return null;
   return bestTarget;

@@ -5,7 +5,12 @@
 import { TEEN_DISPLAY_NAMES, type TeenId } from "../constants.js";
 import { factionOf } from "../win.js";
 import { legalHagCastTargets } from "./day.js";
-import { legalTargetsForRole } from "./night.js";
+import {
+  legalCovenKillTargets,
+  legalTargetsForRole,
+  seatIsLivingCoven,
+} from "./night.js";
+import { nightActionStepId } from "./night-steps.js";
 import { MatchEngine } from "./engine.js";
 import type { MatchPhase } from "./types.js";
 
@@ -62,84 +67,68 @@ function pickRandom<T>(arr: T[], rng: () => number): T {
 }
 
 function pickCovenKillTarget(engine: MatchEngine, rng: () => number): number | null {
-  const witches = engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
-  if (!witches.length) return null;
-  const legal = legalTargetsForRole(engine.state.seats, witches[0]!.seatIndex, "witch");
+  const legal = legalCovenKillTargets(engine.state.seats);
   if (!legal.length) return null;
   return pickRandom(legal, rng);
 }
 
 function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): void {
-  while (engine.state.phase === "night") {
-    const cur = engine.currentNightStep();
-    if (!cur) break;
-    const { step } = cur;
-
-    if (step.kind === "coven_meet") {
-      engine.advanceNightStep();
-      continue;
+  if (engine.state.phase !== "night") return;
+  const r = engine.state.round;
+  const killTarget = pickCovenKillTarget(engine, rng);
+  for (const seat of engine.state.seats) {
+    if (!seat.playerId || !seatIsLivingCoven(seat)) continue;
+    if (killTarget === null) {
+      errors.push("coven_kill: no legal target");
+      break;
     }
-
-    if (step.kind === "coven_kill") {
-      const killTarget = pickCovenKillTarget(engine, rng);
-      for (const seat of engine.state.seats) {
-        if (!seat.playerId || seat.roleId !== "witch" || !seat.alive) continue;
-        if (!engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) continue;
-        if (killTarget === null) {
-          errors.push("coven_kill: no legal target");
-          break;
-        }
-        const err = engine.submitNightAction(seat.playerId, cur.id, {
-          kind: "target",
-          seatIndex: killTarget,
-        });
-        if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
-      }
-      const { submitted, eligible } = engine.covenKillVoteProgress();
-      if (eligible === 0 || submitted >= eligible) {
-        engine.advanceNightStep();
-      } else {
-        errors.push(
-          `coven_kill: stalled (submitted=${submitted}, eligible=${eligible})`
-        );
-        break;
-      }
-      continue;
-    }
-
-    if (step.kind === "role_wake") {
-      for (const seat of engine.state.seats) {
-        if (!seat.playerId || !seat.alive || !seat.roleId) continue;
-        if (!engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) continue;
-
-        let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
-        if (seat.roleId === "herbalist") {
-          if (!engine.state.herbalistSalveUsed) {
-            const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "herbalist");
-            if (legal.length) {
-              action = { kind: "target", seatIndex: pickRandom(legal, rng) };
-            }
-          } else {
-            action = { kind: "pass" };
-          }
-        } else if (seat.roleId === "seer") {
-          const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "seer");
-          if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
-        } else if (seat.roleId === "constable") {
-          const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "constable");
-          const witchSeat = engine.state.seats.find(
-            (s) => s.alive && s.roleId === "witch" && legal.includes(s.seatIndex)
-          );
-          const target = witchSeat?.seatIndex ?? legal[0] ?? null;
-          if (target !== null) action = { kind: "target", seatIndex: target };
-        }
-
-        const err = engine.submitNightAction(seat.playerId, cur.id, action);
-        if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
-      }
-      engine.advanceNightStep();
-    }
+    const err = engine.submitNightAction(
+      seat.playerId,
+      nightActionStepId(r, "coven_kill"),
+      { kind: "target", seatIndex: killTarget }
+    );
+    if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
   }
+
+  for (const seat of engine.state.seats) {
+    if (!seat.playerId || !seat.alive || !seat.roleId) continue;
+    const panel = engine.abilityPanelStateForSeat(seat.seatIndex);
+    if (!panel.ability.available || !panel.ability.submit) continue;
+    if (panel.ability.submit.kind !== "night_action") continue;
+    if (panel.ability.submit.stepId.includes("coven_kill")) continue;
+
+    let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
+    if (seat.roleId === "herbalist" && !engine.state.herbalistSalveUsed) {
+      const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "herbalist");
+      if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
+    } else if (seat.roleId === "seer" && !engine.state.seerInvestigationUsed) {
+      const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "seer");
+      if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
+    } else if (seat.roleId === "constable" && !engine.state.ministerAccusationUsed) {
+      const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "constable");
+      const covenSeat = engine.state.seats.find(
+        (s) =>
+          s.alive &&
+          s.roleId &&
+          factionOf(s.roleId) === "coven" &&
+          legal.includes(s.seatIndex)
+      );
+      const target = covenSeat?.seatIndex ?? legal[0] ?? null;
+      if (target !== null) action = { kind: "target", seatIndex: target };
+    } else if (seat.roleId === "confessor") {
+      const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "confessor");
+      if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
+    }
+
+    const err = engine.submitNightAction(
+      seat.playerId,
+      panel.ability.submit.stepId,
+      action
+    );
+    if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
+  }
+
+  engine.endNight();
 }
 
 /** All living voters pile on one target so the match reaches a win in reasonable steps. */
