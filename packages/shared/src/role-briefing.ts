@@ -84,10 +84,9 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   village_hag: {
     description:
-      "Village Hag: once per match, after a circle vote you may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that one night.",
+      "Once per match, after the vote closes you may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that night.",
     votingNotes: [
-      "Cast-out (one time only): after votes close, choose one face or pass. Pass does not use your charge. After you cast someone, you cannot cross another soul this game.",
-      "Circle vote may burn a suspect; after it closes, only you may cast-out beyond the threshold (once per match).",
+      "Tap your Cast-out ability when the step opens, then choose one face or Pass. Pass does not use your charge.",
     ],
   },
 };
@@ -150,14 +149,14 @@ export function roleJournalLinesOnVoteSuppressed(
     ];
   }
   if (voteSilenced) {
-    return ["You are silenced — you may speak, but you cannot vote in today's circle."];
+    return ["You are silenced — you may speak, but you cannot vote in today's vote."];
   }
   return [];
 }
 
 export function roleJournalLinesOnHagCastOpen(): string[] {
   return [
-    "Cast-out step: tap one living player to send beyond the threshold tonight, or pass for no exile.",
+    "Cast-out step: tap the Cast-out button above the portraits, then tap a player or Pass.",
   ];
 }
 

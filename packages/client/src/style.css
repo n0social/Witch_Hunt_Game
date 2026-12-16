@@ -1483,9 +1483,29 @@ button:disabled {
   font-size: 0.75rem;
 }
 
+@keyframes ability-ready-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.55);
+    border-color: #c9a227;
+  }
+  50% {
+    box-shadow: 0 0 12px 3px rgba(201, 162, 39, 0.75);
+    border-color: #e8c84a;
+  }
+}
+
+.ability-btn--ready {
+  animation: ability-ready-pulse 1.4s ease-in-out infinite;
+  outline: 2px solid #c9a227;
+  filter: brightness(1.12);
+  cursor: pointer;
+}
+
 .ability-btn--armed {
   filter: brightness(1.15);
   outline: 2px solid #c9a227;
+  animation: none;
 }
 
 .ability-btn--spent,

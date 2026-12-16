@@ -1713,7 +1713,10 @@ function renderVoteAbilityPanel(): void {
     abilityBtn.title = ability.description;
     const spent = ability.exhausted || ability.submitted;
     abilityBtn.disabled = spent || (!ability.available && !abilityArmed);
+    const needsArm =
+      ability.available && !spent && !abilityArmed;
     abilityBtn.classList.toggle("ability-btn--no-power", ability.exhausted && !ability.submitted);
+    abilityBtn.classList.toggle("ability-btn--ready", needsArm);
     abilityBtn.classList.toggle("ability-btn--armed", abilityArmed && ability.available);
     abilityBtn.classList.toggle("ability-btn--spent", spent);
     abilityBtn.setAttribute("aria-pressed", String(abilityArmed && ability.available));
@@ -1795,8 +1798,8 @@ function renderVoteAbilityPanel(): void {
         : "Vote locked.";
   } else if (ability.submitted && ability.myTarget !== null) {
     voteStatus.textContent = `Your ${ability.label}: ${seatLabel(ability.myTarget)}`;
-  } else if (publicState.day.subphase === "hag_cast") {
-    voteStatus.textContent = "Arm Cast-out, then tap a portrait (or Pass).";
+  } else if (ability.showButton && ability.available && !abilityArmed && !ability.exhausted && !ability.submitted) {
+    voteStatus.textContent = `Tap ${ability.label} (glowing) to arm — then tap a portrait${ability.canPass ? " or Pass" : ""}.`;
   } else {
     voteStatus.textContent = "";
   }

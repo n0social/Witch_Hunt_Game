@@ -27,6 +27,14 @@ describe("roleJournalLinesOnDeal", () => {
     expect(lines[0]).toContain("Seer");
     expect(lines.some((l) => l.includes("inspect"))).toBe(true);
   });
+
+  it("village hag deal avoids redundant cast-out paragraphs", () => {
+    const lines = roleJournalLinesOnDeal("village_hag");
+    expect(lines).toHaveLength(3);
+    const joined = lines.join(" ");
+    expect(joined).not.toMatch(/Circle vote/i);
+    expect(joined).toContain("Cast-out");
+  });
 });
 
 describe("roleJournalLinesOnNightBegin", () => {
