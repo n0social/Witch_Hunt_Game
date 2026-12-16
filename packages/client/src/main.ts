@@ -601,14 +601,48 @@ function amAliveInMatch(): boolean {
   return publicState.seats[idx]?.alive ?? true;
 }
 
+function matchNightChatMuted(): boolean {
+  return Boolean(
+    publicState?.phase === "night" &&
+      amAliveInMatch() &&
+      privateState?.faction !== "coven"
+  );
+}
+
+function updateMatchChatCompose(): void {
+  const alive = amAliveInMatch();
+  if (!alive) {
+    matchChatInput.disabled = false;
+    matchChatInput.placeholder = "Graveyard chat…";
+    return;
+  }
+  if (matchNightChatMuted()) {
+    matchChatInput.disabled = true;
+    matchChatInput.placeholder = "The sanctum is silent — bow your heads.";
+    return;
+  }
+  matchChatInput.disabled = false;
+  if (publicState?.phase === "night" && privateState?.faction === "coven") {
+    matchChatInput.placeholder = "Whisper to your coven…";
+  } else {
+    matchChatInput.placeholder = "Say something…";
+  }
+}
+
 function updateMatchGraveyardShell(): void {
   const alive = amAliveInMatch();
   matchLiveChatPane.hidden = !alive;
   matchGraveyardPane.hidden = alive;
   if (!alive) voteRail.hidden = true;
-  matchChatStatus.hidden = !alive;
+  const showNightMuteHint = matchNightChatMuted();
+  matchChatStatus.hidden = !alive && !showNightMuteHint;
+  if (showNightMuteHint) {
+    matchChatStatus.hidden = false;
+    matchChatStatus.textContent =
+      "Night — table chat is off. Only Coven allies can whisper.";
+  }
   matchStage.classList.toggle("match-stage--spectator", !alive);
-  matchChatInput.placeholder = alive ? "Say something…" : "Graveyard chat…";
+  updateMatchChatCompose();
   setChatChannel(alive ? "lobby" : "graveyard");
   if (matchPlayerWasAlive && !alive) {
     appendGraveyardLine({
@@ -949,13 +983,18 @@ function connect(): void {
         updateCountdown();
         updatePhaseBanner();
       }
-    } else if (msg.type === "chat_line" && msg.channel === "lobby") {
+    } else if (
+      msg.type === "chat_line" &&
+      (msg.channel === "lobby" || msg.channel === "coven")
+    ) {
       appendChatLine("match", msg);
     } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
       appendChatLine("graveyard", msg);
     } else if (msg.type === "error") {
       if (msg.code === "moderated_chat") {
         showChatBlockedFeedback();
+      } else if (msg.code === "night_chat_muted") {
+        appendLog(msg.message);
       } else {
         appendLog(`Error: ${msg.message}`);
       }
@@ -1877,6 +1916,7 @@ function render(): void {
   updateChatStatus();
   renderNight();
   renderVoteAbilityPanel();
+  updateMatchGraveyardShell();
   renderCircle();
 }
 

@@ -233,7 +233,17 @@ export class MatchRoom {
           });
           break;
         }
-        this.broadcastChatLine(playerId, parsed.text);
+        const chatErr = this.broadcastChatLine(playerId, parsed.text);
+        if (chatErr) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: chatErr,
+            message:
+              chatErr === "night_chat_muted"
+                ? "The sanctum is silent — only Coven may whisper at night."
+                : chatErr,
+          });
+        }
         break;
       }
       case "profile_update": {
@@ -591,17 +601,39 @@ export class MatchRoom {
     };
   }
 
-  private broadcastChatLine(fromPlayerId: string, text: string): void {
+  private seatIsLivingCoven(
+    seat: (typeof this.engine.state.seats)[0] | undefined
+  ): boolean {
+    return Boolean(
+      seat?.alive && seat.roleId && factionOf(seat.roleId) === "coven"
+    );
+  }
+
+  /** @returns error code when send blocked */
+  private broadcastChatLine(fromPlayerId: string, text: string): string | null {
     const seat = this.engine.state.seats.find((s) => s.playerId === fromPlayerId);
-    if (!seat?.playerId) return;
+    if (!seat?.playerId) return null;
     const senderAlive = seat.alive;
+    const phase = this.engine.state.phase;
+    const senderCoven = this.seatIsLivingCoven(seat);
+
+    if (phase === "night" && senderAlive && !senderCoven) {
+      return "night_chat_muted";
+    }
+
     const senderName =
       seat.displayName?.trim() ||
       fromPlayerId.slice(0, 12) ||
       "Pilgrim";
+    const channel =
+      !senderAlive
+        ? ("graveyard" as const)
+        : phase === "night" && senderCoven
+          ? ("coven" as const)
+          : ("lobby" as const);
     const line = {
       type: "chat_line" as const,
-      channel: senderAlive ? ("lobby" as const) : ("graveyard" as const),
+      channel,
       lobbyId: this.engine.state.matchId,
       senderName,
       text,
@@ -612,10 +644,21 @@ export class MatchRoom {
       if (conn.ws.readyState !== WebSocket.OPEN) continue;
       const recipient = this.engine.state.seats.find((s) => s.playerId === conn.playerId);
       if (!recipient?.playerId) continue;
-      if (senderAlive === recipient.alive) {
+      if (!senderAlive) {
+        if (recipient.alive) continue;
+        conn.ws.send(payload);
+        continue;
+      }
+      if (phase === "night") {
+        if (!this.seatIsLivingCoven(recipient)) continue;
+        conn.ws.send(payload);
+        continue;
+      }
+      if (recipient.alive) {
         conn.ws.send(payload);
       }
     }
+    return null;
   }
 
   broadcast(): void {

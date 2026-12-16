@@ -9,7 +9,7 @@ import type { MatchPhase, PublicSeat } from "./match/types.js";
  * Use PrivateEnvelope for per-connection secrets.
  */
 
-export type ChatChannel = "universal" | "lobby" | "graveyard";
+export type ChatChannel = "universal" | "lobby" | "graveyard" | "coven";
 
 export type ClientMessage =
   | { type: "join"; matchId: string; playerToken: string; displayName: string }
