@@ -5,8 +5,10 @@
 ```bash
 npm run build -w @witch-hunt/shared
 npm run build -w @witch-hunt/server
-npm run dev -w @witch-hunt/server   # :8787
+PORT=8787 npm run start -w @witch-hunt/server   # or: npm run dev -w @witch-hunt/server
 ```
+
+`sim:ws-bots` and `sim:soak` expect that server on **`:8787`** (override with env if your `PORT` differs). `sim:bots` does not need HTTP.
 
 ## Scripts
 

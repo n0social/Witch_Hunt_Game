@@ -19,8 +19,8 @@ Authoritative behavior table. **Minister** = `constable`. **Witch Hunter** = `wi
 | `witch` | Witch | Coven | Coven kill vote → one kill/night | Shipped |
 | *(pool others)* | … | Pilgrim/Coven | See [roles.md](../roles.md) | Planned |
 
-**Hints:** `packages/shared/src/seer-hints.ts` — Confessor will reuse same table in Phase B.
+**Hints:** `packages/shared/src/seer-hints.ts` — Seer and Confessor share `nextSeerHint()` ([hints-table.md](./hints-table.md)).
 
 **Graveyard:** eliminated players see **"You died! You're in the graveyard."** and dead-only chat.
 
-**Future deck (v2):** 2 good specialty, 2 pilgrim, 2 blind pilgrim-side specialty, 2 witch — see [mechanics-rollout.md](./mechanics-rollout.md).
+**Deck v2 (shipped):** `WITCH_HUNT_DECK_VERSION=v2` — 2 good specialty, 2 pilgrim, 2 blind pilgrim-side specialty, 2 witch; see [mechanics-rollout.md](./mechanics-rollout.md).

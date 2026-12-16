@@ -17,6 +17,6 @@ Per-seat copy delivered in the **private match journal** (match chat, italic gol
 
 See `rolePlayerBrief()` for the full roster including planned roles.
 
-**Hints table (inspect):** `packages/shared/src/seer-hints.ts` and `docs/design/hints-table.md` (subagent).
+**Hints table (inspect):** [hints-table.md](./hints-table.md) (`packages/shared/src/seer-hints.ts`).
 
 **Deck v2:** set server env `WITCH_HUNT_DECK_VERSION=v2` — `buildV2RoleDeck()` in `deal.ts`.

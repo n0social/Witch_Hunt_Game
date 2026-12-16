@@ -15,6 +15,23 @@ npm test
 
 Open 8 browser tabs with unique `?playerId=` / `?name=` query params, click **Ready**, and play through Night/Day. Details: [docs/implementation.md](docs/implementation.md).
 
+### Bot simulation (server required)
+
+Build shared + server, then run the match server on **`:8787`** before WebSocket soak scripts:
+
+```bash
+npm run build -w @witch-hunt/shared && npm run build -w @witch-hunt/server
+PORT=8787 npm run start -w @witch-hunt/server   # or: npm run dev -w @witch-hunt/server
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run sim:bots` | Full in-process engine game (no HTTP) |
+| `npm run sim:ws-bots` | One 8-bot match over WebSocket against the live server |
+| `npm run sim:soak` | Multi-match soak (`SOAK_ITERATIONS`, default 10) |
+
+Details, reports, and the manual UI return path: [docs/simulation-soak.md](docs/simulation-soak.md). After **game over**, the client auto-returns to the lobby browser (~6s); see [docs/lobbies-and-matchmaking.md](docs/lobbies-and-matchmaking.md).
+
 | Package | Path |
 | --- | --- |
 | Shared types + match engine | `packages/shared` |
@@ -45,6 +62,10 @@ Open 8 browser tabs with unique `?playerId=` / `?name=` query params, click **Re
 | [docs/automated-cantor.md](docs/automated-cantor.md) | Automated Cantor — timers, votes, state machine |
 | [docs/platform.md](docs/platform.md) | **Facebook / Reddit embed**, server authority, hosting |
 | [docs/implementation.md](docs/implementation.md) | **Monorepo**, run locally, protocol, Pixel Lab hooks |
+| [docs/simulation-soak.md](docs/simulation-soak.md) | **`sim:bots` / `sim:ws-bots` / `sim:soak`**, chat/name limits |
+| [docs/design/mechanics-rollout.md](docs/design/mechanics-rollout.md) | **Phased mechanics** (Sky slices A/B/C), deck v2 |
+| [docs/design/role-player-briefings.md](docs/design/role-player-briefings.md) | **Match journal** copy per role (`role-briefing.ts`) |
+| [docs/design/hints-table.md](docs/design/hints-table.md) | **Seer / Confessor** inspect hints (`seer-hints.ts`) |
 | [docs/gameplay.md](docs/gameplay.md) | Sanctum setting, setup, night sequence |
 | [docs/roles.md](docs/roles.md) | **Teen avatars** and full **role list** |
 | [docs/level-design.md](docs/level-design.md) | **Sanctum level architecture**, day/night/dawn |

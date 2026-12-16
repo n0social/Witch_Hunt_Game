@@ -1,6 +1,6 @@
 # Seer & Confessor hints table
 
-Authoritative copy lives in `packages/shared/src/seer-hints.ts`. **Seer** and **Confessor** (Phase B) both call `nextSeerHint(roleId, rotation)`; each consult cycles hint 1 → 2 → 3 → 1 per target **role id** (not per seat).
+Authoritative copy lives in `packages/shared/src/seer-hints.ts`. **Seer** and **Confessor** both call `nextSeerHint(roleId, rotation)`; each consult cycles hint 1 → 2 → 3 → 1 per target **role id** (not per seat). Player-facing briefing copy: [role-player-briefings.md](./role-player-briefings.md).
 
 **Gibberish roles:** `herbalist`, `witch`, and `nymph` return garbled lines (Seer cannot read them reliably). All other roles below are readable.
 
