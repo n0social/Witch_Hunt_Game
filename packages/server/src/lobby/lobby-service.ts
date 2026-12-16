@@ -86,14 +86,6 @@ export class LobbyService {
    * Drop excess zero-player lobby shells so the browser shows ~browserCount tables, not soak leftovers.
    */
   pruneExcessEmptyLobbies(): number {
-    const rows = this.listOpenLobbies(64).filter(
-      (r) => !isDevMechanicsLobby(r.lobbyId)
-    );
-    const nonFull = rows.filter((r) => r.fillCount < LOBBY_SIZE);
-    const empty = nonFull
-      .filter((r) => r.fillCount === 0)
-      .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
-
     let removed = 0;
     for (;;) {
       const current = this.listOpenLobbies(64).filter(
