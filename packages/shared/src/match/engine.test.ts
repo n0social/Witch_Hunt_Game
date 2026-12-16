@@ -75,11 +75,15 @@ describe("MatchEngine lifecycle", () => {
     const teens = new Set(engine.state.seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = engine.state.seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === "constable").length).toBe(1);
     const specialties = roles.filter(
-      (r) => r !== "wayfarer" && r !== "witch" && r !== "constable"
+      (r) =>
+        r !== "wayfarer" &&
+        r !== "doubter" &&
+        r !== "witch" &&
+        r !== "constable"
     );
     expect(specialties.length).toBe(2);
   });

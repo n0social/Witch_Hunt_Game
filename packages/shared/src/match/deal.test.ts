@@ -32,11 +32,17 @@ describe("dealRandomizedPlacement", () => {
     const teens = new Set(seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
     expect(
-      roles.filter((r) => r !== "wayfarer" && r !== "witch" && r !== V1_MINISTER_ROLE_ID).length
+      roles.filter(
+        (r) =>
+          r !== "wayfarer" &&
+          r !== "doubter" &&
+          r !== "witch" &&
+          r !== V1_MINISTER_ROLE_ID
+      ).length
     ).toBe(2);
   });
 });
@@ -47,7 +53,7 @@ describe("buildV1RoleDeck", () => {
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
-    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
   });
 });
 

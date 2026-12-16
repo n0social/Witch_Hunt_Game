@@ -2,6 +2,7 @@ import { LOBBY_SIZE, ROLE_DISPLAY } from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { tallyDayVotes } from "./day.js";
+import { nextSeerHint, type SeerHintRotation } from "../seer-hints.js";
 import {
   emptyNightActions,
   legalTargetsForRole,
@@ -27,10 +28,10 @@ export type MatchEngineState = {
   nightStepIndex: number;
   nightSteps: ReturnType<typeof buildNightStepsForDeck>;
   nightActions: NightActionRecord;
-  pendingSeerResults: Map<
-    number,
-    { targetSeatIndex: number; faction: "pilgrim" | "coven" | "neutral" }
-  >;
+  pendingSeerResults: Map<number, { targetSeatIndex: number; hint: string }>;
+  seerHintRotations: Map<number, SeerHintRotation>;
+  pendingMinisterNotes: Map<number, string>;
+  witchHunterVoteUsed: boolean;
   dayVotes: Map<number, number | null>;
   dayVoteLocked: Set<number>;
   lastVoteTally: Record<number, number> | null;
@@ -72,6 +73,9 @@ export class MatchEngine {
       nightSteps: [],
       nightActions: emptyNightActions(),
       pendingSeerResults: new Map(),
+      seerHintRotations: new Map(),
+      pendingMinisterNotes: new Map(),
+      witchHunterVoteUsed: false,
       dayVotes: new Map(),
       dayVoteLocked: new Set(),
       lastVoteTally: null,
@@ -208,6 +212,7 @@ export class MatchEngine {
     this.state.phase = "night";
     this.state.nightActions = emptyNightActions();
     this.state.covenKillVoteLocked = new Set();
+    this.state.pendingMinisterNotes = new Map();
     this.state.nightStepIndex = -1;
     this.state.nightSteps = buildNightStepsForDeck(
       rolesInDeck(this.state.seats),
@@ -290,15 +295,86 @@ export class MatchEngine {
       }
       return null;
     }
+    if (step.roleId === "constable") {
+      if (action.kind === "pass") return "must_vote";
+      const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "constable");
+      if (!legal.includes(action.seatIndex)) return "illegal_target";
+      const target = this.state.seats[action.seatIndex];
+      const targetName = this.seatDisplayName(action.seatIndex);
+      if (target?.alive && target.roleId === "witch") {
+        this.eliminateSeat(
+          action.seatIndex,
+          `The Minister's accusation finds ${targetName} guilty. The witch burns at the stake.`
+        );
+      } else {
+        this.state.pendingMinisterNotes.set(
+          seat.seatIndex,
+          `You accused ${targetName}, but the sanctum does not condemn them.`
+        );
+      }
+      return null;
+    }
     return "not_eligible";
+  }
+
+  submitWitchHunterVote(playerId: string, targetSeatIndex: number): string | null {
+    if (this.state.phase !== "day" || !this.state.dayVoteOpen) return "wrong_phase";
+    if (this.state.round < 2) return "wrong_phase";
+    if (this.state.witchHunterVoteUsed) return "already_used";
+    const seat = this.seatByPlayer(playerId);
+    if (!seat || !seat.alive || seat.roleId !== "witchfinder") return "not_eligible";
+    const target = this.state.seats[targetSeatIndex];
+    if (!target?.alive) return "illegal_target";
+    this.state.witchHunterVoteUsed = true;
+  const hunterName = this.seatDisplayName(seat.seatIndex);
+    const targetName = this.seatDisplayName(targetSeatIndex);
+    if (target.roleId === "witch") {
+      this.eliminateSeat(
+        targetSeatIndex,
+        `The Witch Hunter's lone shot finds ${targetName}. The witch falls.`
+      );
+    } else {
+      this.eliminateSeat(
+        seat.seatIndex,
+        `The Witch Hunter accused ${targetName} wrongly. ${hunterName} pays with their life.`
+      );
+    }
+    return null;
+  }
+
+  private eliminateSeat(seatIndex: number, cantorLine: string): void {
+    const s = this.state.seats[seatIndex];
+    if (!s?.alive) return;
+    s.alive = false;
+    s.revealedRoleId = s.roleId;
+    this.clearSeatParticipation(seatIndex);
+    this.log(cantorLine);
+    const win = this.checkWinInternal();
+    if (win) {
+      this.enterWin(win);
+    }
   }
 
   /** Advance when timers fire or all required actions received (simplified: manual advance in instant mode) */
   endNight(): void {
+    if (this.state.phase === "ended") return;
     const allowKill = this.state.round > 1;
     const res = resolveNight(this.state.seats, this.state.nightActions, allowKill);
     this.state.lastNightRitualFailed = res.ritualFailed;
-    this.state.pendingSeerResults = res.seerResults;
+    this.state.pendingSeerResults = new Map();
+    if (!this.state.nightActions.seerPassed && this.state.nightActions.seerTarget !== null) {
+      const seerSeat = this.state.seats.find((s) => s.alive && s.roleId === "seer");
+      const target = this.state.seats[this.state.nightActions.seerTarget];
+      if (seerSeat && target?.alive && target.roleId) {
+        const rot = this.state.seerHintRotations.get(seerSeat.seatIndex) ?? new Map();
+        const { hint, rotation } = nextSeerHint(target.roleId, rot);
+        this.state.seerHintRotations.set(seerSeat.seatIndex, rotation);
+        this.state.pendingSeerResults.set(seerSeat.seatIndex, {
+          targetSeatIndex: this.state.nightActions.seerTarget,
+          hint,
+        });
+      }
+    }
 
     this.state.phase = "dawn";
     this.state.phaseEndsAtMs = null;

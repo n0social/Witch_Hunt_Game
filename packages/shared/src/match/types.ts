@@ -36,7 +36,7 @@ export type NightResolution = {
   killedSeatIndices: number[];
   /** Coven ritual failed (protected) — public at dawn without naming protect target */
   ritualFailed: boolean;
-  seerResults: Map<number, { targetSeatIndex: number; faction: "pilgrim" | "coven" | "neutral" }>;
+  seerResults: Map<number, { targetSeatIndex: number; hint: string }>;
 };
 
 export type MatchConfig = {

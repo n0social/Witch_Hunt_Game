@@ -10,6 +10,7 @@ import {
   legalTargetsForRole,
   factionOf,
   validateDisplayName,
+  dayVoteProgress,
 } from "@witch-hunt/shared";
 import WebSocket from "ws";
 import { verifyJoinToken } from "./auth/join-token.js";
@@ -128,18 +129,27 @@ export class MatchRoom {
           this.sendTo(playerId, { type: "error", code: err, message: err });
         } else {
           const st = this.engine.state;
-          const votesEligible = st.seats.filter((s) => s.alive && s.playerId).length;
+          const { submitted, eligible } = dayVoteProgress(st.seats, st.dayVoteLocked);
           if (
             st.phase === "day" &&
             st.dayVoteOpen &&
-            votesEligible > 0 &&
-            st.dayVoteLocked.size >= votesEligible
+            eligible > 0 &&
+            submitted >= eligible
           ) {
             st.phaseEndsAtMs = Date.now();
             this.onTimerTick();
           } else {
             this.broadcast();
           }
+        }
+        break;
+      }
+      case "witch_hunter_vote": {
+        const err = this.engine.submitWitchHunterVote(playerId, msg.targetSeatIndex);
+        if (err) {
+          this.sendTo(playerId, { type: "error", code: err, message: err });
+        } else {
+          this.broadcast();
         }
         break;
       }
@@ -282,9 +292,15 @@ export class MatchRoom {
         discussionEndsAtMs:
           phase === "day" && !st.dayVoteOpen ? st.phaseEndsAtMs : null,
         voteEndsAtMs: phase === "day" && st.dayVoteOpen ? st.phaseEndsAtMs : null,
-        votesSubmitted: st.dayVoteLocked.size,
-        votesEligible: st.seats.filter((s) => s.alive && s.playerId).length,
+        votesSubmitted: dayVoteProgress(st.seats, st.dayVoteLocked).submitted,
+        votesEligible: dayVoteProgress(st.seats, st.dayVoteLocked).eligible,
         lastVoteTally: st.lastVoteTally,
+        witchHunterVoteOpen:
+          phase === "day" &&
+          st.dayVoteOpen &&
+          st.round >= 2 &&
+          !st.witchHunterVoteUsed &&
+          st.seats.some((s) => s.alive && s.roleId === "witchfinder" && s.playerId),
       },
       night: (() => {
         const kind = this.engine.currentNightStepKind();
@@ -311,7 +327,7 @@ export class MatchRoom {
           seat.seatIndex,
           seat.roleId
         );
-        canPass = true;
+        canPass = step.roleId !== "constable";
       } else if (
         (step.kind === "coven_kill" || step.kind === "coven_meet") &&
         seat.roleId === "witch"
@@ -326,6 +342,10 @@ export class MatchRoom {
     const seerResult =
       seat && seat.roleId === "seer"
         ? (this.engine.state.pendingSeerResults.get(seat.seatIndex) ?? null)
+        : null;
+    const ministerNote =
+      seat && seat.roleId === "constable"
+        ? (this.engine.state.pendingMinisterNotes.get(seat.seatIndex) ?? null)
         : null;
 
     const engSt = this.engine.state;
@@ -358,8 +378,19 @@ export class MatchRoom {
           ? this.engine.covenAllyIndices(seat.seatIndex)
           : [],
         seerResult,
+        ministerNote,
         covenKillVoteLocked,
         myCovenKillTarget,
+      },
+      witchHunter: {
+        canTakeShot:
+          !!seat?.alive &&
+          seat.roleId === "witchfinder" &&
+          engSt.phase === "day" &&
+          engSt.dayVoteOpen &&
+          engSt.round >= 2 &&
+          !engSt.witchHunterVoteUsed,
+        shotUsed: engSt.witchHunterVoteUsed,
       },
     };
   }

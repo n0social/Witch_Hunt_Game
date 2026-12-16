@@ -1,4 +1,4 @@
-import { ROLE_FACTION, type RoleId } from "../constants.js";
+import type { RoleId } from "../constants.js";
 import { factionOf } from "../win.js";
 import type { InternalSeat } from "./types.js";
 import type { NightResolution } from "./types.js";
@@ -37,6 +37,11 @@ export function legalTargetsForRole(
   if (roleId === "witch") {
     return seats
       .filter((s) => s.alive && factionOf(s.roleId!) !== "coven")
+      .map((s) => s.seatIndex);
+  }
+  if (roleId === "constable") {
+    return seats
+      .filter((s) => s.alive && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);
   }
   return [];
@@ -83,10 +88,7 @@ export function resolveNight(
 ): NightResolution {
   const killed = new Set<number>();
   let ritualFailed = false;
-  const seerResults = new Map<
-    number,
-    { targetSeatIndex: number; faction: "pilgrim" | "coven" | "neutral" }
-  >();
+  const seerResults = new Map<number, { targetSeatIndex: number; hint: string }>();
 
   let covenTarget: number | null = null;
   if (allowCovenKill) {
@@ -101,18 +103,6 @@ export function resolveNight(
       } else if (seats[covenTarget]?.alive) {
         killed.add(covenTarget);
       }
-    }
-  }
-
-  if (!actions.seerPassed && actions.seerTarget !== null) {
-    const seerSeat = seats.find((s) => s.alive && s.roleId === "seer");
-    const target = seats[actions.seerTarget];
-    if (seerSeat && target?.alive && target.roleId) {
-      const f = ROLE_FACTION[target.roleId];
-      seerResults.set(seerSeat.seatIndex, {
-        targetSeatIndex: actions.seerTarget,
-        faction: f,
-      });
     }
   }
 

@@ -228,7 +228,7 @@
             </div>
             <div id="match-graveyard-pane" class="match-chat-pane" hidden>
               <p id="match-graveyard-hint" class="graveyard-hint pixel-text">
-                The circle goes on without you. Only the fallen hear each other here.
+                You died! You're in the graveyard.
               </p>
               <ol
                 id="match-graveyard-log"
@@ -245,6 +245,13 @@
               />
             </label>
             <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
+          </div>
+
+          <div class="panel-rail witch-hunter-rail" id="witch-hunter-rail" hidden>
+            <h2 class="vote-burn-title pixel-text">WITCH HUNTER'S SHOT</h2>
+            <p class="vote-status muted pixel-text">Round 2+ only — separate from the circle vote.</p>
+            <div id="witch-hunter-grid" class="vote-seat-grid" role="group" aria-label="Witch Hunter accusation"></div>
+            <p id="witch-hunter-status" class="vote-status muted pixel-text"></p>
           </div>
 
           <div class="panel-rail vote-rail" id="vote-rail" hidden>

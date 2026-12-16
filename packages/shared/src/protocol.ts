@@ -15,6 +15,7 @@ export type ClientMessage =
   | { type: "ready" }
   | { type: "night_action"; stepId: string; action: NightActionPayload }
   | { type: "day_vote"; targetSeatIndex: number | null }
+  | { type: "witch_hunter_vote"; targetSeatIndex: number }
   /** Server routes by connection: universal hub vs lobby match room */
   | { type: "chat"; text: string }
   | { type: "profile_update"; displayName: string }
@@ -71,6 +72,8 @@ export type PublicEnvelope = {
     votesEligible: number;
     /** Populated after day vote resolves (before next night) */
     lastVoteTally: Record<number, number> | null;
+    /** Round ≥ 2 vote day — Witch Hunter may take separate shot */
+    witchHunterVoteOpen: boolean;
   };
   night: {
     /** True during coven_kill step — witches use kill vote UI */
@@ -103,9 +106,14 @@ export type PrivateEnvelope = {
     /** Coven only — seat indices of allies (names resolved client-side from public seats) */
     covenAllySeatIndices: number[];
     /** Seer only — last investigation this night / dawn reveal */
-    seerResult: { targetSeatIndex: number; faction: Faction } | null;
+    seerResult: { targetSeatIndex: number; hint: string } | null;
+    ministerNote: string | null;
     /** Coven kill step — witch has locked a victim vote */
     covenKillVoteLocked: boolean;
     myCovenKillTarget: number | null;
+  };
+  witchHunter: {
+    canTakeShot: boolean;
+    shotUsed: boolean;
   };
 };

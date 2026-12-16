@@ -144,6 +144,9 @@ const matchChatInput = document.getElementById("match-chat-input") as HTMLInputE
 const matchChatChannel = document.getElementById("match-chat-channel")!;
 const matchChatStatus = document.getElementById("match-chat-status")!;
 const voteRail = document.getElementById("vote-rail")!;
+const witchHunterRail = document.getElementById("witch-hunter-rail")!;
+const witchHunterGrid = document.getElementById("witch-hunter-grid")!;
+const witchHunterStatus = document.getElementById("witch-hunter-status")!;
 
 const lobbyList = document.getElementById("lobby-list")!;
 const lobbyListMsg = document.getElementById("lobby-list-msg")!;
@@ -531,12 +534,12 @@ function updateMatchGraveyardShell(): void {
   if (!alive) voteRail.hidden = true;
   matchChatStatus.hidden = !alive;
   matchStage.classList.toggle("match-stage--spectator", !alive);
-  matchChatInput.placeholder = alive ? "Say something…" : "Speak to the graveyard…";
+  matchChatInput.placeholder = alive ? "Say something…" : "Graveyard chat…";
   setChatChannel(alive ? "lobby" : "graveyard");
   if (matchPlayerWasAlive && !alive) {
     appendGraveyardLine({
       senderName: "Sanctum",
-      text: "You have joined the graveyard. The living cannot hear you.",
+      text: "You died! You're in the graveyard.",
     });
   }
   matchPlayerWasAlive = alive;
@@ -745,6 +748,7 @@ function connect(): void {
       updateMatchGraveyardShell();
       renderNight();
       renderDayVote();
+      renderWitchHunterShot();
     } else if (msg.type === "cantor_line") {
       appendLog(msg.text);
     } else if (msg.type === "phase_tick") {
@@ -1079,7 +1083,7 @@ function updateChatStatus(lobbyHint?: string): void {
   let roleHtml = `Your role is <span class="${tone}">${escapeHtml(label)}</span>`;
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
-    roleHtml += ` · Seer: seat ${t.targetSeatIndex + 1} is ${escapeHtml(t.faction)}`;
+    roleHtml += ` · Seer hint (${seatLabel(t.targetSeatIndex)}): ${escapeHtml(t.hint)}`;
   }
   chatStatusRole.innerHTML = roleHtml;
   chatStatusRole.hidden = false;
@@ -1097,6 +1101,8 @@ function nightActionTitle(roleId: string, stepId: string | null): string {
       return "Inspect a soul";
     case "witch":
       return "Coven action";
+    case "constable":
+      return "Accuse a witch";
     case "bulwark":
       return "Shield a seat";
     default:
@@ -1206,6 +1212,13 @@ function renderNight(): void {
     const grid = document.createElement("div");
     grid.className = "action-grid";
 
+    if (night.ministerNote) {
+      const note = document.createElement("p");
+      note.className = "muted pixel-text";
+      note.textContent = night.ministerNote;
+      nightActions.appendChild(note);
+    }
+
     if (night.canPass) {
       const pass = document.createElement("button");
       pass.type = "button";
@@ -1220,7 +1233,9 @@ function renderNight(): void {
         ? "Heal"
         : roleId === "seer"
           ? "Inspect"
-          : "Target";
+          : roleId === "constable"
+            ? "Accuse"
+            : "Target";
 
     for (const seatIndex of night.legalTargets) {
       const btn = document.createElement("button");
@@ -1242,9 +1257,40 @@ function renderNight(): void {
 
   if (night.seerResult) {
     const reveal = document.createElement("p");
-    reveal.className = "muted";
-    reveal.textContent = `Last vision: ${seatLabel(night.seerResult.targetSeatIndex)} is ${night.seerResult.faction}`;
+    reveal.className = "muted pixel-text";
+    reveal.textContent = `Vision (${seatLabel(night.seerResult.targetSeatIndex)}): ${night.seerResult.hint}`;
     nightActions.appendChild(reveal);
+  }
+}
+
+function renderWitchHunterShot(): void {
+  witchHunterGrid.innerHTML = "";
+  witchHunterRail.hidden = true;
+  witchHunterStatus.textContent = "";
+  if (!amAliveInMatch() || !publicState || !privateState) return;
+  const open =
+    publicState.day?.witchHunterVoteOpen && privateState.witchHunter?.canTakeShot;
+  if (!open) return;
+  witchHunterRail.hidden = false;
+  witchHunterStatus.textContent =
+    "Tap one face — wrong accusation costs your life.";
+  const meIdx = privateState.seatIndex;
+  const seats = [...publicState.seats].sort((a, b) => a.seatIndex - b.seatIndex);
+  for (const seat of seats) {
+    if (!seat.alive || !seat.teenId || !seat.playerId) continue;
+    if (seat.seatIndex === meIdx) continue;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "vote-tile";
+    const teenId = seat.teenId as TeenId;
+    const img = document.createElement("img");
+    img.className = "pixel-art vote-tile-face";
+    img.alt = seatLabel(seat.seatIndex);
+    img.src = `/${teenSpriteKey(teenId, displaySeatIndex(seat.seatIndex))}`;
+    btn.appendChild(img);
+    btn.onclick = () =>
+      send({ type: "witch_hunter_vote", targetSeatIndex: seat.seatIndex });
+    witchHunterGrid.appendChild(btn);
   }
 }
 
@@ -1608,6 +1654,7 @@ function render(): void {
   updateChatStatus();
   renderNight();
   renderDayVote();
+  renderWitchHunterShot();
   renderCircle();
   renderPortraitSlots();
 }
@@ -1667,6 +1714,7 @@ function runVoteUiPreview(): boolean {
       votesSubmitted: 3,
       votesEligible: 8,
       lastVoteTally: null,
+      witchHunterVoteOpen: false,
     },
     night: {
       covenKillActive: false,
@@ -1687,10 +1735,12 @@ function runVoteUiPreview(): boolean {
       canPass: false,
       covenAllySeatIndices: [],
       seerResult: null,
+      ministerNote: null,
       covenKillVoteLocked: false,
       myCovenKillTarget: null,
     },
     day: { voteLocked: false, myVoteTarget: null },
+    witchHunter: { canTakeShot: false, shotUsed: false },
   };
   activeDisplayName = "Preview";
   showShell("match");

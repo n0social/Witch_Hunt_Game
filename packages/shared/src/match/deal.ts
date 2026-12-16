@@ -21,14 +21,13 @@ export function shuffle<T>(arr: readonly T[], rng: () => number = Math.random): 
  */
 export function buildV1RoleDeck(rng: () => number = Math.random): RoleId[] {
   const specialties = shuffle([...V1_SPECIALTY_ROLE_POOL], rng).slice(0, 2);
+  const citizens = shuffle<RoleId>(["wayfarer", "wayfarer", "doubter"], rng);
   const roles: RoleId[] = [
     "witch",
     "witch",
     V1_MINISTER_ROLE_ID,
     ...specialties,
-    "wayfarer",
-    "wayfarer",
-    "wayfarer",
+    ...citizens,
   ];
   if (roles.length !== 8) {
     throw new Error(`buildV1RoleDeck: expected 8 roles, got ${roles.length}`);

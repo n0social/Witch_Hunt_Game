@@ -1,5 +1,25 @@
 import type { InternalSeat } from "./types.js";
 
+export function dayVoteWeight(seat: InternalSeat): number {
+  if (!seat.alive || !seat.roleId) return 0;
+  return seat.roleId === "elder" ? 2 : 1;
+}
+
+export function dayVoteProgress(
+  seats: InternalSeat[],
+  dayVoteLocked: Set<number>
+): { submitted: number; eligible: number } {
+  let submitted = 0;
+  let eligible = 0;
+  for (const seat of seats) {
+    if (!seat.alive || !seat.playerId) continue;
+    const w = dayVoteWeight(seat);
+    eligible += w;
+    if (dayVoteLocked.has(seat.seatIndex)) submitted += w;
+  }
+  return { submitted, eligible };
+}
+
 export type DayVoteResult =
   | { executed: number; tally: Record<number, number> }
   | { executed: null; tie: true; tally: Record<number, number> };
@@ -17,7 +37,7 @@ export function tallyDayVotes(
     const v = votes.get(seat.seatIndex);
     if (v === undefined || v === null) continue;
     if (!seats[v]?.alive) continue;
-    tally[v] = (tally[v] ?? 0) + 1;
+    tally[v] = (tally[v] ?? 0) + dayVoteWeight(seat);
   }
 
   let top = -1;
