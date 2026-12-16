@@ -12,6 +12,7 @@ import {
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
+import { installPreMatchMenuClickSounds } from "./menu-sfx.js";
 import {
   DISPLAY_NAME_MAX,
   type Faction,
