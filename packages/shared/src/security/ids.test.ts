@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { DEV_MECHANICS_LOBBY_ID } from "../constants.js";
+import { isValidLobbyId, isValidPlayerId, isValidQueueTicket } from "./ids.js";
+
+describe("id validators", () => {
+  it("accepts lobby UUIDs and dev mechanics id", () => {
+    expect(isValidLobbyId("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+    expect(isValidLobbyId(DEV_MECHANICS_LOBBY_ID)).toBe(true);
+  });
+
+  it("rejects injection-like lobby ids", () => {
+    expect(isValidLobbyId("'; DROP TABLE users;--")).toBe(false);
+    expect(isValidLobbyId("../../../etc/passwd")).toBe(false);
+    expect(isValidLobbyId("")).toBe(false);
+  });
+
+  it("accepts player UUIDs and dev-bot ids", () => {
+    expect(isValidPlayerId("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+    expect(isValidPlayerId("dev-bot-7")).toBe(true);
+  });
+
+  it("validates queue tickets as UUIDs", () => {
+    expect(isValidQueueTicket("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+    expect(isValidQueueTicket("not-a-uuid")).toBe(false);
+  });
+});

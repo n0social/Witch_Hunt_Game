@@ -51,6 +51,12 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
   const platform = (body as { platform?: string }).platform;
 
   if (platform === "dev") {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.ALLOW_DEV_PLATFORM_AUTH !== "1"
+    ) {
+      return { ok: false, code: "bad_request", message: "dev platform auth disabled in production" };
+    }
     const b = body as DevSessionBody;
     const displayName =
       typeof b.displayName === "string" && b.displayName.trim()

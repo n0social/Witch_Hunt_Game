@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
-import { validateDisplayName } from "@witch-hunt/shared";
+import { isValidLobbyId, validateDisplayName } from "@witch-hunt/shared";
 import { verifyJoinToken } from "./auth/join-token.js";
 import { SessionService } from "./auth/session-service.js";
 import { createApiHandler } from "./http/api.js";
@@ -14,6 +14,9 @@ import { MatchRoom } from "./match-room.js";
 import { createRoomRegistry } from "./registry/create-room-registry.js";
 import { UniversalChatHub } from "./chat/universal-chat-hub.js";
 import { auditCharacterAssets } from "./diagnostics/character-assets.js";
+import { applySecurityHeaders, assertProductionSecrets } from "./security/http-security.js";
+
+assertProductionSecrets();
 
 const PORT = Number(process.env.PORT ?? 8787);
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -72,6 +75,7 @@ const handleApi = createApiHandler({
 });
 
 const httpServer = createServer(async (req, res) => {
+  applySecurityHeaders(res);
   const url = new URL(req.url ?? "/", "http://localhost");
   const reqPath = url.pathname;
 
@@ -151,6 +155,10 @@ wss.on("connection", (ws, req) => {
 
   if (!lobbyId) {
     ws.close(4400, "lobbyId required");
+    return;
+  }
+  if (!isValidLobbyId(lobbyId) && !(MATCH_ID_LEGACY && lobbyId === MATCH_ID_LEGACY)) {
+    ws.close(4400, "invalid_lobby_id");
     return;
   }
 

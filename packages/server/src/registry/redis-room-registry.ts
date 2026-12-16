@@ -1,3 +1,4 @@
+import { isValidLobbyId } from "@witch-hunt/shared";
 import type { Redis } from "ioredis";
 import type { MatchRoom } from "../match-room.js";
 import type { RoomHostInfo, RoomRegistry } from "./room-registry.js";
@@ -26,6 +27,9 @@ export class RedisRoomRegistry implements RoomRegistry {
   }
 
   registerLocalRoom(lobbyId: string, room: MatchRoom): void {
+    if (!isValidLobbyId(lobbyId)) {
+      throw new Error("invalid lobby id for registry");
+    }
     this.rooms.set(lobbyId, room);
     const payload: RoomHostInfo = {
       workerId: this.localWorkerId,
