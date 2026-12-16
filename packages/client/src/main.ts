@@ -391,14 +391,13 @@ function persistDisplayName(name: string): void {
 }
 
 function reconnectUniversalChat(): void {
-  if (activePlayerToken && activeLobbyId) return;
+  if (currentShell === "match") return;
   disconnectUniversalChat();
   ensureUniversalChat();
 }
 
 /** Ensure global chat knows the saved display name (connect URL or profile_update). */
 function syncUniversalChatForDisplayName(): void {
-  if (activePlayerToken && activeLobbyId) return;
   if (currentShell === "match") return;
   if (!hasValidDisplayName()) return;
   if (universalChatSocket?.readyState === WebSocket.OPEN) {
@@ -847,7 +846,7 @@ function disconnectUniversalChat(): void {
 }
 
 function ensureUniversalChat(): void {
-  if (activePlayerToken && activeLobbyId) return;
+  if (currentShell === "match") return;
   if (universalChatSocket && universalChatSocket.readyState <= WebSocket.OPEN) return;
   if (universalChatConnectInFlight) return;
   universalChatConnectInFlight = openUniversalChat()
@@ -860,7 +859,7 @@ function ensureUniversalChat(): void {
 }
 
 async function openUniversalChat(retryOnAuth = true): Promise<void> {
-  if (activePlayerToken && activeLobbyId) return;
+  if (currentShell === "match") return;
   setChatChannel("universal");
   const sessionToken = await ensureGameSession();
   disconnectUniversalChat();
@@ -934,8 +933,23 @@ function sendChat(text: string): void {
   }
   if (chatChannel === "universal" && !hasValidDisplayName()) return;
   const payload = JSON.stringify({ type: "chat", text: parsed.text });
-  if (chatChannel === "universal" && universalChatSocket?.readyState === WebSocket.OPEN) {
-    universalChatSocket.send(payload);
+  if (chatChannel === "universal") {
+    if (universalChatSocket?.readyState === WebSocket.OPEN) {
+      universalChatSocket.send(payload);
+    } else {
+      const sendWhenOpen = () => {
+        if (universalChatSocket?.readyState === WebSocket.OPEN) {
+          universalChatSocket.send(payload);
+        }
+      };
+      if (!universalChatConnectInFlight) {
+        ensureUniversalChat();
+      }
+      const pendingConnect = universalChatConnectInFlight;
+      if (pendingConnect) {
+        void pendingConnect.then(sendWhenOpen).catch(() => {});
+      }
+    }
   } else if (
     (chatChannel === "lobby" || chatChannel === "graveyard") &&
     getMatchSocket()?.readyState === WebSocket.OPEN

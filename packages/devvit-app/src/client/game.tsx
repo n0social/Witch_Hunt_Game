@@ -32,6 +32,9 @@ function Game() {
   } = useWitchHuntSession();
 
   const [chatDraft, setChatDraft] = useState("");
+  const [nameDraft, setNameDraft] = useState("");
+
+  const nameDraftDirty = joined && nameDraft !== "" && nameDraft !== displayName;
 
   const seatsMax = init?.seatsMax ?? match?.lobby.required ?? 8;
   const seatsFilled = match?.lobby.fillCount ?? init?.seatsFilled ?? 0;
@@ -141,45 +144,6 @@ function Game() {
                   Pass
                 </button>
               )}
-              {joined && (
-                <div className="devvit-chat">
-                  <ul className="devvit-chat-log muted" aria-live="polite">
-                    {chatLines.map((line) => (
-                      <li key={`${line.atMs}-${line.senderName}`}>
-                        <strong>{line.senderName}</strong>: {line.text}
-                      </li>
-                    ))}
-                  </ul>
-                  <form
-                    className="devvit-chat-compose"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const text = chatDraft.trim();
-                      if (!text) return;
-                      setChatDraft("");
-                      void sendChat(text);
-                    }}
-                  >
-                    <input
-                      className="display-name devvit-chat-input"
-                      value={chatDraft}
-                      maxLength={240}
-                      placeholder="Whisper to the circle…"
-                      onChange={(e) => setChatDraft(e.target.value)}
-                    />
-                    <button type="submit" className="kit-btn">
-                      Send
-                    </button>
-                  </form>
-                  <button
-                    type="button"
-                    className="kit-btn devvit-leave-btn"
-                    onClick={() => void leaveMatch()}
-                  >
-                    Leave circle
-                  </button>
-                </div>
-              )}
               {privateState?.voteAbility?.ability.available && (
                 <button
                   type="button"
@@ -190,6 +154,45 @@ function Game() {
                 </button>
               )}
             </>
+          )}
+          {joined && (
+            <div className="devvit-chat">
+              <ul className="devvit-chat-log muted" aria-live="polite">
+                {chatLines.map((line) => (
+                  <li key={`${line.atMs}-${line.senderName}`}>
+                    <strong>{line.senderName}</strong>: {line.text}
+                  </li>
+                ))}
+              </ul>
+              <form
+                className="devvit-chat-compose"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const text = chatDraft.trim();
+                  if (!text) return;
+                  setChatDraft("");
+                  void sendChat(text);
+                }}
+              >
+                <input
+                  className="display-name devvit-chat-input"
+                  value={chatDraft}
+                  maxLength={240}
+                  placeholder="Whisper to the circle…"
+                  onChange={(e) => setChatDraft(e.target.value)}
+                />
+                <button type="submit" className="kit-btn">
+                  Send
+                </button>
+              </form>
+              <button
+                type="button"
+                className="kit-btn devvit-leave-btn"
+                onClick={() => void leaveMatch()}
+              >
+                Leave circle
+              </button>
+            </div>
           )}
           {!joined ? (
             <>
@@ -214,9 +217,34 @@ function Game() {
             </>
           ) : (
             <>
-              <p className="muted">
-                You are in the circle as <strong>{displayName}</strong>.
-              </p>
+              <label className="muted">
+                Your name in the circle
+                <br />
+                <input
+                  className="display-name"
+                  value={nameDraft || displayName}
+                  maxLength={20}
+                  disabled={!lobbyReady}
+                  title={lobbyReady ? undefined : "Names lock when the match deals"}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                />
+              </label>
+              {lobbyReady && nameDraftDirty && (
+                <button
+                  type="button"
+                  className="kit-btn"
+                  onClick={() => {
+                    const next = (nameDraft || displayName).trim();
+                    void sendClientMessage({ type: "profile_update", displayName: next }).then(
+                      (res) => {
+                        if (res.ok) setNameDraft("");
+                      }
+                    );
+                  }}
+                >
+                  Save name
+                </button>
+              )}
               {lobbyReady && (
                 <button
                   type="button"

@@ -120,7 +120,12 @@ export function useMatchClient(transport: MatchTransport) {
   useEffect(() => {
     if (!state.joined) return;
     void refreshChat();
-  }, [state.joined, refreshChat]);
+  }, [
+    state.joined,
+    state.view.public?.phase,
+    state.view.public?.matchId,
+    refreshChat,
+  ]);
 
   const join = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: null }));
@@ -189,6 +194,16 @@ export function useMatchClient(transport: MatchTransport) {
     return () => window.removeEventListener("pagehide", onPageHide);
   }, [state.joined]);
 
+  useEffect(() => {
+    if (!state.joined) return;
+    const heartbeat = () => {
+      void fetch("/api/match/presence", { method: "POST" });
+    };
+    heartbeat();
+    const id = window.setInterval(heartbeat, 30_000);
+    return () => window.clearInterval(id);
+  }, [state.joined]);
+
   const setDisplayName = useCallback((displayName: string) => {
     setState((s) => ({ ...s, displayName }));
   }, []);
@@ -216,6 +231,15 @@ export function useMatchClient(transport: MatchTransport) {
       }
       if (msg.type === "chat" && res.ok) {
         await refreshChat();
+        return res;
+      }
+      if (msg.type === "profile_update" && res.ok) {
+        setState((s) => ({ ...s, displayName: msg.displayName, error: null }));
+        const publicSnap = (await transport.fetchPublicState?.()) ?? null;
+        setState((s) => ({
+          ...s,
+          view: { ...s.view, public: publicSnap ?? s.view.public },
+        }));
         return res;
       }
       const [publicSnap, privateSnap] = await Promise.all([
