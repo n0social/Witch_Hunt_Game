@@ -4,6 +4,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 import type {
   ClientMessage,
@@ -461,17 +462,23 @@ async function main(): Promise<WsEightBotReport> {
   return runEightBotMatch({ testModeratedChat: process.env.TEST_CHAT_MOD === "1" });
 }
 
-main()
-  .then((report) => {
-    console.log("=== WS eight-bot run ===");
-    console.log(`ok: ${report.ok}`);
-    console.log(`winner: ${report.winner ?? "—"}`);
-    console.log(`phase: ${report.finalPhase}, rounds: ${report.roundsPlayed}`);
-    console.log(`errors (${report.errors.length}):`, report.errors.join("; ") || "none");
-    console.log(`report: ${OUT_PATH}`);
-    process.exit(report.ok ? 0 : 1);
-  })
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  fileURLToPath(import.meta.url) === process.argv[1];
+
+if (isDirectRun) {
+  main()
+    .then((report) => {
+      console.log("=== WS eight-bot run ===");
+      console.log(`ok: ${report.ok}`);
+      console.log(`winner: ${report.winner ?? "—"}`);
+      console.log(`phase: ${report.finalPhase}, rounds: ${report.roundsPlayed}`);
+      console.log(`errors (${report.errors.length}):`, report.errors.join("; ") || "none");
+      console.log(`report: ${OUT_PATH}`);
+      process.exit(report.ok ? 0 : 1);
+    })
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
+}
