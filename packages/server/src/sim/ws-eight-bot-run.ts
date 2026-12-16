@@ -91,7 +91,7 @@ function send(ws: WebSocket, msg: ClientMessage): void {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
-function tryNightAction(bot: BotConn, rng: () => number, errors: string[]): void {
+function tryNightAction(bot: BotConn, rng: () => number): void {
   const pub = bot.public;
   const priv = bot.private;
   if (!pub || !priv || pub.phase !== "night") return;
@@ -138,7 +138,7 @@ function tryNightAction(bot: BotConn, rng: () => number, errors: string[]): void
   send(bot.ws, action);
 }
 
-function tryDayVote(bot: BotConn, errors: string[]): void {
+function tryDayVote(bot: BotConn): void {
   const pub = bot.public;
   const priv = bot.private;
   if (!pub || !priv || pub.phase !== "day" || pub.day.subphase !== "vote") return;
@@ -182,12 +182,12 @@ function handleServerMsg(
         detail: `phase → ${msg.phase}`,
       });
     }
-    tryNightAction(bot, rng, errors);
-    tryDayVote(bot, errors);
+    tryNightAction(bot, rng);
+    tryDayVote(bot);
   } else if (msg.type === "private_state") {
     bot.private = msg;
-    tryNightAction(bot, rng, errors);
-    tryDayVote(bot, errors);
+    tryNightAction(bot, rng);
+    tryDayVote(bot);
   }
 }
 
@@ -234,7 +234,6 @@ function connectBot(
 }
 
 function waitFor(
-  bots: BotConn[],
   predicate: () => boolean,
   label: string,
   deadlineMs: number
@@ -302,7 +301,6 @@ async function main(): Promise<WsEightBotReport> {
 
   try {
     await waitFor(
-      bots,
       () => {
         const snap = bots[0]?.public;
         return (
