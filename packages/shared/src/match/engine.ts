@@ -19,6 +19,7 @@ import {
 } from "../ability-ui.js";
 import {
   roleJournalLinesOnDayVoteOpen,
+  roleJournalLinesOnVoteSuppressed,
   roleJournalLinesOnDeal,
   roleJournalLinesOnHagCastBlocked,
   roleJournalLinesOnHagCastOpen,
@@ -61,6 +62,7 @@ export type MatchEngineState = {
   pendingMinisterNotes: Map<number, string>;
   pendingConfessorResults: Map<number, { targetSeatIndex: number; hint: string }>;
   confessorHintRotations: Map<number, SeerHintRotation>;
+  binderHintRotations: Map<number, SeerHintRotation>;
   /** Target seat → who revealed and which teen sprite */
   pendingConfessorReveals: Map<
     number,
@@ -111,6 +113,8 @@ function emptySeats(): InternalSeat[] {
     ready: false,
     revealedRoleId: null,
     castOutImmune: false,
+    voteSilenced: false,
+    voteBound: false,
   }));
 }
 
@@ -136,6 +140,7 @@ export class MatchEngine {
       pendingMinisterNotes: new Map(),
       pendingConfessorResults: new Map(),
       confessorHintRotations: new Map(),
+      binderHintRotations: new Map(),
       pendingConfessorReveals: new Map(),
       playerJournal: new Map(),
       witchHunterVoteUsed: false,
@@ -187,6 +192,12 @@ export class MatchEngine {
       for (const line of roleJournalLinesOnDayVoteOpen(
         seat.roleId,
         this.state.voteDayNumber
+      )) {
+        this.pushPlayerJournal(seat.seatIndex, line);
+      }
+      for (const line of roleJournalLinesOnVoteSuppressed(
+        seat.voteSilenced,
+        seat.voteBound
       )) {
         this.pushPlayerJournal(seat.seatIndex, line);
       }
@@ -541,6 +552,7 @@ export class MatchEngine {
     if (!parsed || parsed.round !== this.state.round) return "wrong_step";
     const seat = this.seatByPlayer(playerId);
     if (!seat || !seat.alive || !seat.roleId) return "not_eligible";
+    if (seat.voteBound) return "bound";
 
     const key = parsed.key;
     if (key === "coven_kill") {
@@ -609,6 +621,37 @@ export class MatchEngine {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "confessor");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.confessorTarget = action.seatIndex;
+      }
+      return null;
+    }
+    if (key === "binder") {
+      if (seat.roleId !== "binder") return "not_eligible";
+      if (this.state.nightActions.binderPassed || this.state.nightActions.binderTarget !== null) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.binderPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "binder");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.binderTarget = action.seatIndex;
+      }
+      return null;
+    }
+    if (key === "matriarch") {
+      if (seat.roleId !== "matriarch") return "not_eligible";
+      if (
+        this.state.nightActions.matriarchPassed ||
+        this.state.nightActions.matriarchTarget !== null
+      ) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.matriarchPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "matriarch");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.matriarchTarget = action.seatIndex;
       }
       return null;
     }
@@ -801,6 +844,68 @@ export class MatchEngine {
     }
 
     for (const s of this.state.seats) {
+      s.voteSilenced = false;
+      s.voteBound = false;
+    }
+    if (
+      !this.state.nightActions.binderPassed &&
+      this.state.nightActions.binderTarget !== null
+    ) {
+      const binderSeat = this.state.seats.find((s) => s.alive && s.roleId === "binder");
+      const targetIdx = this.state.nightActions.binderTarget;
+      const target = this.state.seats[targetIdx];
+      if (binderSeat && target?.alive && target.roleId) {
+        const rot = this.state.binderHintRotations.get(binderSeat.seatIndex) ?? new Map();
+        const { hint, rotation } = nextInvestigationHint(
+          "binder",
+          target.roleId,
+          rot
+        );
+        this.state.binderHintRotations.set(binderSeat.seatIndex, rotation);
+        const targetName = this.seatDisplayName(targetIdx);
+        this.pushPlayerJournal(
+          binderSeat.seatIndex,
+          `Stockade Binder — Iron cuffs on ${targetName}: ${hint}`
+        );
+        if (factionOf(target.roleId) === "coven") {
+          target.voteBound = true;
+          this.log(`${targetName} stands bound at the stockade.`);
+          this.pushPlayerJournal(
+            binderSeat.seatIndex,
+            `The hidden craft holds ${targetName} — they cannot vote or act until the next dawn.`
+          );
+          this.pushPlayerJournal(
+            targetIdx,
+            `Iron cuffs from the Stockade Binder — you may speak, but you cannot vote or use night powers until dawn.`
+          );
+        }
+      }
+    }
+    if (
+      !this.state.nightActions.matriarchPassed &&
+      this.state.nightActions.matriarchTarget !== null
+    ) {
+      const idx = this.state.nightActions.matriarchTarget;
+      const target = this.state.seats[idx];
+      if (target?.alive) {
+        target.voteSilenced = true;
+        const name = this.seatDisplayName(idx);
+        this.log(`${name} has been silenced.`);
+        const mother = this.state.seats.find((s) => s.alive && s.roleId === "matriarch");
+        if (mother) {
+          this.pushPlayerJournal(
+            mother.seatIndex,
+            `Coven Mother — Silence: ${name} cannot raise a hand in the circle vote today.`
+          );
+        }
+        this.pushPlayerJournal(
+          idx,
+          `The Coven Mother's veil falls on you — you may speak, but you cannot vote in today's circle.`
+        );
+      }
+    }
+
+    for (const s of this.state.seats) {
       if (!s.alive || !s.castOutImmune) continue;
       const name = this.seatDisplayName(s.seatIndex);
       this.log(`The Village Hag's exile is fulfilled. ${name} does not return.`);
@@ -850,6 +955,8 @@ export class MatchEngine {
     if (!this.state.dayVoteOpen || this.state.introDayActive) return "wrong_phase";
     const seat = this.seatByPlayer(playerId);
     if (!seat || !seat.alive || seat.castOutImmune) return "not_eligible";
+    if (seat.voteSilenced) return "silenced";
+    if (seat.voteBound) return "bound";
     if (this.state.dayVoteLocked.has(seat.seatIndex)) return "vote_locked";
     if (targetSeatIndex !== null) {
       const target = this.state.seats[targetSeatIndex];
@@ -862,6 +969,9 @@ export class MatchEngine {
 
   resolveDayVote(): void {
     if (this.state.phase !== "day" || !this.state.dayVoteOpen) return;
+    for (const s of this.state.seats) {
+      s.voteSilenced = false;
+    }
     this.state.dayVoteOpen = false;
     const result = tallyDayVotes(this.state.seats, this.state.dayVotes);
     this.state.lastVoteTally = result.tally;

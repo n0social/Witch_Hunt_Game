@@ -160,6 +160,8 @@ export function dealRandomizedPlacement(
     seats[i].ready = true;
     seats[i].revealedRoleId = null;
     seats[i].castOutImmune = false;
+    seats[i].voteSilenced = false;
+    seats[i].voteBound = false;
   }
 }
 

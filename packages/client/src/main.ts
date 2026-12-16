@@ -1677,6 +1677,11 @@ function renderVoteAbilityPanel(): void {
     voteStatus.textContent = "Tap a portrait to mark your coven kill vote.";
   } else if (abilityArmed && ability.available) {
     voteStatus.textContent = `Ability armed — tap a portrait to use ${ability.label}.`;
+  } else if (privateState.day.voteBound) {
+    voteStatus.textContent =
+      "You are bound — you cannot vote or use night powers until dawn.";
+  } else if (privateState.day.voteSilenced) {
+    voteStatus.textContent = "You are silenced — you may speak, but cannot vote today.";
   } else if (circleVote.active && !circleVote.locked) {
     voteStatus.textContent =
       publicState.phase === "day" && publicState.day.subphase === "vote"

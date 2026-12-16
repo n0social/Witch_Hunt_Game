@@ -129,6 +129,10 @@ export type PrivateEnvelope = {
   day: {
     voteLocked: boolean;
     myVoteTarget: number | null;
+    /** Coven Mother silence — circle vote blocked today */
+    voteSilenced: boolean;
+    /** Stockade Binder — circle vote blocked until next dawn */
+    voteBound: boolean;
   };
   night: {
     stepId: string | null;

@@ -12,6 +12,10 @@ export type NightActionRecord = {
   confessorPassed: boolean;
   madProphetTarget: number | null;
   madProphetPassed: boolean;
+  matriarchTarget: number | null;
+  matriarchPassed: boolean;
+  binderTarget: number | null;
+  binderPassed: boolean;
   ministerTarget: number | null;
   /** seat index -> vote target for coven members */
   covenVotes: Map<number, number | null>;
@@ -27,6 +31,10 @@ export function emptyNightActions(): NightActionRecord {
     confessorPassed: false,
     madProphetTarget: null,
     madProphetPassed: false,
+    matriarchTarget: null,
+    matriarchPassed: false,
+    binderTarget: null,
+    binderPassed: false,
     ministerTarget: null,
     covenVotes: new Map(),
   };
@@ -76,7 +84,8 @@ export function legalTargetsForRole(
   if (
     roleId === "herbalist" ||
     roleId === "seer" ||
-    roleId === "confessor"
+    roleId === "confessor" ||
+    roleId === "binder"
   ) {
     return seats
       .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
@@ -85,9 +94,16 @@ export function legalTargetsForRole(
   if (roleId === "mad_prophet") {
     return legalMadProphetTargets(seats, actorSeatIndex);
   }
+  if (roleId === "matriarch") {
+    return seats
+      .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
+      .map((s) => s.seatIndex);
+  }
   if (
     roleId === "witch" ||
-    (factionOf(roleId) === "coven" && !isCovenMasqueradeRole(roleId))
+    (factionOf(roleId) === "coven" &&
+      !isCovenMasqueradeRole(roleId) &&
+      roleId !== "matriarch")
   ) {
     return legalCovenKillTargets(seats);
   }

@@ -1,7 +1,15 @@
 import type { InternalSeat } from "./types.js";
 
 export function dayVoteWeight(seat: InternalSeat): number {
-  if (!seat.alive || seat.castOutImmune || !seat.roleId) return 0;
+  if (
+    !seat.alive ||
+    seat.castOutImmune ||
+    seat.voteSilenced ||
+    seat.voteBound ||
+    !seat.roleId
+  ) {
+    return 0;
+  }
   return seat.roleId === "elder" ? 2 : 1;
 }
 

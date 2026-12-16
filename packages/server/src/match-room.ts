@@ -592,6 +592,8 @@ export class MatchRoom {
       day: {
         voteLocked,
         myVoteTarget: voteLocked ? myVoteTarget : null,
+        voteSilenced: seat?.voteSilenced ?? false,
+        voteBound: seat?.voteBound ?? false,
       },
       night: {
         stepId: cur?.id ?? null,

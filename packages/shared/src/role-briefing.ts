@@ -162,6 +162,22 @@ export function roleJournalLinesOnDayVoteOpen(
   return lines;
 }
 
+/** Extra lines for seats affected by silence/binding (called from engine when opening vote). */
+export function roleJournalLinesOnVoteSuppressed(
+  voteSilenced: boolean,
+  voteBound: boolean
+): string[] {
+  if (voteBound) {
+    return [
+      "You are bound — speak if you must, but you cannot vote or act at night until dawn.",
+    ];
+  }
+  if (voteSilenced) {
+    return ["You are silenced — you may speak, but you cannot vote in today's circle."];
+  }
+  return [];
+}
+
 export function roleJournalLinesOnHagCastOpen(): string[] {
   return [
     "Cast-out step: tap one living player to send beyond the threshold tonight, or pass for no exile.",
@@ -194,6 +210,16 @@ export function roleJournalLinesOnNightBegin(roleId: RoleId): string[] {
   if (roleId === "mad_prophet") {
     lines.push(
       "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."
+    );
+  }
+  if (roleId === "matriarch") {
+    lines.push(
+      "Silence: tap one player (or Pass) — at dawn they are named and cannot vote in today's circle."
+    );
+  }
+  if (roleId === "binder") {
+    lines.push(
+      "Iron cuffs: tap one player (or Pass) — you receive a hint; if they are Coven, they are bound until dawn."
     );
   }
   lines.push(...roleJournalLinesOnCovenKillStep(roleId));

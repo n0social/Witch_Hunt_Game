@@ -34,6 +34,10 @@ export type InternalSeat = {
   revealedRoleId: RoleId | null;
   /** Village Hag cast-out: alive but untouchable until next dawn, then eliminated */
   castOutImmune: boolean;
+  /** Coven Mother — cannot circle-vote this vote day (may still speak in chat) */
+  voteSilenced: boolean;
+  /** Stockade Binder — through next dawn: no circle vote and no night actions */
+  voteBound: boolean;
 };
 
 export type NightResolution = {

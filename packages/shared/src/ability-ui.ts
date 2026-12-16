@@ -121,6 +121,16 @@ const ABILITY_COPY: Partial<
     description: "Question one soul (each night you may act once).",
     nightLabel: "Question",
   },
+  matriarch: {
+    label: "Silence",
+    description: "Choose one player — they cannot vote in the circle tomorrow (they may still speak).",
+    nightLabel: "Silence",
+  },
+  binder: {
+    label: "Iron cuffs",
+    description: "Investigate one soul; if they are Coven, bind them until dawn (no vote or night powers).",
+    nightLabel: "Iron cuffs",
+  },
   mad_prophet: {
     label: "Wild stroke",
     description:
@@ -182,10 +192,13 @@ export function buildVoteAbilityPanelState(
 
   if (eng.phase === "day" && eng.dayVoteOpen && !eng.introDayActive) {
     panelVisible = true;
+    const voteBlocked = seat.voteSilenced || seat.voteBound;
     circleVote.active = true;
-    circleVote.locked = voteLocked || seat.castOutImmune;
+    circleVote.locked = voteLocked || seat.castOutImmune || voteBlocked;
     circleVote.myTarget = myDayVote;
-    circleVote.legalTargets = dayVoteLegalTargets(eng.seats, seatIndex);
+    circleVote.legalTargets = voteBlocked
+      ? []
+      : dayVoteLegalTargets(eng.seats, seatIndex);
 
     if (roleId === "witchfinder" && eng.voteDayNumber >= 2) {
       ability.showButton = true;
@@ -218,6 +231,26 @@ export function buildVoteAbilityPanelState(
 
   if (eng.phase === "night") {
     if (
+      roleId === "matriarch" &&
+      !na.matriarchPassed &&
+      na.matriarchTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "matriarch");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "matriarch"),
+      };
+    } else if (
       roleId === "mad_prophet" &&
       !na.madProphetPassed &&
       na.madProphetTarget === null
@@ -241,7 +274,12 @@ export function buildVoteAbilityPanelState(
     const covenKillVoter =
       ROLE_FACTION[roleId] === "coven" &&
       !isCovenMasqueradeRole(roleId) &&
-      roleId !== "mad_prophet";
+      roleId !== "mad_prophet" &&
+      !(
+        roleId === "matriarch" &&
+        !na.matriarchPassed &&
+        na.matriarchTarget === null
+      );
     if (covenKillVoter) {
       covenKillWindowOpen = !covenKillVoteLocked;
       panelVisible = !covenKillVoteLocked;
@@ -314,6 +352,26 @@ export function buildVoteAbilityPanelState(
       ability.submit = {
         kind: "night_action",
         stepId: nightActionStepId(r, "herbalist"),
+      };
+    } else if (
+      roleId === "binder" &&
+      !na.binderPassed &&
+      na.binderTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "binder");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "binder"),
       };
     } else if (
       roleId === "confessor" &&
