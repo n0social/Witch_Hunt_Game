@@ -179,6 +179,9 @@ let matchPlayerWasAlive = true;
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
 let lastPlayerJournalLen = 0;
+let matchEndReturnTimer: ReturnType<typeof setTimeout> | null = null;
+/** Avoid re-scheduling return while viewing the same finished match */
+let matchEndScheduledForId: string | null = null;
 
 let currentShell: ShellView = "intro";
 
@@ -676,13 +679,53 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
   }
 }
 
+function cancelMatchEndReturnTimer(): void {
+  if (matchEndReturnTimer !== null) {
+    clearTimeout(matchEndReturnTimer);
+    matchEndReturnTimer = null;
+  }
+}
+
+function cancelMatchEndReturn(): void {
+  cancelMatchEndReturnTimer();
+  matchEndScheduledForId = null;
+}
+
+const MATCH_END_RETURN_MS = 6_000;
+
+function scheduleReturnToLobbyBrowserAfterMatchEnd(): void {
+  if (!publicState || publicState.phase !== "ended") return;
+  if (matchEndScheduledForId === publicState.matchId) return;
+  cancelMatchEndReturnTimer();
+  matchEndScheduledForId = publicState.matchId;
+  appendLog("Returning to the lobby browser soon — pick another circle.");
+  matchEndReturnTimer = setTimeout(() => {
+    matchEndReturnTimer = null;
+    returnToLobbyBrowserAfterMatchEnd();
+  }, MATCH_END_RETURN_MS);
+}
+
+function returnToLobbyBrowserAfterMatchEnd(): void {
+  cancelMatchEndReturn();
+  const winner = publicState?.winner?.winner ?? null;
+  if (socket?.readyState === WebSocket.OPEN) {
+    send({ type: "leave_match" });
+  }
+  leaveMatchToLobbyBrowser();
+  lobbyListMsg.textContent = winner
+    ? `Game over — ${winner} win. Choose a lobby to play again.`
+  : "Choose a lobby to play again.";
+}
+
 function leaveMatchExplicit(): void {
   matchMenuDialog.close();
+  cancelMatchEndReturn();
   send({ type: "leave_match" });
   leaveMatchToLobbyBrowser();
 }
 
 function leaveMatchToLobbyBrowser(): void {
+  cancelMatchEndReturn();
   if (socket) {
     socket.close();
     socket = undefined;
@@ -745,6 +788,9 @@ function connect(): void {
       syncCantorFromSnapshot(msg);
       updateMatchGraveyardShell();
       render();
+      if (msg.phase === "ended") {
+        scheduleReturnToLobbyBrowserAfterMatchEnd();
+      }
     } else if (msg.type === "private_state") {
       privateState = msg;
       syncPlayerJournalFromPrivate(msg);
