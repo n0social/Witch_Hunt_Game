@@ -20,6 +20,16 @@ describe("LobbyService", () => {
     if (!ninth.ok) expect(ninth.code).toBe("not_lobby");
   });
 
+  it("stocks an open lobby pool for the browser", () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    const created = service.ensureOpenLobbyPool(3);
+    expect(created).toBe(3);
+    expect(service.listOpenLobbies(10)).toHaveLength(3);
+    const again = service.ensureOpenLobbyPool(3);
+    expect(again).toBe(0);
+  });
+
   it("issues tokens that verify for the lobby", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);

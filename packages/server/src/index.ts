@@ -39,6 +39,11 @@ if (MATCH_ID_LEGACY) {
   lobbyService.ensureLegacyDevLobby();
 }
 
+const OPEN_LOBBY_POOL_SIZE = Math.min(
+  64,
+  Math.max(1, Number(process.env.OPEN_LOBBY_POOL_SIZE ?? 10))
+);
+
 const universalChat = new UniversalChatHub();
 
 const handleApi = createApiHandler({
@@ -167,7 +172,16 @@ setInterval(() => {
   matchmakingService.tryFillBatch();
 }, MATCHMAKING_TICK_MS);
 
+const LOBBY_POOL_TICK_MS = 15_000;
+setInterval(() => {
+  lobbyService.ensureOpenLobbyPool(OPEN_LOBBY_POOL_SIZE);
+}, LOBBY_POOL_TICK_MS);
+
 httpServer.listen(PORT, () => {
+  const seeded = lobbyService.ensureOpenLobbyPool(OPEN_LOBBY_POOL_SIZE);
+  console.log(
+    `Open lobby pool: target=${OPEN_LOBBY_POOL_SIZE} created=${seeded} joinable=${lobbyService.listOpenLobbies(OPEN_LOBBY_POOL_SIZE).length}`
+  );
   console.log(`Witch Hunt match server listening on :${PORT} worker=${registry.workerId()}`);
   console.log(`REST  POST /api/auth/session, /api/matchmaking/enqueue, /api/lobbies`);
   console.log(`WS    /ws?lobbyId=&playerToken=`);

@@ -138,6 +138,22 @@ export class LobbyService {
     return updated;
   }
 
+  /**
+   * Keep at least `target` joinable lobbies (lobby phase, not full) for the browser UI.
+   * Creates empty rooms until the pool is stocked.
+   */
+  ensureOpenLobbyPool(target = 10): number {
+    const capped = Math.min(64, Math.max(1, Math.floor(target)));
+    const open = this.listOpenLobbies(64);
+    const joinable = open.filter((row) => row.fillCount < LOBBY_SIZE);
+    let created = 0;
+    for (let need = capped - joinable.length; need > 0; need--) {
+      this.createLobby();
+      created += 1;
+    }
+    return created;
+  }
+
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */
   listOpenLobbies(limit = 32): LobbyStatus[] {
     const ids = this.registry.listLocalLobbyIds();

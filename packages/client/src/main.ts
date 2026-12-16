@@ -136,6 +136,7 @@ const matchLeaveDialog = document.getElementById("match-leave-dialog") as HTMLDi
 const matchLeaveCancelBtn = document.getElementById("match-leave-cancel-btn") as HTMLButtonElement;
 const matchLeaveConfirmBtn = document.getElementById("match-leave-confirm-btn") as HTMLButtonElement;
 const shellLobby = document.getElementById("shell-lobby")!;
+const shellCornerDock = document.getElementById("shell-corner-dock")!;
 const shellChatStack = document.getElementById("shell-chat-stack")!;
 const shellChatPanel = document.getElementById("shell-chat-panel")!;
 const shellChatToggle = document.getElementById("shell-chat-toggle") as HTMLButtonElement;
@@ -165,7 +166,6 @@ let abilityArmContextKey = "";
 const lobbyList = document.getElementById("lobby-list")!;
 const lobbyListMsg = document.getElementById("lobby-list-msg")!;
 const lobbyPlayBtn = document.getElementById("lobby-play-btn") as HTMLButtonElement;
-const lobbyCancelBtn = document.getElementById("lobby-cancel-btn") as HTMLButtonElement;
 const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
 const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
@@ -437,16 +437,17 @@ type ShellView = "intro" | "name" | "lobby" | "match";
 function updateShellBackButton(): void {
   shellBackBtn.disabled = false;
   switch (currentShell) {
-    case "intro":
-      shellBackBtn.title = "Leave Witch Hunt";
-      break;
     case "name":
       shellBackBtn.title = "Back to title";
+      shellBackBtn.hidden = false;
       break;
     case "lobby":
       shellBackBtn.title = "Edit display name";
+      shellBackBtn.hidden = false;
       break;
+    case "intro":
     default:
+      shellBackBtn.hidden = true;
       break;
   }
 }
@@ -459,7 +460,9 @@ function showShell(view: ShellView): void {
   shellLobby.hidden = view !== "lobby";
   shellMatch.hidden = view !== "match";
   shellOpenBackdrop.hidden = view === "match";
-  shellChatStack.hidden = view === "match";
+  shellCornerDock.hidden = view === "match";
+  toggleShellChat(false);
+  shellChatStack.classList.remove("chat-open");
   const hash =
     view === "intro"
       ? "#shell-intro"
@@ -967,10 +970,6 @@ nameEntryInput.addEventListener("input", () => {
   nameEntryError.hidden = true;
 });
 
-lobbyCancelBtn.addEventListener("click", () => {
-  showIntroShell();
-});
-
 shellBackBtn.addEventListener("click", () => {
   switch (currentShell) {
     case "lobby":
@@ -978,12 +977,6 @@ shellBackBtn.addEventListener("click", () => {
       break;
     case "name":
       showIntroShell();
-      break;
-    case "intro":
-      if (window.confirm("Leave Witch Hunt?")) {
-        window.close();
-        location.href = "about:blank";
-      }
       break;
     default:
       break;

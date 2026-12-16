@@ -72,8 +72,15 @@ body {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow: hidden;
   background: transparent;
+}
+
+#shell-intro:not([hidden]),
+#shell-name:not([hidden]),
+#shell-lobby:not([hidden]) {
+  z-index: 2;
 }
 
 .shell-intro-chrome {
