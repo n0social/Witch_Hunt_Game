@@ -1,6 +1,6 @@
 # Witch Hunt — Reddit Devvit app (`@witch-hunt/devvit-app`)
 
-Reddit **Devvit Web** package for Witch Hunt: splash → expanded game shell, `/api` lobby on **Redis**, and a **`MatchTransport`** adapter (polling) wired to `@witch-hunt/shared` display-name rules.
+Reddit **Devvit Web** package for Witch Hunt: splash → expanded game shell, `/api` lobby on **Redis**, **realtime** seat updates, and a **`MatchTransport`** adapter wired to `@witch-hunt/shared` display-name rules.
 
 The droplet client (`@witch-hunt/client`) mounts here in a later step; this package is the playtest-ready scaffold.
 
@@ -34,7 +34,7 @@ npm run launch       # deploy + devvit publish (review)
 | --- | --- |
 | `devvit.json` | Post entrypoints (`splash.html`, `game.html`), server bundle, Redis + realtime permissions |
 | `src/client/` | Inline splash + expanded lobby UI |
-| `src/client/transport/match-transport.ts` | Devvit I/O (swap for WS on droplet client) |
+| `src/client/transport/match-transport.ts` | Devvit HTTP + `connectRealtime` (droplet uses WebSocket) |
 | `src/server/` | Hono `/api/init`, `/api/lobby/join`, `/api/match/state` |
 | `src/shared/api.ts` | JSON contracts |
 

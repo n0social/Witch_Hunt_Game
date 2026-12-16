@@ -19,12 +19,18 @@ export type JoinLobbyResponse = {
   seatsMax: number;
 };
 
+export type SeatPublic = {
+  seatIndex: number;
+  displayName: string | null;
+};
+
 export type MatchStateResponse = {
   type: "match_state";
   postId: string;
   phase: "lobby" | "intro";
   seatsFilled: number;
   seatsMax: number;
+  seats: SeatPublic[];
   updatedAtMs: number;
 };
 

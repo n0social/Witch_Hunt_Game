@@ -2,6 +2,7 @@ import "./witch-hunt.css";
 
 import { CLIENT_VERSION } from "@witch-hunt/shared";
 import { renderApp } from "./bootstrap-dom.js";
+import { SeatRing } from "./SeatRing.js";
 import { useWitchHuntSession } from "./hooks/useWitchHuntSession.js";
 
 function Game() {
@@ -21,6 +22,13 @@ function Game() {
             Seats {match?.seatsFilled ?? init.seatsFilled} / {init.seatsMax}
             {init.subredditName ? ` · r/${init.subredditName}` : null}
           </p>
+          {match && (
+            <SeatRing
+              seats={match.seats}
+              seatsMax={match.seatsMax}
+              selfName={joined ? displayName : null}
+            />
+          )}
           {!joined ? (
             <>
               <label className="muted">
@@ -44,13 +52,13 @@ function Game() {
             </>
           ) : (
             <p className="muted">
-              You are in the circle as <strong>{displayName}</strong>. Full match engine +
-              @witch-hunt/client mount is the next port step (Devvit transport).
+              You are in the circle as <strong>{displayName}</strong>. Match engine +
+              full <code>@witch-hunt/client</code> shell mount is the following port step.
             </p>
           )}
           {match && (
             <p className="muted">
-              Phase: {match.phase} · polling /api/match/state every 2s
+              Phase: {match.phase} · live via Devvit realtime
             </p>
           )}
         </>

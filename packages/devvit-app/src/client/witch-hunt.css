@@ -54,6 +54,53 @@ body {
   margin: 0;
 }
 
+.devvit-seat-ring {
+  width: min(100%, 20rem);
+  margin: 0.25rem 0;
+}
+
+.vote-seat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.vote-tile {
+  margin: 0;
+  padding: 0;
+  min-height: 2.75rem;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 2px solid #d8d8d8;
+  background: #ffffff;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2a1520;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+}
+
+.vote-tile--empty {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--wh-muted);
+  opacity: 0.35;
+}
+
+.vote-tile--self {
+  opacity: 0.85;
+  border-color: var(--wh-gold);
+  box-shadow: 0 0 0 1px var(--wh-gold);
+}
+
+.devvit-seat-initial {
+  pointer-events: none;
+}
+
 .kit-btn {
   font: inherit;
   cursor: pointer;

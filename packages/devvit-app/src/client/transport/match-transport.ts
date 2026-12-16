@@ -1,14 +1,19 @@
 /**
- * Reddit Devvit match I/O — polling today; connectRealtime fan-out later.
+ * Reddit Devvit match I/O — realtime fan-out with one-shot HTTP fallback.
  * Droplet client uses WebSocket; this adapter keeps UI logic swappable.
  */
 
+import { connectRealtime } from "@devvit/web/client";
 import type { InitResponse, JoinLobbyResponse, MatchStateResponse } from "../../shared/api.js";
 
 export type MatchTransport = {
   init(): Promise<InitResponse>;
   joinLobby(displayName: string): Promise<JoinLobbyResponse>;
-  pollMatchState(): Promise<MatchStateResponse>;
+  fetchMatchState(): Promise<MatchStateResponse>;
+  subscribeMatchState(
+    postId: string,
+    onMessage: (state: MatchStateResponse) => void
+  ): () => void;
 };
 
 async function readJson<T>(res: Response): Promise<T> {
@@ -33,8 +38,21 @@ export function createDevvitMatchTransport(): MatchTransport {
         })
       );
     },
-    async pollMatchState() {
+    async fetchMatchState() {
       return readJson(await fetch("/api/match/state"));
+    },
+    subscribeMatchState(postId, onMessage) {
+      const connection = connectRealtime<MatchStateResponse>({
+        channel: postId,
+        onMessage: (msg) => {
+          if (msg && typeof msg === "object" && msg.type === "match_state") {
+            onMessage(msg);
+          }
+        },
+      });
+      return () => {
+        void connection.disconnect();
+      };
     },
   };
 }

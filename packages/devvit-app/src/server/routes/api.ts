@@ -3,6 +3,8 @@ import { validateDisplayName } from "@witch-hunt/shared";
 import { Hono } from "hono";
 import type { ApiError, InitResponse, JoinLobbyResponse, MatchStateResponse } from "../../shared/api.js";
 import { joinLobbySeat, readLobbySnapshot } from "../core/lobby-store.js";
+import { buildMatchStateResponse } from "../core/match-state.js";
+import { broadcastMatchState } from "../core/realtime-lobby.js";
 
 export const api = new Hono();
 
@@ -53,6 +55,7 @@ api.post("/lobby/join", async (c) => {
     return c.json<ApiError>({ status: "error", message: result.message }, 400);
   }
 
+  await broadcastMatchState(postId);
   const snapshot = await readLobbySnapshot(postId);
   return c.json<JoinLobbyResponse>({
     type: "join_lobby",
@@ -68,13 +71,5 @@ api.get("/match/state", async (c) => {
   if (!postId) {
     return c.json<ApiError>({ status: "error", message: "postId required" }, 400);
   }
-  const snapshot = await readLobbySnapshot(postId);
-  return c.json<MatchStateResponse>({
-    type: "match_state",
-    postId,
-    phase: snapshot.seatsFilled >= snapshot.seatsMax ? "intro" : "lobby",
-    seatsFilled: snapshot.seatsFilled,
-    seatsMax: snapshot.seatsMax,
-    updatedAtMs: Date.now(),
-  });
+  return c.json<MatchStateResponse>(await buildMatchStateResponse(postId));
 });

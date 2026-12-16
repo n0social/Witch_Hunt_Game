@@ -28,10 +28,13 @@ export function useWitchHuntSession() {
       try {
         const init = await transport.init();
         if (cancelled) return;
+        const match = await transport.fetchMatchState();
+        if (cancelled) return;
         setState((s) => ({
           ...s,
           loading: false,
           init,
+          match,
           displayName: init.displayName,
         }));
       } catch (e) {
@@ -49,20 +52,17 @@ export function useWitchHuntSession() {
   }, [transport]);
 
   useEffect(() => {
-    if (!state.init) return;
-    const id = window.setInterval(() => {
-      void transport.pollMatchState().then((match) => {
-        setState((s) => ({ ...s, match }));
-      });
-    }, 2000);
-    return () => window.clearInterval(id);
-  }, [state.init, transport]);
+    if (!state.init?.postId) return;
+    return transport.subscribeMatchState(state.init.postId, (match) => {
+      setState((s) => ({ ...s, match }));
+    });
+  }, [state.init?.postId, transport]);
 
   const join = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
       const res = await transport.joinLobby(state.displayName);
-      const match = await transport.pollMatchState();
+      const match = await transport.fetchMatchState();
       setState((s) => ({
         ...s,
         loading: false,
