@@ -110,6 +110,7 @@ const readyBtn = document.getElementById("ready-btn") as HTMLButtonElement;
 const nightActions = document.getElementById("night-actions")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
 const shellIntro = document.getElementById("shell-intro")!;
+const introSupport = document.getElementById("intro-support")!;
 const shellOpenBackdrop = document.getElementById("shell-open-backdrop")!;
 const shellMatch = document.getElementById("shell-match")!;
 const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
@@ -454,6 +455,7 @@ function updateShellBackButton(): void {
 function showShell(view: ShellView): void {
   currentShell = view;
   shellIntro.hidden = view !== "intro";
+  introSupport.hidden = view !== "intro";
   shellName.hidden = view !== "name";
   shellLobby.hidden = view !== "lobby";
   shellMatch.hidden = view !== "match";

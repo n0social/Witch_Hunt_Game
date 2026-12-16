@@ -49,6 +49,17 @@ export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
   "binder",
 ] as const;
 
+/** Coven adept drawn as the single "bad specialty" in deck v3 (base witches are separate). */
+export const V3_BAD_SPECIALTY_POOL: readonly RoleId[] = [
+  "hex_thief",
+  "matriarch",
+  "black_scribe",
+  "false_witness",
+  "mad_prophet",
+  "mourning_witch",
+  "mesmerist",
+] as const;
+
 /** Phase B — pretender / blind pilgrim-side experiment (no Minister). */
 export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
@@ -68,17 +79,19 @@ export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
 }
 
 /**
- * Canonical 8p deck — 2 witches, Minister, Village Hag, 2 good specialties, 2 pilgrims (no night power).
+ * Canonical 8p deck — 2 witches, Minister, Village Hag, 1 good + 1 coven specialty, 2 pilgrims.
  */
 export function buildV3RoleDeck(rng: () => number = Math.random): RoleId[] {
-  const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
+  const goodSpecialty = shuffle([...V2_GOOD_SPECIALTY_POOL], rng)[0]!;
+  const badSpecialty = shuffle([...V3_BAD_SPECIALTY_POOL], rng)[0]!;
   const pilgrims = shuffle<RoleId>(["wayfarer", "wayfarer", "doubter"], rng).slice(0, 2);
   const roles: RoleId[] = [
     "witch",
     "witch",
     V1_MINISTER_ROLE_ID,
     V1_VILLAGE_HAG_ROLE_ID,
-    ...specialties,
+    goodSpecialty,
+    badSpecialty,
     ...pilgrims,
   ];
   if (roles.length !== 8) {

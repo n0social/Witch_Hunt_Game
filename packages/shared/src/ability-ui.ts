@@ -239,10 +239,10 @@ export function buildVoteAbilityPanelState(
       ability.passLabel =
         roleId === "herbalist" ? "Skip heal" : "Pass";
       ability.submit = { kind: "night_action", stepId: nightStepId };
-    } else if (roleId !== "wayfarer" && roleId !== "doubter" && ABILITY_COPY[roleId]) {
+    } else if (copy) {
       ability.showButton = true;
-      ability.label = copy!.nightLabel ?? copy!.label;
-      ability.description = copy!.description;
+      ability.label = copy.nightLabel ?? copy.label;
+      ability.description = copy.description;
       ability.exhausted = true;
       ability.available = false;
     }

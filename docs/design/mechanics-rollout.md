@@ -19,7 +19,7 @@ Sky’s design notes broken into shippable slices. **Current code branch:** `cur
 | Item | Spec | Status |
 | --- | --- | --- |
 | Confessor | Optional inspect → hint table; **target sees confessor’s teen face** | Shipped |
-| Deck v3 (default) | 2 witch, Minister, Village Hag, 2 good specialty, 2 pilgrim | Shipped (`buildV3RoleDeck`, default env) |
+| Deck v3 (default) | 2 witch, Minister, Village Hag, 1 good + 1 coven specialty, 2 pilgrim | Shipped (`buildV3RoleDeck`, default env) |
 | Deck v2 | Pretender experiment — no Minister | Shipped (`WITCH_HUNT_DECK_VERSION=v2`) |
 | Role chat briefings | Description + voting notes in private match journal | Shipped (`role-briefing.ts`) |
 

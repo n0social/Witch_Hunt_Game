@@ -96,7 +96,14 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
         if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
       }
       const { submitted, eligible } = engine.covenKillVoteProgress();
-      if (eligible > 0 && submitted >= eligible) engine.advanceNightStep();
+      if (eligible === 0 || submitted >= eligible) {
+        engine.advanceNightStep();
+      } else {
+        errors.push(
+          `coven_kill: stalled (submitted=${submitted}, eligible=${eligible})`
+        );
+        break;
+      }
       continue;
     }
 
@@ -136,7 +143,12 @@ function resolveVoteDay(engine: MatchEngine, errors: string[]): void {
   const living = engine.state.seats.filter((s) => s.alive && s.playerId);
   if (living.length === 0) return;
 
-  const focal = living[(engine.state.round - 1) % living.length]!;
+  const covenSeats = living.filter(
+    (s) => s.roleId && factionOf(s.roleId) === "coven"
+  );
+  const focal =
+    covenSeats[(engine.state.round - 1) % Math.max(covenSeats.length, 1)] ??
+    living[(engine.state.round - 1) % living.length]!;
   for (const seat of living) {
     let target = focal.seatIndex;
     if (target === seat.seatIndex) {

@@ -12,8 +12,11 @@ describe("playerDeparted", () => {
     expect(engine.state.seats.filter((s) => s.playerId).length).toBe(1);
   });
 
-  it("both witches leaving gives pilgrim win", () => {
-    const engine = new MatchEngine("m1", { instantTimers: true });
+  it("both witches leaving gives pilgrim win when no other coven seats remain", () => {
+    const engine = new MatchEngine("m1", {
+      instantTimers: true,
+      deckVersion: "v1",
+    });
     for (let i = 0; i < LOBBY_SIZE; i++) {
       engine.join(`p${i}`, `P${i}`);
     }

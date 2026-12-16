@@ -4,9 +4,12 @@ import {
   buildV1RoleDeck,
   buildV2RoleDeck,
   buildV3RoleDeck,
+  V2_GOOD_SPECIALTY_POOL,
+  V3_BAD_SPECIALTY_POOL,
   shuffle,
   dealRandomizedPlacement,
 } from "./deal.js";
+import { factionOf } from "../win.js";
 import { V1_MINISTER_ROLE_ID } from "../constants.js";
 import type { InternalSeat } from "./types.js";
 
@@ -77,22 +80,27 @@ describe("buildV2RoleDeck", () => {
 });
 
 describe("buildV3RoleDeck", () => {
-  it("deals 2 witches, minister, hag, 2 specialties, 2 pilgrims", () => {
+  it("deals 2 witches, minister, hag, 1 good + 1 bad specialty, 2 pilgrims", () => {
     const roles = buildV3RoleDeck(() => 0.42);
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
     expect(roles.filter((r) => r === "village_hag").length).toBe(1);
     expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
-    const specialtyCount = roles.filter(
+    const extras = roles.filter(
       (r) =>
         r !== "witch" &&
         r !== V1_MINISTER_ROLE_ID &&
         r !== "village_hag" &&
         r !== "wayfarer" &&
         r !== "doubter"
-    ).length;
-    expect(specialtyCount).toBe(2);
+    );
+    expect(extras).toHaveLength(2);
+    expect(extras.filter((r) => V2_GOOD_SPECIALTY_POOL.includes(r))).toHaveLength(1);
+    expect(extras.filter((r) => V3_BAD_SPECIALTY_POOL.includes(r))).toHaveLength(1);
+    expect(factionOf(extras.find((r) => V3_BAD_SPECIALTY_POOL.includes(r))!)).toBe(
+      "coven"
+    );
   });
 });
 
