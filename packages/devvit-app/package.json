@@ -5,8 +5,9 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "devvit playtest",
+    "build": "npm run copy:teen-sprites && vite build",
+    "copy:teen-sprites": "bash scripts/copy-teen-day-sprites.sh",
+    "dev": "npm run copy:teen-sprites && devvit playtest",
     "deploy": "npm run build && devvit upload",
     "launch": "npm run deploy && devvit publish",
     "login": "devvit login",

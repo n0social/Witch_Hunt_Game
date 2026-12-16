@@ -1,4 +1,5 @@
 import type { PrivateEnvelope, PublicEnvelope, PublicSeat } from "@witch-hunt/shared";
+import { displaySeatIndex, teenSpriteKey } from "@witch-hunt/shared";
 import { seatTileVariant } from "./match/vote-interaction.js";
 
 type SeatRingProps = {
@@ -61,7 +62,13 @@ export function SeatRing({
           if (isSelf && variant === "self") classes.push("vote-tile--self");
 
           const label = filled ? seat.displayName!.slice(0, 3).toUpperCase() : "—";
+          const showSprite = filled && seat.teenId != null;
+          if (showSprite) classes.push("vote-tile--has-sprite");
           const canClick = clickable && Boolean(onSelectSeat);
+          const spriteSrc =
+            showSprite && seat.teenId
+              ? `/${teenSpriteKey(seat.teenId, displaySeatIndex(seat.seatIndex))}`
+              : null;
 
           return (
             <button
@@ -72,7 +79,17 @@ export function SeatRing({
               title={filled ? seat.displayName! : "Empty seat"}
               onClick={() => canClick && onSelectSeat!(seat.seatIndex)}
             >
-              <span className="devvit-seat-initial">{label}</span>
+              {spriteSrc ? (
+                <img
+                  className="devvit-seat-sprite"
+                  src={spriteSrc}
+                  alt={seat.displayName ?? "Seat"}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span className="devvit-seat-initial">{label}</span>
+              )}
             </button>
           );
         })}
