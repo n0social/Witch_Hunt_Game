@@ -351,6 +351,16 @@ body {
   }
 }
 
+@keyframes lobby-row-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
 .kit-btn--labelled {
   position: relative;
 }
@@ -657,15 +667,21 @@ body {
   font-size: 0.8rem;
 }
 
-/* Lobby browser shell — no portrait */
+/* Lobby browser shell — centered list with gentle float */
 .shell-lobby-chrome {
   position: relative;
   z-index: 1;
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  padding: clamp(0.75rem, 2vw, 1.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 4vh, 2rem);
+  padding: max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
@@ -674,10 +690,9 @@ body {
 }
 
 .lobby-browser {
-  align-self: start;
-  justify-self: start;
-  max-width: min(420px, 92vw);
-  width: 100%;
+  width: min(420px, 92vw);
+  max-width: 100%;
+  text-align: center;
 }
 
 .lobby-list {
@@ -686,7 +701,28 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.45rem;
+}
+
+.lobby-list > li {
+  animation: lobby-row-float 3.85s ease-in-out infinite;
+}
+
+.lobby-list > li:nth-child(3n + 1) {
+  animation-delay: -0.5s;
+}
+
+.lobby-list > li:nth-child(3n + 2) {
+  animation-delay: -1.75s;
+}
+
+.lobby-list > li:nth-child(3n) {
+  animation-delay: -3s;
+}
+
+.lobby-list > li:has(.lobby-row:active) {
+  animation: none;
 }
 
 .lobby-row {
@@ -738,16 +774,15 @@ body {
 }
 
 .lobby-list-msg {
-  margin: 0.5rem 0 0;
+  margin: 0.75rem 0 0;
   font-size: 0.8rem;
+  text-align: center;
 }
 
 .lobby-actions {
-  justify-self: end;
-  align-self: end;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.5rem;
 }
 
