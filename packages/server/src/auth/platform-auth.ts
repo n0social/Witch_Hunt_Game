@@ -62,7 +62,7 @@ export function verifyPlatformSession(body: unknown): PlatformAuthResult {
       typeof b.displayName === "string" && b.displayName.trim()
         ? b.displayName.trim().slice(0, 32)
         : "Pilgrim";
-    let playerId = randomUUID();
+    let playerId: string = randomUUID();
     if (typeof b.playerId === "string" && b.playerId.trim()) {
       const trimmed = b.playerId.trim();
       if (!isValidPlayerId(trimmed)) {

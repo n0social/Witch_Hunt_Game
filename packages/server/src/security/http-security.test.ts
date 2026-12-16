@@ -28,13 +28,13 @@ describe("clientIp", () => {
     const remoteClient = {
       socket: { remoteAddress: "203.0.113.10" },
       headers: { "x-forwarded-for": "198.51.100.1" },
-    } as IncomingMessage;
+    } as unknown as IncomingMessage;
     expect(clientIp(remoteClient)).toBe("203.0.113.10");
 
     const proxied = {
       socket: { remoteAddress: "127.0.0.1" },
       headers: { "x-forwarded-for": "198.51.100.1, 127.0.0.1" },
-    } as IncomingMessage;
+    } as unknown as IncomingMessage;
     expect(clientIp(proxied)).toBe("198.51.100.1");
   });
 });
