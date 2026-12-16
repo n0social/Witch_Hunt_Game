@@ -59,6 +59,10 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 *Fill decks with Wayfarers.*
 
+| `village_hag` | **Village Hag** | “Only you may cast a soul beyond the threshold until dawn.” | No transform (day ability) |
+
+**v1 deck:** exactly one **Village Hag** is always dealt. The circle **day vote** records suspicion; the Hag **alone** chooses cast-out (or passes) after each vote day.
+
 ### Pilgrims — specialists
 
 | `role_id` | Display title | Ability | Transform (you only) | Station |

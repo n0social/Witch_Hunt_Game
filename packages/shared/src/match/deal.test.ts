@@ -38,46 +38,51 @@ describe("dealRandomizedPlacement", () => {
     const teens = new Set(seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
+    expect(roles.filter((r) => r === "village_hag").length).toBe(1);
     expect(
       roles.filter(
         (r) =>
           r !== "wayfarer" &&
           r !== "doubter" &&
           r !== "witch" &&
-          r !== V1_MINISTER_ROLE_ID
+          r !== V1_MINISTER_ROLE_ID &&
+          r !== "village_hag"
       ).length
     ).toBe(2);
   });
 });
 
 describe("buildV2RoleDeck", () => {
-  it("deals 2 witches, 2 specialties, 2 pilgrims, 2 pretenders", () => {
+  it("deals 2 witches, village hag, 2 specialties, 2 pilgrims, 1 pretender", () => {
     const roles = buildV2RoleDeck(() => 0.42);
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
-    expect(roles.filter((r) => r === "pretender").length).toBe(2);
+    expect(roles.filter((r) => r === "village_hag").length).toBe(1);
+    expect(roles.filter((r) => r === "pretender").length).toBe(1);
     expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
     const specialtyCount = roles.filter(
       (r) =>
         r !== "witch" &&
         r !== "pretender" &&
         r !== "wayfarer" &&
-        r !== "doubter"
+        r !== "doubter" &&
+        r !== "village_hag"
     ).length;
     expect(specialtyCount).toBe(2);
   });
 });
 
 describe("buildV1RoleDeck", () => {
-  it("always deals 2 witches, minister, 2 specialties, 3 wayfarers", () => {
+  it("always deals 2 witches, minister, village hag, 2 specialties, 2 citizens", () => {
     const roles = buildV1RoleDeck(() => 0.42);
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
-    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
+    expect(roles.filter((r) => r === "village_hag").length).toBe(1);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
   });
 });
 

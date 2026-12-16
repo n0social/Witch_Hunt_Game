@@ -938,7 +938,8 @@ body {
   overflow-y: auto;
 }
 
-.chat-stack--in-rail .vote-rail:not([hidden]) {
+.chat-stack--in-rail .vote-rail:not([hidden]),
+.chat-stack--in-rail .hag-cast-rail:not([hidden]) {
   flex: 0 0 auto;
   max-height: min(260px, 32vh);
   overflow-y: auto;
@@ -1110,7 +1111,8 @@ button:disabled {
   gap: 0.35rem;
 }
 
-.vote-rail:not([hidden]) {
+.vote-rail:not([hidden]),
+.hag-cast-rail:not([hidden]) {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;

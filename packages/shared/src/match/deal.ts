@@ -2,6 +2,7 @@ import {
   ALL_TEEN_IDS,
   V1_MINISTER_ROLE_ID,
   V1_SPECIALTY_ROLE_POOL,
+  V1_VILLAGE_HAG_ROLE_ID,
   type RoleId,
   type TeenId,
 } from "../constants.js";
@@ -17,15 +18,16 @@ export function shuffle<T>(arr: readonly T[], rng: () => number = Math.random): 
 }
 
 /**
- * 8-player composition: 2 witches, 1 Minister, 2 random specialties, 3 Wayfarers.
+ * 8-player composition: 2 witches, 1 Minister, 1 Village Hag, 2 random specialties, 2 Wayfarers/Doubters.
  */
 export function buildV1RoleDeck(rng: () => number = Math.random): RoleId[] {
   const specialties = shuffle([...V1_SPECIALTY_ROLE_POOL], rng).slice(0, 2);
-  const citizens = shuffle<RoleId>(["wayfarer", "wayfarer", "doubter"], rng);
+  const citizens = shuffle<RoleId>(["wayfarer", "wayfarer"], rng);
   const roles: RoleId[] = [
     "witch",
     "witch",
     V1_MINISTER_ROLE_ID,
+    V1_VILLAGE_HAG_ROLE_ID,
     ...specialties,
     ...citizens,
   ];
@@ -53,9 +55,9 @@ export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   const roles: RoleId[] = [
     "witch",
     "witch",
+    V1_VILLAGE_HAG_ROLE_ID,
     ...specialties,
     ...pilgrims,
-    "pretender",
     "pretender",
   ];
   if (roles.length !== 8) {
@@ -104,6 +106,7 @@ export function dealRandomizedPlacement(
     seats[i].alive = true;
     seats[i].ready = true;
     seats[i].revealedRoleId = null;
+    seats[i].castOutImmune = false;
   }
 }
 

@@ -4,6 +4,7 @@
  */
 import { TEEN_DISPLAY_NAMES, type TeenId } from "../constants.js";
 import { factionOf } from "../win.js";
+import { legalHagCastTargets } from "./day.js";
 import { legalTargetsForRole } from "./night.js";
 import { MatchEngine } from "./engine.js";
 import type { MatchPhase } from "./types.js";
@@ -144,6 +145,18 @@ function resolveVoteDay(engine: MatchEngine, errors: string[]): void {
     if (err) errors.push(`day_vote ${seat.playerId}: ${err}`);
   }
   engine.resolveDayVote();
+  if (engine.state.hagCastOpen) {
+    const hag = engine.state.seats.find(
+      (s) => s.alive && s.roleId === "village_hag" && s.playerId
+    );
+    if (hag) {
+      const legal = legalHagCastTargets(engine.state.seats, hag.seatIndex);
+      const target =
+        legal.includes(focal.seatIndex) ? focal.seatIndex : (legal[0] ?? null);
+      const err = engine.submitHagCastOut(hag.playerId!, target);
+      if (err) errors.push(`hag_cast_out ${hag.playerId}: ${err}`);
+    }
+  }
 }
 
 export function runBotFullGame(options?: {
@@ -225,9 +238,30 @@ export function runBotFullGame(options?: {
       continue;
     }
 
-    if (phase === "day" && engine.state.dayVoteOpen) {
-      resolveVoteDay(engine, errors);
-      mechanics.push(`Round ${engine.state.round}: day vote resolved`);
+    if (
+      phase === "day" &&
+      (engine.state.dayVoteOpen || engine.state.hagCastOpen)
+    ) {
+      if (engine.state.dayVoteOpen) {
+        resolveVoteDay(engine, errors);
+        mechanics.push(`Round ${engine.state.round}: day vote resolved`);
+      }
+      if (engine.state.hagCastOpen) {
+        const hag = engine.state.seats.find(
+          (s) => s.alive && s.roleId === "village_hag" && s.playerId
+        );
+        if (hag) {
+          const legal = legalHagCastTargets(engine.state.seats, hag.seatIndex);
+          const living = engine.state.seats.filter((s) => s.alive && s.playerId);
+          const focal = living[(engine.state.round - 1) % living.length]!;
+          const target = legal.includes(focal.seatIndex)
+            ? focal.seatIndex
+            : (legal[0] ?? null);
+          const err = engine.submitHagCastOut(hag.playerId!, target);
+          if (err) errors.push(`hag_cast_out ${hag.playerId}: ${err}`);
+        }
+        mechanics.push(`Round ${engine.state.round}: Village Hag cast resolved`);
+      }
       continue;
     }
 

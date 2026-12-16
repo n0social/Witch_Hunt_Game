@@ -97,6 +97,14 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
       "Minister hunt happens at night on the face grid — not during the day execution vote.",
     ],
   },
+  village_hag: {
+    description:
+      "Village Hag: after each circle vote you alone may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that night.",
+    votingNotes: [
+      "Cast-out: after votes close, choose one face (or pass). They are not killed instantly; they return only if you spared them — otherwise they do not come back at dawn.",
+      "The pile-on day vote records suspicion only; only you perform the Hag exile.",
+    ],
+  },
   two_witness: {
     description: "Point at two seats at night; the sanctum nods if they share a faction.",
     votingNotes: [],
@@ -156,9 +164,15 @@ export function roleJournalLinesOnDayVoteOpen(
     );
   }
   if (roleId === "wayfarer" || roleId === "doubter") {
-    lines.push("Day vote is open — choose who the circle casts out.");
+    lines.push("Day vote is open — name who you suspect; the Village Hag decides exile.");
   }
   return lines;
+}
+
+export function roleJournalLinesOnHagCastOpen(): string[] {
+  return [
+    "Cast-out step: tap one living player to send beyond the threshold tonight, or pass for no exile.",
+  ];
 }
 
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {

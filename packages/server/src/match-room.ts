@@ -12,6 +12,7 @@ import {
   validateDisplayName,
   validateChatText,
   dayVoteProgress,
+  legalHagCastTargets,
 } from "@witch-hunt/shared";
 import WebSocket from "ws";
 import { verifyJoinToken } from "./auth/join-token.js";
@@ -156,6 +157,15 @@ export class MatchRoom {
         }
         break;
       }
+      case "hag_cast_out": {
+        const err = this.engine.submitHagCastOut(playerId, msg.targetSeatIndex);
+        if (err) {
+          this.sendTo(playerId, { type: "error", code: err, message: err });
+        } else {
+          this.broadcast();
+        }
+        break;
+      }
       case "chat": {
         const parsed = validateChatText(msg.text);
         if (!parsed.ok) {
@@ -245,10 +255,16 @@ export class MatchRoom {
         this.engine.advanceNightStep();
       }
     } else if (this.engine.state.phase === "day") {
-      if (!this.engine.state.dayVoteOpen) {
+      const st = this.engine.state;
+      if (st.introDayActive) {
         this.engine.endIntroDay();
-      } else {
+      } else if (st.dayVoteOpen) {
         this.engine.resolveDayVote();
+      } else if (st.hagCastOpen) {
+        if (st.hagCastTarget === undefined) {
+          st.hagCastTarget = null;
+        }
+        this.engine.resolveHagCastOut();
       }
     }
     this.broadcast();
@@ -304,9 +320,17 @@ export class MatchRoom {
       },
       day: {
         subphase:
-          phase === "day" ? (st.dayVoteOpen ? "vote" : "discussion") : null,
+          phase === "day"
+            ? st.introDayActive
+              ? "discussion"
+              : st.dayVoteOpen
+                ? "vote"
+                : st.hagCastOpen
+                  ? "hag_cast"
+                  : null
+            : null,
         discussionEndsAtMs:
-          phase === "day" && !st.dayVoteOpen ? st.phaseEndsAtMs : null,
+          phase === "day" && st.introDayActive ? st.phaseEndsAtMs : null,
         voteEndsAtMs: phase === "day" && st.dayVoteOpen ? st.phaseEndsAtMs : null,
         votesSubmitted: dayVoteProgress(st.seats, st.dayVoteLocked).submitted,
         votesEligible: dayVoteProgress(st.seats, st.dayVoteLocked).eligible,
@@ -317,6 +341,8 @@ export class MatchRoom {
           st.voteDayNumber >= 2 &&
           !st.witchHunterVoteUsed &&
           st.seats.some((s) => s.alive && s.roleId === "witchfinder" && s.playerId),
+        hagCastOpen: phase === "day" && st.hagCastOpen,
+        hagCastEndsAtMs: phase === "day" && st.hagCastOpen ? st.phaseEndsAtMs : null,
       },
       night: (() => {
         const kind = this.engine.currentNightStepKind();
@@ -414,9 +440,26 @@ export class MatchRoom {
           seat.roleId === "witchfinder" &&
           engSt.phase === "day" &&
           engSt.dayVoteOpen &&
-          engSt.round >= 2 &&
+          engSt.voteDayNumber >= 2 &&
           !engSt.witchHunterVoteUsed,
         shotUsed: engSt.witchHunterVoteUsed,
+      },
+      villageHag: {
+        canCastOut:
+          !!seat?.alive &&
+          seat.roleId === "village_hag" &&
+          engSt.phase === "day" &&
+          engSt.hagCastOpen &&
+          engSt.hagCastTarget === undefined,
+        castLocked: engSt.hagCastTarget !== undefined,
+        legalTargets:
+          seat?.alive && seat.roleId === "village_hag"
+            ? legalHagCastTargets(engSt.seats, seat.seatIndex)
+            : [],
+        myCastTarget:
+          seat?.roleId === "village_hag" && engSt.hagCastTarget !== undefined
+            ? engSt.hagCastTarget
+            : null,
       },
       playerJournal: seat
         ? this.engine.playerJournalForSeat(seat.seatIndex)

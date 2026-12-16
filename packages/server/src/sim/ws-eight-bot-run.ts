@@ -194,6 +194,19 @@ function tryDayVote(bot: BotConn): void {
   send(bot.ws, { type: "day_vote", targetSeatIndex: target });
 }
 
+function tryHagCastOut(bot: BotConn, rng: () => number): void {
+  const pub = bot.public;
+  const priv = bot.private;
+  if (!pub || pub.phase !== "day" || pub.day.subphase !== "hag_cast") return;
+  if (!priv?.villageHag?.canCastOut || priv.roleId !== "village_hag") return;
+  const seat = pub.seats.find((s) => s.playerId === bot.playerId);
+  if (!seat?.alive) return;
+  const legal = priv.villageHag.legalTargets;
+  const target =
+    legal.length > 0 ? legal[Math.floor(rng() * legal.length)]! : null;
+  send(bot.ws, { type: "hag_cast_out", targetSeatIndex: target });
+}
+
 function tryWitchHunterShot(bot: BotConn, rng: () => number): void {
   const pub = bot.public;
   const priv = bot.private;
@@ -246,6 +259,7 @@ function handleServerMsg(
     tryNightAction(bot, rng);
     tryDayVote(bot);
     tryWitchHunterShot(bot, rng);
+    tryHagCastOut(bot, rng);
   } else if (msg.type === "private_state") {
     bot.private = msg;
     const pub = bot.public;
@@ -255,6 +269,9 @@ function handleServerMsg(
     if (pub?.phase === "day" && pub.day.subphase === "vote") {
       tryDayVote(bot);
       tryWitchHunterShot(bot, rng);
+    }
+    if (pub?.phase === "day" && pub.day.subphase === "hag_cast") {
+      tryHagCastOut(bot, rng);
     }
   }
 }

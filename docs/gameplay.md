@@ -55,7 +55,7 @@ Details: [automated-cantor.md](./automated-cantor.md).
 3. **Deal:** Server shuffles and assigns each seat a secret **`role_id`** and a random distinct **`teen_id`** (T01–T12); clients get private role payloads and public teen sprites on the circle ([rules.md](./rules.md#avatars-vs-secret-roles-v1-deal)).
 4. **Day 1** (automated): Introduction and discussion only — **no vote, no eliminations**.
 5. **Night 1:** Coven may **kill** (majority vote).
-6. **Day 2+:** Vote to cast out a suspect via the **Village Hag** (exile beyond the threshold until dawn — immune to pilgrim votes, coven kill, and specialty night actions that night).
+6. **Day 2+:** Circle **vote** (suspicion tally) → living **Village Hag** player chooses **cast-out** (exile beyond the threshold until dawn — immune to coven kill and specialty night actions that night) or **pass**.
 7. **Dawn → Day vote → Night** loop until win.
 
 ### v1 deck (8 players only)

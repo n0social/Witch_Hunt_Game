@@ -75,7 +75,8 @@ describe("MatchEngine lifecycle", () => {
     const teens = new Set(engine.state.seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = engine.state.seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(3);
+    expect(roles.filter((r) => r === "village_hag").length).toBe(1);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === "constable").length).toBe(1);
     const specialties = roles.filter(
@@ -83,7 +84,8 @@ describe("MatchEngine lifecycle", () => {
         r !== "wayfarer" &&
         r !== "doubter" &&
         r !== "witch" &&
-        r !== "constable"
+        r !== "constable" &&
+        r !== "village_hag"
     );
     expect(specialties.length).toBe(2);
   });
@@ -123,21 +125,41 @@ describe("Night resolution", () => {
 });
 
 describe("Village Hag cast-out", () => {
-  it("vote sets immunity; dawn exile removes player without night kill", () => {
+  it("circle vote alone does not exile; Hag ability does", () => {
     const engine = new MatchEngine("m-hag", { instantTimers: true });
-    fillLobby(engine);
-    skipIntroDay(engine);
-    finishNight(engine);
-    const voters = engine.state.seats.filter((s) => s.alive && s.playerId);
-    const target = voters[voters.length - 1]!;
-    for (const v of voters) {
-      if (v.seatIndex === target.seatIndex) continue;
-      engine.submitDayVote(v.playerId!, target.seatIndex);
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      engine.join(`p${i}`, `Player ${i}`);
+    }
+    engine.state.seats.forEach((s, i) => {
+      s.roleId =
+        i === 0
+          ? "village_hag"
+          : i === 1
+            ? "wayfarer"
+            : i < 4
+              ? "witch"
+              : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+      s.castOutImmune = false;
+    });
+    const hag = engine.state.seats[0]!;
+    const target = engine.state.seats[1]!;
+    engine.state.phase = "day";
+    engine.state.dayVoteOpen = true;
+    engine.state.voteDayNumber = 2;
+    engine.state.introDayActive = false;
+    for (const s of engine.state.seats) {
+      if (!s.alive || !s.playerId || s.seatIndex === target.seatIndex) continue;
+      engine.submitDayVote(s.playerId, target.seatIndex);
     }
     engine.resolveDayVote();
+    expect(engine.state.hagCastOpen).toBe(true);
+    expect(target.castOutImmune).toBe(false);
+    expect(engine.submitHagCastOut(hag.playerId!, target.seatIndex)).toBeNull();
     expect(target.castOutImmune).toBe(true);
     expect(target.alive).toBe(true);
-    engine.beginNight();
+    engine.state.nightActions.covenVotes = new Map();
     finishNight(engine);
     expect(engine.state.seats[target.seatIndex]?.alive).toBe(false);
   });

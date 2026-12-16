@@ -58,3 +58,15 @@ export function tallyDayVotes(
   }
   return { executed: topSeats[0], tally };
 }
+
+/** Village Hag cast-out — any living seat except self. */
+export function legalHagCastTargets(
+  seats: InternalSeat[],
+  hagSeatIndex: number
+): number[] {
+  return seats
+    .filter(
+      (s) => s.alive && !s.castOutImmune && s.seatIndex !== hagSeatIndex
+    )
+    .map((s) => s.seatIndex);
+}

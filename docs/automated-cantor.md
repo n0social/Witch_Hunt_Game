@@ -73,7 +73,8 @@ stateDiagram-v2
 
 - **Chat** enabled for living players; ghosts read-only.
 - **Day 1 (intro only):** Discussion timer — **no vote**, no eliminations.
-- **Day 2+:** Discussion then **vote phase:** Each living player submits one vote (Facebook-style tap/click on avatar or name list).
+- **Day 2+:** Discussion then **vote phase:** Each living player submits one vote (Facebook-style tap/click on avatar or name list). Tally is **suspicion only**.
+- **Hag cast (Day 2+):** If the **Village Hag** (`village_hag`) is alive, a follow-up window opens for that player only — choose one cast-out beyond the threshold until dawn, or pass.
 - **Tie policy (default):** Vendetta rule—if top votes tie, **no execution**; Cantor announces *“The host cannot agree; no one is cast out.”*
 - **Win check** → **Night**.
 

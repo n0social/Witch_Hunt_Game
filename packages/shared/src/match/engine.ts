@@ -1,12 +1,13 @@
 import { LOBBY_SIZE, ROLE_DISPLAY, TEEN_DISPLAY_NAMES, type TeenId } from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
-import { tallyDayVotes } from "./day.js";
+import { legalHagCastTargets, tallyDayVotes } from "./day.js";
 import { nextSeerHint, type SeerHintRotation } from "../seer-hints.js";
 import {
   roleJournalLinesOnCovenKillStep,
   roleJournalLinesOnDayVoteOpen,
   roleJournalLinesOnDeal,
+  roleJournalLinesOnHagCastOpen,
 } from "../role-briefing.js";
 import {
   emptyNightActions,
@@ -61,6 +62,10 @@ export type MatchEngineState = {
   /** 1-based night index (Night 1 after intro) */
   nightNumber: number;
   pendingMinisterBurn: number | null;
+  /** After circle vote — Village Hag chooses cast-out target */
+  hagCastOpen: boolean;
+  /** null = pass / no exile; undefined = not submitted yet */
+  hagCastTarget: number | null | undefined;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -112,6 +117,8 @@ export class MatchEngine {
       voteDayNumber: 0,
       nightNumber: 0,
       pendingMinisterBurn: null,
+      hagCastOpen: false,
+      hagCastTarget: undefined,
     };
   }
 
@@ -571,7 +578,7 @@ export class MatchEngine {
 
   /** End intro discussion (timer) — skips vote and enters night */
   endIntroDay(): void {
-    if (this.state.phase !== "day" || this.state.dayVoteOpen) return;
+    if (this.state.phase !== "day" || !this.state.introDayActive) return;
     this.beginNight();
   }
 
@@ -590,21 +597,86 @@ export class MatchEngine {
   }
 
   resolveDayVote(): void {
-    if (this.state.phase !== "day") return;
+    if (this.state.phase !== "day" || !this.state.dayVoteOpen) return;
+    this.state.dayVoteOpen = false;
     const result = tallyDayVotes(this.state.seats, this.state.dayVotes);
     this.state.lastVoteTally = result.tally;
 
     if (result.executed === null) {
       this.log("The circle could not agree.");
     } else {
-      const s = this.state.seats[result.executed];
       const name = this.seatDisplayName(result.executed);
-      if (s) {
+      this.log(`The circle's suspicion falls on ${name}.`);
+    }
+
+    const win = this.checkWinInternal();
+    if (win) {
+      this.enterWin(win);
+      return;
+    }
+
+    if (this.livingVillageHag()) {
+      this.beginHagCastPhase();
+      return;
+    }
+
+    this.state.round++;
+    this.beginNight();
+  }
+
+  private livingVillageHag(): InternalSeat | undefined {
+    return this.state.seats.find(
+      (s) => s.alive && s.roleId === "village_hag" && s.playerId
+    );
+  }
+
+  private beginHagCastPhase(): void {
+    this.state.hagCastOpen = true;
+    this.state.hagCastTarget = undefined;
+    this.log("The Village Hag must name who crosses the threshold tonight.");
+    for (const seat of this.state.seats) {
+      if (seat.roleId !== "village_hag" || !seat.playerId) continue;
+      for (const line of roleJournalLinesOnHagCastOpen()) {
+        this.pushPlayerJournal(seat.seatIndex, line);
+      }
+    }
+    this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
+  }
+
+  submitHagCastOut(playerId: string, targetSeatIndex: number | null): string | null {
+    if (this.state.phase !== "day" || !this.state.hagCastOpen) return "wrong_phase";
+    const seat = this.seatByPlayer(playerId);
+    if (!seat || !seat.alive || seat.roleId !== "village_hag" || seat.castOutImmune) {
+      return "not_eligible";
+    }
+    if (this.state.hagCastTarget !== undefined) return "already_used";
+    if (targetSeatIndex !== null) {
+      const legal = legalHagCastTargets(this.state.seats, seat.seatIndex);
+      if (!legal.includes(targetSeatIndex)) return "illegal_target";
+    }
+    this.state.hagCastTarget = targetSeatIndex;
+    this.resolveHagCastOut();
+    return null;
+  }
+
+  resolveHagCastOut(): void {
+    if (this.state.phase !== "day" || !this.state.hagCastOpen) return;
+    this.state.hagCastOpen = false;
+    this.state.phaseEndsAtMs = null;
+
+    const target =
+      this.state.hagCastTarget === undefined ? null : this.state.hagCastTarget;
+    if (target !== null) {
+      const s = this.state.seats[target];
+      const name = this.seatDisplayName(target);
+      if (s?.alive) {
         s.castOutImmune = true;
         this.log(
           `The Village Hag casts ${name} beyond the threshold. Until dawn, no blade or hex may touch them.`
         );
       }
+    } else {
+      this.log("The Village Hag declares no exile this dawn.");
     }
 
     const win = this.checkWinInternal();

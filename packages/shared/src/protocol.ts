@@ -15,6 +15,7 @@ export type ClientMessage =
   | { type: "ready" }
   | { type: "night_action"; stepId: string; action: NightActionPayload }
   | { type: "day_vote"; targetSeatIndex: number | null }
+  | { type: "hag_cast_out"; targetSeatIndex: number | null }
   | { type: "witch_hunter_vote"; targetSeatIndex: number }
   /** Server routes by connection: universal hub vs lobby match room */
   | { type: "chat"; text: string }
@@ -76,7 +77,7 @@ export type PublicEnvelope = {
     semiOpenHint: string;
   };
   day: {
-    subphase: "discussion" | "vote" | null;
+    subphase: "discussion" | "vote" | "hag_cast" | null;
     discussionEndsAtMs: number | null;
     voteEndsAtMs: number | null;
     votesSubmitted: number;
@@ -85,6 +86,9 @@ export type PublicEnvelope = {
     lastVoteTally: Record<number, number> | null;
     /** Round ≥ 2 vote day — Witch Hunter may take separate shot */
     witchHunterVoteOpen: boolean;
+    /** Living Village Hag chooses exile after circle vote */
+    hagCastOpen: boolean;
+    hagCastEndsAtMs: number | null;
   };
   night: {
     /** True during coven_kill step — witches use kill vote UI */
@@ -126,6 +130,12 @@ export type PrivateEnvelope = {
   witchHunter: {
     canTakeShot: boolean;
     shotUsed: boolean;
+  };
+  villageHag: {
+    canCastOut: boolean;
+    castLocked: boolean;
+    legalTargets: number[];
+    myCastTarget: number | null;
   };
   /** Private match-chat lines for this seat only (role briefings, voting reminders). */
   playerJournal: string[];

@@ -26,6 +26,7 @@ export type RoleId =
   | "constable"
   | "two_witness"
   | "pretender"
+  | "village_hag"
   | "lone_heretic"
   | "rival";
 
@@ -88,6 +89,9 @@ export const V1_ROLE_DECK: readonly RoleId[] = [
 /** Always in the 8-player deal (display: Minister). */
 export const V1_MINISTER_ROLE_ID: RoleId = "constable";
 
+/** Always in the 8-player deal — casts out one suspect each vote day after the circle vote. */
+export const V1_VILLAGE_HAG_ROLE_ID: RoleId = "village_hag";
+
 /**
  * Two roles drawn at random each match (remaining pilgrim slots are Wayfarers).
  * Night mechanics in code: herbalist, seer — others wake when implemented.
@@ -117,6 +121,7 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   elder: "pilgrim",
   binder: "pilgrim",
   confessor: "pilgrim",
+  village_hag: "pilgrim",
   witch: "coven",
   hex_thief: "coven",
   matriarch: "coven",
@@ -150,6 +155,7 @@ export const ROLE_DISPLAY: Record<RoleId, string> = {
   binder: "Stockade Binder",
   confessor: "Confessor",
   constable: "Minister",
+  village_hag: "Village Hag",
   two_witness: "Two-by-Two Witness",
   pretender: "False Convert",
   lone_heretic: "Lone Heretic",

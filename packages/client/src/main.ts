@@ -155,6 +155,10 @@ const matchChatInput = document.getElementById("match-chat-input") as HTMLInputE
 const matchChatChannel = document.getElementById("match-chat-channel")!;
 const matchChatStatus = document.getElementById("match-chat-status")!;
 const voteRail = document.getElementById("vote-rail")!;
+const hagCastRail = document.getElementById("hag-cast-rail")!;
+const hagCastGrid = document.getElementById("hag-cast-grid")!;
+const hagCastPassBtn = document.getElementById("hag-cast-pass-btn") as HTMLButtonElement;
+const hagCastStatus = document.getElementById("hag-cast-status")!;
 const witchHunterRail = document.getElementById("witch-hunter-rail")!;
 const witchHunterGrid = document.getElementById("witch-hunter-grid")!;
 const witchHunterStatus = document.getElementById("witch-hunter-status")!;
@@ -831,6 +835,7 @@ function connect(): void {
       renderNight();
       renderDayVote();
       renderWitchHunterShot();
+      renderHagCastOut();
     } else if (msg.type === "cantor_line") {
       appendLog(msg.text);
     } else if (msg.type === "phase_tick") {
@@ -838,6 +843,8 @@ function connect(): void {
         if (msg.endsAtMs !== null && publicState.phase === "day") {
           if (publicState.day.subphase === "vote") {
             publicState.day.voteEndsAtMs = msg.endsAtMs;
+          } else if (publicState.day.subphase === "hag_cast") {
+            publicState.day.hagCastEndsAtMs = msg.endsAtMs;
           } else {
             publicState.day.discussionEndsAtMs = msg.endsAtMs;
           }
@@ -1412,6 +1419,42 @@ function renderNight(): void {
   }
 }
 
+function renderHagCastOut(): void {
+  hagCastGrid.innerHTML = "";
+  hagCastRail.hidden = true;
+  hagCastStatus.textContent = "";
+  hagCastPassBtn.hidden = true;
+  hagCastPassBtn.onclick = null;
+  if (!publicState || !privateState) return;
+
+  if (publicState.phase === "day" && publicState.day.subphase === "hag_cast") {
+    if (privateState.villageHag?.canCastOut && privateState.roleId === "village_hag") {
+      hagCastRail.hidden = false;
+      hagCastPassBtn.hidden = false;
+      hagCastStatus.textContent = "Choose who crosses the threshold until dawn.";
+      hagCastPassBtn.onclick = () => send({ type: "hag_cast_out", targetSeatIndex: null });
+      for (const idx of privateState.villageHag.legalTargets) {
+        const seat = publicState.seats[idx];
+        if (!seat?.alive || !seat.teenId) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "vote-tile";
+        const teenId = seat.teenId as TeenId;
+        const img = document.createElement("img");
+        img.className = "pixel-art vote-tile-face";
+        img.alt = seatLabel(idx);
+        img.src = `/${teenSpriteKey(teenId, displaySeatIndex(idx))}`;
+        btn.appendChild(img);
+        btn.onclick = () => send({ type: "hag_cast_out", targetSeatIndex: idx });
+        hagCastGrid.appendChild(btn);
+      }
+    } else {
+      hagCastRail.hidden = false;
+      hagCastStatus.textContent = "The Village Hag decides who crosses the threshold…";
+    }
+  }
+}
+
 function renderWitchHunterShot(): void {
   witchHunterGrid.innerHTML = "";
   witchHunterRail.hidden = true;
@@ -1804,6 +1847,7 @@ function render(): void {
   renderNight();
   renderDayVote();
   renderWitchHunterShot();
+  renderHagCastOut();
   renderCircle();
   renderPortraitSlots();
 }
@@ -1867,6 +1911,8 @@ function runVoteUiPreview(): boolean {
       votesEligible: 8,
       lastVoteTally: null,
       witchHunterVoteOpen: false,
+      hagCastOpen: false,
+      hagCastEndsAtMs: null,
     },
     night: {
       covenKillActive: false,
@@ -1893,6 +1939,12 @@ function runVoteUiPreview(): boolean {
     },
     day: { voteLocked: false, myVoteTarget: null },
     witchHunter: { canTakeShot: false, shotUsed: false },
+    villageHag: {
+      canCastOut: false,
+      castLocked: false,
+      legalTargets: [],
+      myCastTarget: null,
+    },
     playerJournal: [],
     confessor: { hintResult: null, revealedConfessor: null },
   };
