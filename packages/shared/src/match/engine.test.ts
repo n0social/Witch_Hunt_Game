@@ -122,14 +122,22 @@ describe("Day vote tie", () => {
   it("tie yields no execution", () => {
     const engine = new MatchEngine("m3", { instantTimers: true });
     fillLobby(engine);
-    skipIntroDay(engine);
-    finishNight(engine);
+    engine.state.phase = "day";
+    engine.state.dayVoteOpen = true;
+    engine.state.round = 2;
+    engine.state.dayVotes = new Map();
+    engine.state.dayVoteLocked = new Set();
+    for (const s of engine.state.seats) {
+      s.roleId = "wayfarer";
+      s.alive = true;
+      s.revealedRoleId = null;
+    }
     const living = engine.state.seats.filter((s) => s.alive && s.playerId);
-    const a = living[1].seatIndex;
-    const b = living[2].seatIndex;
+    const a = living[1]!.seatIndex;
+    const b = living[2]!.seatIndex;
     for (let i = 0; i < living.length; i++) {
       const target = i % 2 === 0 ? a : b;
-      engine.submitDayVote(living[i].playerId!, target);
+      engine.submitDayVote(living[i]!.playerId!, target);
     }
     engine.resolveDayVote();
     expect(engine.state.seats.every((s) => s.alive)).toBe(true);
