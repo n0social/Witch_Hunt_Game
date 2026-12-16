@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ChatLineMessage, MatchClientView } from "@witch-hunt/shared";
-import { emptyMatchClientView } from "@witch-hunt/shared";
+import type { ChatLineMessage } from "@witch-hunt/shared";
+import { devvitStateToPublicEnvelope, emptyMatchClientView } from "@witch-hunt/shared";
 import { devvitChatVisibleInView } from "./devvit-chat-filter.js";
 
 function lobbyLine(text: string): ChatLineMessage {
@@ -16,19 +16,23 @@ function lobbyLine(text: string): ChatLineMessage {
 
 describe("devvitChatVisibleInView", () => {
   it("shows lobby channel chat in lobby phase (pre-seal)", () => {
-    const view: MatchClientView = {
+    const view = {
       ...emptyMatchClientView(),
-      public: {
+      public: devvitStateToPublicEnvelope({
+        type: "match_state",
+        postId: "post-1",
         matchId: null,
         phase: "lobby",
-        lobby: { fillCount: 2, required: 8, readyCount: 0, sealed: false },
-      } as MatchClientView["public"],
+        seatsFilled: 2,
+        seatsMax: 8,
+        seats: [],
+      }),
     };
     expect(devvitChatVisibleInView(lobbyLine("hello"), view)).toBe(true);
   });
 
   it("shows lobby channel chat when public snapshot is not loaded yet", () => {
-    const view: MatchClientView = emptyMatchClientView();
+    const view = emptyMatchClientView();
     expect(devvitChatVisibleInView(lobbyLine("hello"), view)).toBe(true);
   });
 });
