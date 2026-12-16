@@ -7,7 +7,9 @@ Canonical paths for the **open shell** (intro / pre-lobby), in-match canvas stag
 | File | Size (px) | Usage |
 | --- | --- | --- |
 | `intro-room-bg.jpg` | 1024×576 | Full-bleed open shell + match canvas (`#shell-open-backdrop` / `canvas#room`; attic sanctum play layout) |
-| `title-plaque.png` | 166×22 | Center-top title bar; scale ~2–3× with `image-rendering: pixelated`; overlay **WITCH HUNT** text |
+| `witch-hunt-logo.png` | 184×50 | Intro title — **WITCH HUNT** baked on wooden board (8-bit) |
+| `title-plaque.png` | 166×22 | Blank wooden bar — lobby list rows + chat header chrome |
+| `favicon.ico` / `favicon-32.png` / `favicon-16.png` | 32 / 16 | Browser tab icon — **WH** on board |
 | `name-entry-plaque.png` | — | Large center plaque for `#shell-name` — **Enter A Player Name:** + input |
 | `btn-play.png` | 86×30 | Intro center stack — opens lobby flow |
 | `btn-settings.png` | 86×30 | Intro — stub / future settings sheet |
@@ -56,7 +58,7 @@ See [facebook-mafia-ui.md](../../../docs/design/references/facebook-mafia-ui.md)
 └── .intro-room-bg → intro-room-bg.jpg (single cover layer for intro + lobby)
 
 #shell-intro
-├── .intro-title → title-plaque.png + "WITCH HUNT"
+├── .intro-title → witch-hunt-logo.png
 ├── .intro-menu → btn-play | btn-settings | btn-quit
 └── .intro-portrait → portrait-frame-circle + sprite layer
 #shell-name (same backdrop)

@@ -335,21 +335,11 @@ body {
   flex-shrink: 0;
 }
 
+.intro-title-logo,
 .intro-title-plaque {
-  width: min(100%, 498px);
+  width: min(100%, 368px);
   height: auto;
   opacity: 0.95;
-}
-
-.intro-title-text {
-  position: absolute;
-  margin: 0;
-  font-size: clamp(1rem, 3.5vw, 1.35rem);
-  letter-spacing: 0.35em;
-  font-weight: 700;
-  color: #f5ebe0;
-  text-shadow: var(--text-shadow-ui);
-  pointer-events: none;
 }
 
 .intro-menu {
@@ -1614,13 +1604,9 @@ button:disabled {
     --tap-min: 44px;
   }
 
+  .intro-title-logo,
   .intro-title-plaque {
-    width: min(88vw, 360px);
-  }
-
-  .intro-title-text {
-    letter-spacing: 0.22em;
-    font-size: clamp(0.9rem, 4.5vw, 1.1rem);
+    width: min(88vw, 320px);
   }
 
   .intro-support {
