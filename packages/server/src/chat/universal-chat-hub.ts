@@ -6,18 +6,22 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from "@witch-hunt/shared";
+import { PerConnectionRateLimit } from "../security/ws-rate-limit.js";
+
 const HISTORY_CAP = 80;
+const UNIVERSAL_WS_RATE_MAX = 25;
 
 type UniversalPeer = {
   ws: WebSocket;
   playerId: string;
   displayName: string;
   canSendChat: boolean;
+  msgRate: PerConnectionRateLimit;
 };
 
 /**
  * App-wide lobby browser / intro chat — all sessions on this worker share one room.
- * Connect: GET /ws?channel=universal&playerId=&displayName=
+ * Connect: GET /ws?channel=universal&sessionToken=&displayName=
  */
 export class UniversalChatHub {
   private peers = new Map<string, UniversalPeer>();
@@ -29,7 +33,13 @@ export class UniversalChatHub {
     ws: WebSocket,
     canSendChat: boolean
   ): void {
-    const peer: UniversalPeer = { ws, playerId, displayName, canSendChat };
+    const peer: UniversalPeer = {
+      ws,
+      playerId,
+      displayName,
+      canSendChat,
+      msgRate: new PerConnectionRateLimit(UNIVERSAL_WS_RATE_MAX),
+    };
     this.peers.set(playerId, peer);
     for (const line of this.history) {
       ws.send(JSON.stringify(line));
@@ -52,6 +62,18 @@ export class UniversalChatHub {
     }
     const peer = this.peers.get(playerId);
     if (!peer) return;
+
+    if (!peer.msgRate.allow()) {
+      const err: ServerMessage = {
+        type: "error",
+        code: "rate_limited",
+        message: "Slow down",
+      };
+      if (peer.ws.readyState === peer.ws.OPEN) {
+        peer.ws.send(JSON.stringify(err));
+      }
+      return;
+    }
 
     if (msg.type === "profile_update") {
       const parsed = validateDisplayName(msg.displayName);

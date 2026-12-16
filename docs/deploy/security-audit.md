@@ -19,9 +19,9 @@ Internal checklist after the HTTP hardening pass. Use this when manually testing
 
 | Severity | Issue | Notes |
 |----------|--------|-------|
-| Medium | **No WebSocket rate limit** | Flood of small frames still possible; engine rejects bad intents but CPU parses JSON |
 | Medium | **Per-process rate limits** | Multiple Node workers do not share counters (needs Redis for that) |
-| Medium | **Universal chat identity** | `playerId` in query is cosmetic unless UUID; no session required |
+| ~~Medium~~ | ~~**Universal chat identity**~~ | **Fixed** — `sessionToken` required; `playerId` from signed session claims |
+| ~~Medium~~ | ~~**No WebSocket rate limit**~~ | **Fixed** — per-connection limit (~35/10s match, ~25/10s universal) |
 | Low | **Rate limiter map growth** | One bucket per IP per minute; no cap on distinct IPs |
 | Low | **CORS** | Not set on API — same-origin client behind Caddy is fine; cross-origin embed must allowlist at edge |
 | Low | **`devPlatformAuthAllowed` unused** | Logic duplicated in `platform-auth.ts` (inline env check) |
@@ -36,6 +36,8 @@ Internal checklist after the HTTP hardening pass. Use this when manually testing
 5. **WS huge frame** — send >16 KiB JSON on `/ws` → `message_too_large` error.
 6. **Prod dev auth** — `POST /api/auth/session` `{platform:"dev"}` with `NODE_ENV=production` and no `ALLOW_DEV_PLATFORM_AUTH` → 400.
 7. **Dev toolbar** — `[Lobby dev]` / `?dev=1`: Play as list = 14 roles only (Mesmerist / False Convert absent).
+8. **Universal chat spoof** — `GET /ws?channel=universal&playerId=victim` without `sessionToken` → WS close `4401 session_token_required`.
+9. **WS flood** — spam chat messages → `rate_limited` error; server stays responsive.
 
 ## Fixes applied in this audit pass
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
-import { isValidLobbyId, isValidPlayerId, validateDisplayName } from "@witch-hunt/shared";
+import { isValidLobbyId, isValidPlayerId } from "@witch-hunt/shared";
 import { verifyJoinToken } from "./auth/join-token.js";
 import { SessionService } from "./auth/session-service.js";
 import { createApiHandler } from "./http/api.js";
@@ -15,6 +15,7 @@ import { createRoomRegistry } from "./registry/create-room-registry.js";
 import { UniversalChatHub } from "./chat/universal-chat-hub.js";
 import { auditCharacterAssets } from "./diagnostics/character-assets.js";
 import { applySecurityHeaders, assertProductionSecrets } from "./security/http-security.js";
+import { resolveUniversalChatIdentity } from "./security/universal-chat-connect.js";
 
 assertProductionSecrets();
 
@@ -130,23 +131,19 @@ wss.on("connection", (ws, req) => {
   const channel = url.searchParams.get("channel");
 
   if (channel === "universal") {
-    const queryPlayerId = url.searchParams.get("playerId")?.trim() ?? "";
-    const playerId =
-      queryPlayerId && isValidPlayerId(queryPlayerId)
-        ? queryPlayerId
-        : `anon-${Math.random().toString(36).slice(2, 10)}`;
-    const rawName =
-      url.searchParams.get("displayName") ?? url.searchParams.get("name");
-    let displayName = "";
-    let canSendChat = false;
-    if (typeof rawName === "string" && rawName.trim()) {
-      const validated = validateDisplayName(rawName);
-      if (validated.ok) {
-        displayName = validated.name;
-        canSendChat = true;
-      }
+    const sessionToken = url.searchParams.get("sessionToken");
+    const rawName = url.searchParams.get("displayName") ?? url.searchParams.get("name");
+    const identity = resolveUniversalChatIdentity(sessionService, sessionToken, rawName);
+    if (!identity.ok) {
+      ws.close(4401, identity.reason);
+      return;
     }
-    universalChat.addConnection(playerId, displayName, ws, canSendChat);
+    universalChat.addConnection(
+      identity.playerId,
+      identity.displayName,
+      ws,
+      identity.canSendChat
+    );
     return;
   }
 

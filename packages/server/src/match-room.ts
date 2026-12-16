@@ -1,4 +1,5 @@
 import { wsMessageTooLarge } from "./security/ws-limits.js";
+import { PerConnectionRateLimit } from "./security/ws-rate-limit.js";
 import {
   isDevBotPlayerId,
   isDevMechanicsLobby,
@@ -26,6 +27,7 @@ import { verifyJoinToken } from "./auth/join-token.js";
 type Connection = {
   ws: WebSocket;
   playerId: string;
+  msgRate: PerConnectionRateLimit;
 };
 
 /**
@@ -92,7 +94,7 @@ export class MatchRoom {
     if (prev && prev.ws !== ws && prev.ws.readyState === WebSocket.OPEN) {
       prev.ws.close(4000, "connection_replaced");
     }
-    this.connections.set(playerId, { ws, playerId });
+    this.connections.set(playerId, { ws, playerId, msgRate: new PerConnectionRateLimit() });
     this.lobbyGhostSince.delete(playerId);
   }
 
@@ -133,6 +135,15 @@ export class MatchRoom {
   }
 
   handleMessage(playerId: string, raw: string): void {
+    const conn = this.connections.get(playerId);
+    if (conn && !conn.msgRate.allow()) {
+      this.sendTo(playerId, {
+        type: "error",
+        code: "rate_limited",
+        message: "Slow down",
+      });
+      return;
+    }
     if (wsMessageTooLarge(raw)) {
       this.sendTo(playerId, {
         type: "error",

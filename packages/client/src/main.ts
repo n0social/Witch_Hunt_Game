@@ -41,6 +41,7 @@ const lobbyId =
   params.get("lobbyId") ?? stored?.lobbyId ?? legacyMatchId ?? null;
 const playerToken = params.get("playerToken") ?? stored?.playerToken ?? null;
 const PLAYER_ID_STORAGE_KEY = "playerId";
+const SESSION_TOKEN_STORAGE_KEY = "sessionToken";
 const DISPLAY_NAME_STORAGE_KEY = "displayName";
 const LEGACY_DISPLAY_NAME_KEY = "wh_display_name";
 
@@ -209,7 +210,9 @@ const voteTallyList = document.getElementById("vote-tally-list")!;
 let publicState: PublicEnvelope | null = null;
 let privateState: PrivateEnvelope | null = null;
 let socket: WebSocket | undefined;
+let activeSessionToken: string | null = null;
 let universalChatSocket: WebSocket | undefined;
+let universalChatConnectInFlight: Promise<void> | null = null;
 let chatChannel: ChatChannel = "universal";
 let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
@@ -335,9 +338,16 @@ function sendMatchProfileUpdate(name: string): void {
 
 async function pushDisplayNameToServer(name: string): Promise<void> {
   try {
+    let sessionToken: string;
+    try {
+      sessionToken = await ensureGameSession();
+    } catch {
+      return;
+    }
     await apiPost<{ ok: boolean }>("/api/profile/display-name", {
       displayName: name,
       playerId: activePlayerId,
+      sessionToken,
     });
   } catch {
     /* moderated names are blocked client-side; network failures are non-fatal */
@@ -402,16 +412,56 @@ function buildWsUrl(): string {
   return `${wsOrigin()}/ws?${q.toString()}`;
 }
 
-function buildUniversalChatUrl(): string {
+function buildUniversalChatUrl(sessionToken: string): string {
   const explicit = import.meta.env.VITE_WS_URL as string | undefined;
   const q = new URLSearchParams();
   q.set("channel", "universal");
-  q.set("playerId", activePlayerId);
+  q.set("sessionToken", sessionToken);
   if (hasValidDisplayName()) {
     q.set("displayName", activeDisplayName);
   }
   if (explicit) return `${explicit}?${q.toString()}`;
   return `${wsOrigin()}/ws?${q.toString()}`;
+}
+
+async function ensureGameSession(forceRefresh = false): Promise<string> {
+  if (!forceRefresh) {
+    try {
+      const cached =
+        activeSessionToken ?? sessionStorage.getItem(SESSION_TOKEN_STORAGE_KEY)?.trim();
+      if (cached) {
+        activeSessionToken = cached;
+        return cached;
+      }
+    } catch {
+      /* ignore */
+    }
+  } else {
+    activeSessionToken = null;
+    try {
+      sessionStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+  const created = await apiPost<{
+    sessionToken: string;
+    playerId: string;
+    displayName: string;
+  }>("/api/auth/session", {
+    platform: "dev",
+    displayName: hasValidDisplayName() ? activeDisplayName : "Pilgrim",
+    playerId: activePlayerId,
+  });
+  activeSessionToken = created.sessionToken;
+  activePlayerId = created.playerId;
+  try {
+    sessionStorage.setItem(SESSION_TOKEN_STORAGE_KEY, created.sessionToken);
+    sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, created.playerId);
+  } catch {
+    /* ignore */
+  }
+  return created.sessionToken;
 }
 
 function startCountdown(): void {
@@ -715,16 +765,66 @@ function disconnectUniversalChat(): void {
 function ensureUniversalChat(): void {
   if (activePlayerToken && activeLobbyId) return;
   if (universalChatSocket && universalChatSocket.readyState <= WebSocket.OPEN) return;
+  if (universalChatConnectInFlight) return;
+  universalChatConnectInFlight = openUniversalChat()
+    .catch(() => {
+      /* session or network — chat stays read-only until retry */
+    })
+    .finally(() => {
+      universalChatConnectInFlight = null;
+    });
+}
+
+async function openUniversalChat(retryOnAuth = true): Promise<void> {
+  if (activePlayerToken && activeLobbyId) return;
   setChatChannel("universal");
-  universalChatSocket = new WebSocket(buildUniversalChatUrl());
-  universalChatSocket.addEventListener("message", (ev) => {
+  const sessionToken = await ensureGameSession();
+  disconnectUniversalChat();
+  const ws = new WebSocket(buildUniversalChatUrl(sessionToken));
+  universalChatSocket = ws;
+  ws.addEventListener("message", (ev) => {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
     if (msg.type === "chat_line" && msg.channel === "universal") {
       appendChatLine("shell", msg);
-    } else if (msg.type === "error" && msg.code === "moderated_chat") {
-      showChatBlockedFeedback();
+    } else     if (msg.type === "error") {
+      if (msg.code === "moderated_chat") showChatBlockedFeedback();
+      else if (msg.code === "rate_limited") showChatRateLimitedFeedback();
     }
   });
+  ws.addEventListener("close", (ev) => {
+    if (universalChatSocket !== ws) return;
+    universalChatSocket = undefined;
+    const reason = `${ev.reason}`;
+    if (retryOnAuth && reason.includes("invalid_session")) {
+      void (async () => {
+        try {
+          await ensureGameSession(true);
+          await openUniversalChat(false);
+        } catch {
+          /* ignore */
+        }
+      })();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    ws.addEventListener("open", () => resolve(), { once: true });
+    ws.addEventListener("error", () => reject(new Error("universal_ws_error")), {
+      once: true,
+    });
+  });
+}
+
+function showChatRateLimitedFeedback(): void {
+  const message = "Sending too fast — wait a moment.";
+  if (currentShell === "match") {
+    appendLog(message);
+    return;
+  }
+  const li = document.createElement("li");
+  li.className = "chat-line chat-line--sanctum pixel-text";
+  li.textContent = message;
+  shellChatLog.appendChild(li);
+  shellChatLog.scrollTop = shellChatLog.scrollHeight;
 }
 
 function showChatBlockedFeedback(): void {
