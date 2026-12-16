@@ -13,7 +13,7 @@ Canonical paths for the **open shell** (intro / pre-lobby), in-match canvas stag
 | `btn-settings.png` | 86×30 | Intro — stub / future settings sheet |
 | `btn-quit.png` | 86×30 | Intro — stub leave |
 | `btn-chat.png` | 86×30 | Chat stack toggle — sits **under** the compact chat panel |
-| `btn-coffee.png` | 86×30 | Title screen only — Buy Me a Coffee link (`#intro-support`, above Chat) |
+| `btn-coffee.png` | 86×30 | Title screen — Support (BMC) and Feedback button frame (`#intro-support`, above Chat) |
 | `wireframe-lobby-select.png` | — | Lobby browser layout reference (`#shell-lobby`) |
 | `portrait-frame-circle.png` | 64×64 | **Top-left self portrait** (wireframe default); day = teen sprite inside inset |
 | `portrait-frame.png` | 128×176 | Rectangular variant for lists / vote rows (optional) |

@@ -4,13 +4,6 @@ export const LOBBY_SIZE = 8;
 
 export type Faction = "pilgrim" | "coven";
 
-/** Fixed lobby for mechanics testing — always listed as "[Lobby dev]". */
-export const DEV_MECHANICS_LOBBY_ID = "00000000-0000-4000-b000-00000000dev0";
-
-export function isDevMechanicsLobby(lobbyId: string): boolean {
-  return lobbyId === DEV_MECHANICS_LOBBY_ID;
-}
-
 export function isDevBotPlayerId(playerId: string): boolean {
   return playerId.startsWith("dev-bot-");
 }
@@ -30,24 +23,6 @@ export type RoleId =
   | "confessor"
   | "constable"
   | "village_hag";
-
-/** Cycle order for the dev lobby "Role" button (after match has started). */
-export const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
-  "wayfarer",
-  "doubter",
-  "herbalist",
-  "seer",
-  "constable",
-  "village_hag",
-  "witchfinder",
-  "elder",
-  "binder",
-  "confessor",
-  "witch",
-  "matriarch",
-  "false_witness",
-  "mad_prophet",
-] as const;
 
 /** False Witness (+1): pilgrim masquerade; coven chat listen-only, no kill vote. */
 export function isCovenMasqueradeRole(roleId: RoleId): boolean {
@@ -145,24 +120,6 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   false_witness: "coven",
   mad_prophet: "coven",
 };
-
-/** In-game roles only — dev lobby “Play as” dropdown and server `dev_set_role` validation. */
-export const DEV_SELECTABLE_ROLE_IDS: readonly RoleId[] = [
-  "binder",
-  "confessor",
-  "constable",
-  "doubter",
-  "elder",
-  "false_witness",
-  "herbalist",
-  "mad_prophet",
-  "matriarch",
-  "seer",
-  "village_hag",
-  "wayfarer",
-  "witch",
-  "witchfinder",
-] as const;
 
 export const ROLE_DISPLAY: Record<RoleId, string> = {
   wayfarer: "Wayfarer",

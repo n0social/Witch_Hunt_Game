@@ -2,9 +2,6 @@ import { wsMessageTooLarge } from "./security/ws-limits.js";
 import { PerConnectionRateLimit } from "./security/ws-rate-limit.js";
 import {
   isDevBotPlayerId,
-  isDevMechanicsLobby,
-  devSelectableRoles,
-  isDevSelectableRole,
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
   type ClientMessage,
@@ -63,11 +60,8 @@ export class MatchRoom {
     const deckEnv = process.env.WITCH_HUNT_DECK_VERSION;
     const deckVersion =
       deckEnv === "v1" || deckEnv === "v2" || deckEnv === "v3" ? deckEnv : "v3";
-    const devMechanics = isDevMechanicsLobby(matchId);
     this.engine = new MatchEngine(matchId, {
       deckVersion,
-      skipAutoDealOnFull: devMechanics,
-      devMechanics,
     });
     this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
   }
@@ -312,47 +306,6 @@ export class MatchRoom {
         }
         break;
       }
-      case "dev_start_match":
-      case "dev_advance_phase":
-      case "dev_toggle_timer_pause":
-      case "dev_cycle_role":
-      case "dev_set_role":
-      case "dev_kill_seat":
-      case "dev_reset_lobby": {
-        if (!this.engine.config.devMechanics) break;
-        if (msg.type === "dev_start_match") {
-          this.engine.devStartMatchWithBots();
-        } else if (msg.type === "dev_advance_phase") {
-          this.engine.devAdvancePhase();
-        } else if (msg.type === "dev_toggle_timer_pause") {
-          this.engine.devTogglePhaseTimerPause();
-        } else if (msg.type === "dev_cycle_role") {
-          this.engine.devCyclePlayerRole(playerId);
-        } else if (msg.type === "dev_set_role") {
-          if (!isDevSelectableRole(msg.roleId)) {
-            this.sendTo(playerId, {
-              type: "error",
-              code: "invalid_role",
-              message: "Unknown role",
-            });
-            break;
-          }
-          this.engine.devSetPlayerRole(playerId, msg.roleId);
-        } else if (msg.type === "dev_reset_lobby") {
-          this.engine.devResetToLobby();
-        } else if (msg.type === "dev_kill_seat") {
-          const err = this.engine.devEliminateSeat(playerId, msg.seatIndex);
-          if (err) {
-            this.sendTo(playerId, {
-              type: "error",
-              code: err,
-              message: "Dev kill failed",
-            });
-          }
-        }
-        this.broadcast();
-        break;
-      }
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }
@@ -509,15 +462,6 @@ export class MatchRoom {
           stepEndsAtMs: phase === "night" ? st.phaseEndsAtMs : null,
         };
       })(),
-      ...(this.engine.config.devMechanics
-        ? {
-            dev: {
-              toolsEnabled: true,
-              timerPaused: st.phaseTimerPaused,
-              selectableRoles: devSelectableRoles(),
-            },
-          }
-        : {}),
     };
   }
 

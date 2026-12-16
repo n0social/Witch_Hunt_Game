@@ -87,15 +87,6 @@
           <ul id="lobby-list" class="lobby-list"></ul>
           <p id="lobby-list-msg" class="muted lobby-list-msg"></p>
         </div>
-        <button
-          id="lobby-create-btn"
-          type="button"
-          class="kit-btn kit-btn--compact lobby-create-dev"
-          title="Create lobby (dev only)"
-          hidden
-        >
-          <span class="lobby-action-text">Create</span>
-        </button>
       </div>
     </section>
 
@@ -187,27 +178,6 @@
           When the circle is full: Assigning the WITCH!—pillow, teen, and role are randomized.
         </p>
         <ul id="lobby-waiting-roster" class="lobby-waiting-roster pixel-text" aria-label="Players in this lobby"></ul>
-      </div>
-
-      <div
-        id="match-dev-toolbar"
-        class="match-dev-toolbar"
-        hidden
-        aria-label="Dev mechanics controls"
-      >
-        <button type="button" id="dev-btn-start" class="dev-chip">Start</button>
-        <button type="button" id="dev-btn-advance" class="dev-chip">Advance</button>
-        <button type="button" id="dev-btn-pause" class="dev-chip">Pause</button>
-        <label id="dev-role-picker" class="dev-role-picker">
-          <span class="dev-role-picker-label">Play as</span>
-          <select id="dev-role-select" class="dev-role-select" aria-label="Select role to play">
-            <option value="">— role —</option>
-          </select>
-        </label>
-        <button type="button" id="dev-btn-reset" class="dev-chip">Reset</button>
-        <button type="button" id="dev-btn-kill-seat" class="dev-chip" title="Remove your teen from the pillow (death visual test)">
-          Kill seat
-        </button>
       </div>
 
       <div class="match-stage">

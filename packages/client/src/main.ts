@@ -27,13 +27,11 @@ import {
   teenSilhouetteKey,
   validateDisplayName,
   validateChatText,
-  devSelectableRoles,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
 
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
-const devMode = params.get("dev") === "1";
 const legacyMatchId = params.get("matchId");
 const stored = loadLobbySession();
 
@@ -197,19 +195,10 @@ let abilityArmContextKey = "";
 const lobbyList = document.getElementById("lobby-list")!;
 const lobbyListMsg = document.getElementById("lobby-list-msg")!;
 const lobbyListHint = document.getElementById("lobby-list-hint")!;
-const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
 const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
 const lobbyWaitingRoster = document.getElementById("lobby-waiting-roster")!;
 const matchStage = document.querySelector(".match-stage") as HTMLElement;
-const matchDevToolbar = document.getElementById("match-dev-toolbar")!;
-const devBtnStart = document.getElementById("dev-btn-start") as HTMLButtonElement;
-const devBtnAdvance = document.getElementById("dev-btn-advance") as HTMLButtonElement;
-const devBtnPause = document.getElementById("dev-btn-pause") as HTMLButtonElement;
-const devRoleSelect = document.getElementById("dev-role-select") as HTMLSelectElement;
-const devBtnReset = document.getElementById("dev-btn-reset") as HTMLButtonElement;
-const devBtnKillSeat = document.getElementById("dev-btn-kill-seat") as HTMLButtonElement;
-
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
 const voteProgress = document.getElementById("vote-progress")!;
 const voteProgressCount = document.getElementById("vote-progress-count")!;
@@ -235,7 +224,6 @@ let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
 let lastPlayerJournalLen = 0;
 let lastPlayerJournalDigest = "";
-let devRoleSelectSyncing = false;
 let matchEndReturnTimer: ReturnType<typeof setTimeout> | null = null;
 /** Avoid re-scheduling return while viewing the same finished match */
 let matchEndScheduledForId: string | null = null;
@@ -1215,50 +1203,6 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
   connect();
 }
 
-if (devMode) {
-  lobbyCreateBtn.hidden = false;
-  syncDevRoleSelectOptions();
-}
-
-devBtnStart.addEventListener("click", () => send({ type: "dev_start_match" }));
-devBtnAdvance.addEventListener("click", () => send({ type: "dev_advance_phase" }));
-devBtnPause.addEventListener("click", () => send({ type: "dev_toggle_timer_pause" }));
-function syncDevRoleSelectOptions(): void {
-  const placeholder = devRoleSelect.options[0];
-  devRoleSelect.replaceChildren(placeholder ?? new Option("— role —", ""));
-  const options =
-    publicState?.dev?.selectableRoles?.length
-      ? publicState.dev.selectableRoles
-      : devSelectableRoles();
-  for (const { roleId, label } of options) {
-    const opt = document.createElement("option");
-    opt.value = roleId;
-    opt.textContent = label;
-    devRoleSelect.appendChild(opt);
-  }
-}
-
-devRoleSelect.addEventListener("change", () => {
-  if (devRoleSelectSyncing) return;
-  const roleId = devRoleSelect.value as RoleId;
-  if (!roleId) return;
-  send({ type: "dev_set_role", roleId });
-});
-devBtnReset.addEventListener("click", () => send({ type: "dev_reset_lobby" }));
-devBtnKillSeat.addEventListener("click", () => send({ type: "dev_kill_seat" }));
-
-lobbyCreateBtn.addEventListener("click", async () => {
-  if (!devMode) return;
-  lobbyListMsg.textContent = "Creating…";
-  try {
-    const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
-    await refreshLobbyList(created.lobbyId);
-    lobbyListMsg.textContent = "Created — tap the new lobby to join.";
-  } catch (e) {
-    lobbyListMsg.textContent = String(e);
-  }
-});
-
 introPlayBtn.addEventListener("click", () => {
   unlockLobbyMusic();
   if (hasValidDisplayName()) {
@@ -2067,23 +2011,6 @@ function updatePhaseBanner(): void {
   phaseBannerText.textContent = bannerForPhase();
 }
 
-function renderDevToolbar(): void {
-  const dev = publicState?.dev;
-  const show = Boolean(dev?.toolsEnabled);
-  matchDevToolbar.hidden = !show;
-  if (!show) return;
-  syncDevRoleSelectOptions();
-  const paused = dev!.timerPaused;
-  devBtnPause.textContent = paused ? "Resume" : "Pause";
-  devBtnPause.classList.toggle("dev-chip--on", paused);
-  const myRole = privateState?.roleId ?? "";
-  if (devRoleSelect.value !== myRole) {
-    devRoleSelectSyncing = true;
-    devRoleSelect.value = myRole;
-    devRoleSelectSyncing = false;
-  }
-}
-
 function renderWaitingLobby(): void {
   if (!publicState || publicState.phase !== "lobby") {
     lobbyWaitingPanel.hidden = true;
@@ -2092,11 +2019,10 @@ function renderWaitingLobby(): void {
     return;
   }
   const { fillCount, required } = publicState.lobby;
-  const devLobby = Boolean(publicState.dev?.toolsEnabled);
   lobbyWaitingPanel.hidden = false;
   matchStage.classList.add("match-stage--dimmed");
   lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
-  phaseBannerText.textContent = devLobby ? "DEV LOBBY" : "WAITING";
+  phaseBannerText.textContent = "WAITING";
   lobbyWaitingRoster.innerHTML = "";
   for (const seat of publicState.seats) {
     if (!seat.playerId) continue;
@@ -2110,11 +2036,9 @@ function renderWaitingLobby(): void {
     lobbyWaitingRoster.appendChild(li);
   }
   updateChatStatus(
-    devLobby
-      ? "Use Start (dev bar) — no need for 8 players"
-      : fillCount < required
-        ? `${required - fillCount} more to start`
-        : "Assigning the WITCH!"
+    fillCount < required
+      ? `${required - fillCount} more to start`
+      : "Assigning the WITCH!"
   );
 }
 
@@ -2122,7 +2046,6 @@ function render(): void {
   if (!publicState) return;
   updatePhaseBanner();
   startCountdown();
-  renderDevToolbar();
   renderWaitingLobby();
   if (publicState.phase === "lobby") {
     readyBtn.hidden = true;
@@ -2151,7 +2074,7 @@ try {
   /* ignore */
 }
 function runVoteUiPreview(): boolean {
-  if (!devMode || params.get("previewVote") !== "1") return false;
+  if (params.get("previewVote") !== "1") return false;
   const previewTeens: TeenId[] = [
     "T01",
     "T02",

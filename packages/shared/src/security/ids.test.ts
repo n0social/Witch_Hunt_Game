@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEV_MECHANICS_LOBBY_ID } from "../constants.js";
 import { isValidLobbyId, isValidPlayerId, isValidQueueTicket } from "./ids.js";
 
 describe("id validators", () => {
-  it("accepts lobby UUIDs and dev mechanics id", () => {
+  it("accepts lobby UUIDs", () => {
     expect(isValidLobbyId("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
-    expect(isValidLobbyId(DEV_MECHANICS_LOBBY_ID)).toBe(true);
   });
 
   it("rejects injection-like lobby ids", () => {

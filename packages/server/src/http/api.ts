@@ -1,5 +1,4 @@
 import {
-  DEV_MECHANICS_LOBBY_ID,
   isValidLobbyId,
   isValidPlayerId,
   isValidQueueTicket,
@@ -203,25 +202,13 @@ export function createApiHandler(deps: ApiDeps) {
           ? Math.min(64, Math.max(1, Number(limitParam)))
           : 10;
       const open = lobbies.listBrowserLobbies(limit);
-      const devRow = lobbies.getStatus(DEV_MECHANICS_LOBBY_ID);
-      const rows = open
-        .filter((row) => row.lobbyId !== DEV_MECHANICS_LOBBY_ID)
-        .map((row, i) => ({
-          lobbyId: row.lobbyId,
-          label: `Lobby ${i + 1}`,
-          fillCount: row.fillCount,
-          required: row.required,
-          lobbyState: row.lobbyState,
-        }));
-      if (devRow) {
-        rows.unshift({
-          lobbyId: devRow.lobbyId,
-          label: "[Lobby dev]",
-          fillCount: devRow.fillCount,
-          required: devRow.required,
-          lobbyState: devRow.lobbyState,
-        });
-      }
+      const rows = open.map((row, i) => ({
+        lobbyId: row.lobbyId,
+        label: `Lobby ${i + 1}`,
+        fillCount: row.fillCount,
+        required: row.required,
+        lobbyState: row.lobbyState,
+      }));
       json(res, 200, { lobbies: rows });
       return true;
     }

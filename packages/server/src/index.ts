@@ -48,8 +48,6 @@ const matchmakingService = new MatchmakingService(lobbyService, sessionService);
 if (MATCH_ID_LEGACY) {
   lobbyService.ensureLegacyDevLobby();
 }
-lobbyService.ensureDevMechanicsLobby();
-
 const BROWSER_LOBBY_COUNT = Math.min(
   64,
   Math.max(1, Number(process.env.OPEN_LOBBY_POOL_MIN ?? process.env.OPEN_LOBBY_POOL_SIZE ?? 10))

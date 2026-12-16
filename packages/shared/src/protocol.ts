@@ -23,15 +23,7 @@ export type ClientMessage =
   | { type: "chat"; text: string }
   | { type: "profile_update"; displayName: string }
   /** Same outcome as WebSocket disconnect in v1 (no reconnect). */
-  | { type: "leave_match" }
-  /** Dev mechanics lobby only — ignored elsewhere */
-  | { type: "dev_start_match" }
-  | { type: "dev_advance_phase" }
-  | { type: "dev_toggle_timer_pause" }
-  | { type: "dev_cycle_role" }
-  | { type: "dev_set_role"; roleId: RoleId }
-  | { type: "dev_reset_lobby" }
-  | { type: "dev_kill_seat"; seatIndex?: number };
+  | { type: "leave_match" };
 
 /** Real-time chat line — not mixed into Cantor log */
 export type ChatLineMessage = {
@@ -107,12 +99,6 @@ export type PublicEnvelope = {
     covenVotesEligible: number;
     /** Night step timer (when not paused) */
     stepEndsAtMs: number | null;
-  };
-  dev?: {
-    toolsEnabled: boolean;
-    timerPaused: boolean;
-    /** Authoritative dev “Play as” list — client should prefer this over bundled defaults. */
-    selectableRoles?: { roleId: RoleId; label: string }[];
   };
 };
 

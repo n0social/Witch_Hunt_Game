@@ -10,7 +10,7 @@ Internal checklist after the HTTP hardening pass. Use this when manually testing
 | REST rate limit | `api.ts` + `clientIp` | OK behind Caddy — per real client IP via `X-Forwarded-For` / `X-Real-IP` from loopback |
 | ID validation | `security/ids.ts`, `api.ts`, WS connect | OK — lobby/player/ticket UUIDs; dev lobby id exception |
 | Production boot | `assertProductionSecrets` | OK — weak secrets, dev FB/Reddit, **`MATCH_ID` blocked** |
-| Dev surfaces | `devLobbyCreate`, dev WS | OK — create lobby 403 in prod; dev WS gated on `devMechanics` |
+| Dev surfaces | `devLobbyCreate` | OK — `POST /api/lobbies` 403 in prod without `ALLOW_DEV_LOBBY_CREATE` |
 | Join tokens | HMAC + `timingSafeEqual` | OK — claims lobby/player validated on WS connect |
 | Redis | `redis-room-registry` | OK — `room:{uuid}` only after `isValidLobbyId` |
 | Security headers | `index.ts` | OK on HTTP — not on static (Caddy serves client) |

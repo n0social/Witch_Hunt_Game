@@ -1,6 +1,5 @@
 import {
   ALL_TEEN_IDS,
-  DEV_ROLE_PREVIEW_CYCLE,
   LOBBY_SIZE,
   ROLE_DISPLAY,
   TEEN_DISPLAY_NAMES,
@@ -46,6 +45,24 @@ import type {
   PublicSeat,
 } from "./types.js";
 import { DEFAULT_MATCH_CONFIG } from "./types.js";
+
+/** Used only when `devMechanics` is enabled in tests. */
+const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
+  "wayfarer",
+  "doubter",
+  "herbalist",
+  "seer",
+  "constable",
+  "village_hag",
+  "witchfinder",
+  "elder",
+  "binder",
+  "confessor",
+  "witch",
+  "matriarch",
+  "false_witness",
+  "mad_prophet",
+] as const;
 
 export type MatchEngineState = {
   matchId: string;

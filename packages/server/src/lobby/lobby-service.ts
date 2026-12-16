@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  DEV_MECHANICS_LOBBY_ID,
   JOIN_TOKEN_TTL_SEC,
   LOBBY_SIZE,
-  isDevMechanicsLobby,
   type JoinClaims,
 } from "@witch-hunt/shared";
 import { signJoinToken } from "../auth/join-token.js";
@@ -72,7 +70,6 @@ export class LobbyService {
   }
 
   private destroyEmptyLobby(lobbyId: string): boolean {
-    if (isDevMechanicsLobby(lobbyId)) return false;
     const room = this.registry.getLocalRoom(lobbyId);
     if (!room || room.engine.state.phase !== "lobby") return false;
     const fill = room.engine.state.seats.filter((s) => s.playerId !== null).length;
@@ -88,9 +85,7 @@ export class LobbyService {
   pruneExcessEmptyLobbies(): number {
     let removed = 0;
     for (;;) {
-      const current = this.listOpenLobbies(64).filter(
-        (r) => !isDevMechanicsLobby(r.lobbyId)
-      );
+      const current = this.listOpenLobbies(64);
       const openNonFull = current.filter((r) => r.fillCount < LOBBY_SIZE);
       const vacant = openNonFull
         .filter((r) => r.fillCount === 0)
@@ -101,9 +96,7 @@ export class LobbyService {
       removed += 1;
     }
     for (;;) {
-      const current = this.listOpenLobbies(64).filter(
-        (r) => !isDevMechanicsLobby(r.lobbyId)
-      );
+      const current = this.listOpenLobbies(64);
       const vacant = current
         .filter((r) => r.fillCount === 0)
         .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
@@ -119,10 +112,6 @@ export class LobbyService {
     const lobbyId = randomUUID();
     this.getOrCreateRoom(lobbyId);
     return { lobbyId };
-  }
-
-  ensureDevMechanicsLobby(): void {
-    this.getOrCreateRoom(DEV_MECHANICS_LOBBY_ID);
   }
 
   ensureLegacyDevLobby(): MatchRoom | null {
@@ -151,11 +140,6 @@ export class LobbyService {
         };
       }
       return { ok: false, code: "not_found" };
-    }
-
-    if (isDevMechanicsLobby(lobbyId) && room.engine.state.phase !== "lobby") {
-      room.engine.devResetToLobby();
-      room.broadcast();
     }
 
     const id = playerId ?? randomUUID();
@@ -233,9 +217,7 @@ export class LobbyService {
     pruned: number;
   } {
     const pruned = this.pruneExcessEmptyLobbies();
-    const open = this.listOpenLobbies(64).filter(
-      (r) => !isDevMechanicsLobby(r.lobbyId)
-    );
+    const open = this.listOpenLobbies(64);
     const total = open.length;
     const nonFull = countNonFullLobbies(open);
 
