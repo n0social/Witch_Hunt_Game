@@ -72,6 +72,8 @@ export type MatchEngineState = {
   hagCastTarget: number | null | undefined;
   /** After first non-pass cast-out, Hag cannot use ability again this match */
   hagCastConsumed: boolean;
+  /** Sister of Salves — one shield per match (pass does not consume) */
+  herbalistSalveUsed: boolean;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -126,6 +128,7 @@ export class MatchEngine {
       hagCastOpen: false,
       hagCastTarget: undefined,
       hagCastConsumed: false,
+      herbalistSalveUsed: false,
     };
   }
 
@@ -361,12 +364,14 @@ export class MatchEngine {
       return "not_eligible";
     }
     if (step.roleId === "herbalist") {
+      if (this.state.herbalistSalveUsed) return "already_used";
       if (action.kind === "pass") {
         this.state.nightActions.herbalistPassed = true;
       } else {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "herbalist");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.herbalistTarget = action.seatIndex;
+        this.state.herbalistSalveUsed = true;
       }
       return null;
     }

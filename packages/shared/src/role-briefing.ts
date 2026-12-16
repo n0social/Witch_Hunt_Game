@@ -20,7 +20,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   herbalist: {
-    description: "Sister of Salves: at night you may protect one pilgrim from a single kill.",
+    description:
+      "Sister of Salves: once per match, shield one pilgrim from a single Coven kill.",
     votingNotes: [],
   },
   seer: {

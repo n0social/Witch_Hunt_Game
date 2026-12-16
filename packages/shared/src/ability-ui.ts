@@ -9,6 +9,7 @@ type AbilityUiEngineSlice = {
   dayVoteOpen: boolean;
   hagCastOpen: boolean;
   hagCastConsumed: boolean;
+  herbalistSalveUsed: boolean;
   hagCastTarget: number | null | undefined;
   voteDayNumber: number;
   witchHunterVoteUsed: boolean;
@@ -98,7 +99,7 @@ const ABILITY_COPY: Partial<
   },
   herbalist: {
     label: "Salve",
-    description: "Shield one pilgrim from a single kill tonight.",
+    description: "Once per match, shield one pilgrim from a single Coven kill.",
     nightLabel: "Salve",
   },
   seer: {
@@ -227,15 +228,18 @@ export function buildVoteAbilityPanelState(
       nightStepId &&
       copy
     ) {
+      const salveSpent =
+        roleId === "herbalist" && eng.herbalistSalveUsed;
       ability.showButton = true;
       ability.label = copy.nightLabel ?? copy.label;
       ability.description = copy.description;
-      ability.exhausted = false;
-      ability.submitted = nightLegalTargets.length === 0 && !nightCanPass;
+      ability.exhausted = salveSpent;
+      ability.submitted =
+        salveSpent || (nightLegalTargets.length === 0 && !nightCanPass);
       ability.available =
-        nightLegalTargets.length > 0 || nightCanPass;
+        !salveSpent && (nightLegalTargets.length > 0 || nightCanPass);
       ability.legalTargets = nightLegalTargets;
-      ability.canPass = nightCanPass;
+      ability.canPass = nightCanPass && !salveSpent;
       ability.passLabel =
         roleId === "herbalist" ? "Skip heal" : "Pass";
       ability.submit = { kind: "night_action", stepId: nightStepId };

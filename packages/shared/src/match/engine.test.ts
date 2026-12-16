@@ -279,6 +279,49 @@ describe("Confessor", () => {
   });
 });
 
+describe("Herbalist salve", () => {
+  it("can shield once per match; pass does not consume", () => {
+    const engine = new MatchEngine("m-herb", { instantTimers: true });
+    fillLobby(engine);
+    engine.state.seats.forEach((s, i) => {
+      s.roleId = i === 0 ? "herbalist" : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+    });
+    const herb = engine.state.seats[0]!;
+    const target = engine.state.seats[1]!;
+
+    const herbStepId = (): string => {
+      engine.beginNight();
+      const cur = engine.currentNightStep();
+      expect(cur?.step.kind).toBe("role_wake");
+      expect(cur?.step.kind === "role_wake" && cur.step.roleId).toBe("herbalist");
+      return cur!.id;
+    };
+
+    const stepPass = herbStepId();
+    expect(engine.submitNightAction(herb.playerId!, stepPass, { kind: "pass" })).toBeNull();
+    expect(engine.state.herbalistSalveUsed).toBe(false);
+
+    const stepHeal = herbStepId();
+    expect(
+      engine.submitNightAction(herb.playerId!, stepHeal, {
+        kind: "target",
+        seatIndex: target.seatIndex,
+      })
+    ).toBeNull();
+    expect(engine.state.herbalistSalveUsed).toBe(true);
+
+    const stepBlocked = herbStepId();
+    expect(
+      engine.submitNightAction(herb.playerId!, stepBlocked, {
+        kind: "target",
+        seatIndex: target.seatIndex,
+      })
+    ).toBe("already_used");
+  });
+});
+
 describe("Win check", () => {
   it("coven wins at parity", () => {
     const engine = new MatchEngine("m4", { instantTimers: true });

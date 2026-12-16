@@ -114,7 +114,14 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
 
         let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
         if (seat.roleId === "herbalist") {
-          action = { kind: "pass" };
+          if (!engine.state.herbalistSalveUsed) {
+            const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "herbalist");
+            if (legal.length) {
+              action = { kind: "target", seatIndex: pickRandom(legal, rng) };
+            }
+          } else {
+            action = { kind: "pass" };
+          }
         } else if (seat.roleId === "seer") {
           const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "seer");
           if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
