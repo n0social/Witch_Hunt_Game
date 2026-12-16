@@ -198,20 +198,12 @@ export function roleJournalLinesOnNightBegin(
     );
   }
   if (nightNumber === 1) {
-    if (roleId === "binder") {
-      lines.push(
-        "Iron cuffs (once): tap one player (or Pass) — hint plus bind if they are Coven."
-      );
-    }
-    if (roleId === "confessor") {
-      lines.push(
-        "Question (once): tap one player (or Pass) — they get a hint and see your face."
-      );
-    }
     if (
       roleId === "herbalist" ||
       roleId === "seer" ||
-      roleId === "constable"
+      roleId === "constable" ||
+      roleId === "confessor" ||
+      roleId === "binder"
     ) {
       lines.push("First night only: your once-per-match power is available now.");
     }

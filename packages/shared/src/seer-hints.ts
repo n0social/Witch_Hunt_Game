@@ -31,7 +31,7 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
   ],
   constable: [
     "Iron prayer on their breath — law, not craft.",
-    "The Minister hunts; the night does not name them witch.",
+    "An iron keepsake at their throat — law, not craft.",
     "A badge's weight; justice walks with them.",
   ],
   seer: [
@@ -40,7 +40,7 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
     "Vision washes over them — reader, not read.",
   ],
   witchfinder: [
-    "A Witch Hunter's stare — hunter, not hunted.",
+    "Relentless stare — hunter, not hunted.",
     "Relic iron; one shot in the dark.",
     "Their vote will ride alone when the second sun rises.",
   ],
@@ -51,7 +51,7 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
   ],
   binder: [
     "Manacles click in their shadow.",
-    "Stockade ink on their cuffs.",
+    "Ink on their cuffs — chains, not cauldrons.",
     "They measure chains, not cauldrons.",
   ],
   confessor: [

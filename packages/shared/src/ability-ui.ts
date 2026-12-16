@@ -124,7 +124,7 @@ const ABILITY_COPY: Partial<
   },
   confessor: {
     label: "Question",
-    description: "Once per match on the first night: question one soul for a hint and your face reveal.",
+    description: "Tap one player or Pass — they receive a hint and see your face.",
     nightLabel: "Question",
   },
   matriarch: {
@@ -147,7 +147,7 @@ const ABILITY_COPY: Partial<
 };
 
 export function abilityJournalLineOnArm(label: string, description: string): string {
-  return `${label} — ${description}`;
+  return `${label}: ${description}`;
 }
 
 export function buildVoteAbilityPanelState(

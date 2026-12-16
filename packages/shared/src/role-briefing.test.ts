@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   roleJournalLinesOnDayVoteOpen,
   roleJournalLinesOnDeal,
+  roleJournalLinesOnNightBegin,
   rolePlayerBrief,
 } from "./role-briefing.js";
 
@@ -25,6 +26,16 @@ describe("roleJournalLinesOnDeal", () => {
     const lines = roleJournalLinesOnDeal("seer");
     expect(lines[0]).toContain("Seer");
     expect(lines.some((l) => l.includes("inspect"))).toBe(true);
+  });
+});
+
+describe("roleJournalLinesOnNightBegin", () => {
+  it("confessor first night avoids repeating deal question copy", () => {
+    const lines = roleJournalLinesOnNightBegin("confessor", 1);
+    const joined = lines.join(" ");
+    expect(joined).toContain("First night only");
+    expect(joined).not.toContain("tap one player");
+    expect(joined).not.toMatch(/Question \(once\)/);
   });
 });
 

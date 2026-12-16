@@ -216,7 +216,7 @@ describe("Confessor", () => {
       engine.state.pendingConfessorReveals.get(witchSeat.seatIndex)?.teenId
     ).toBe("T01");
     const targetJournal = engine.playerJournalForSeat(witchSeat.seatIndex);
-    expect(targetJournal.some((l) => l.includes("Confessor"))).toBe(true);
+    expect(targetJournal.some((l) => l.includes("leaned close"))).toBe(true);
   });
 });
 

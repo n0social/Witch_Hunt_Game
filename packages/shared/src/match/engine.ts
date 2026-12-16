@@ -823,7 +823,7 @@ export class MatchEngine {
         );
         this.pushPlayerJournal(
           targetIdx,
-          `The Confessor leaned close — you glimpse their face: ${confessorName}. Hint: ${hint}`
+          `Someone leaned close — you glimpse their face: ${confessorName}. Hint: ${hint}`
         );
       }
     }
