@@ -22,28 +22,21 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   herbalist: {
     description:
-      "Sister of Salves: once per match, shield one pilgrim from a single Coven kill.",
+      "Sister of Salves: once per match on the first night, shield one pilgrim from a single Coven kill.",
     votingNotes: [],
   },
   seer: {
     description:
-      "Once per match, at night inspect one soul; the sanctum answers with a hint, not a name.",
+      "Once per match on the first night, inspect one soul; the sanctum answers with a hint, not a name.",
     votingNotes: [],
   },
   witch: {
     description: "You are Coven.",
     votingNotes: [],
   },
-  nymph: {
-    description: "Seduce one player at night; they cannot act or be killed until dawn.",
-    votingNotes: [],
-  },
-  bulwark: {
-    description: "Protect one seat at night; if they would die, you die in their stead.",
-    votingNotes: [],
-  },
   matriarch: {
-    description: "Silence one player for the next day — named when the sun rises.",
+    description:
+      "Coven Mother — you join the witches' shared kill vote each night (majority rules).",
     votingNotes: [],
   },
   false_witness: {
@@ -56,14 +49,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   mad_prophet: {
     description:
-      "Mad Prophet — Coven +1. Each night you may strike one living player on your own (witch or pilgrim); this is not the witches' shared kill vote. You lose if the pilgrims win.",
+      "Mad Prophet — Coven +1. You win with the coven; each night only the witches' shared kill vote runs (you do not strike alone here).",
     votingNotes: [],
-  },
-  mourning_witch: {
-    description: "Your kill cannot claim a mere Wayfarer.",
-    votingNotes: [
-      "Coven kill votes follow the same majority rules as other witches when you share the cauldron.",
-    ],
   },
   witchfinder: {
     description: "Witch Hunter: from the second vote day onward you may take one lone shot separate from the eight pile-on votes.",
@@ -78,16 +65,18 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     ],
   },
   binder: {
-    description: "Investigate at night; if you find Coven, they are bound and cannot vote or act.",
+    description:
+      "Once per match on the first night, investigate one soul; if they are Coven, they are bound until dawn (no vote or night acts).",
     votingNotes: [],
   },
   confessor: {
-    description: "At night you may softly question one soul — they receive a hint and glimpse your teen face.",
+    description:
+      "Once per match on the first night, question one soul — they receive a hint and glimpse your teen face.",
     votingNotes: [],
   },
   constable: {
     description:
-      "Once per match you may accuse one soul at night. If they are Coven, they burn at dawn; if not, only you receive a private note.",
+      "Once per match on the first night you may accuse one soul. If they are Coven, they burn at dawn; if not, only you receive a private note.",
     votingNotes: [
       "Day vote: tap who you think is Coven — majority burns them. Your night Accuse is separate (once per match).",
       "Night Accuse: arm the ability, then tap a suspect (once per match).",
@@ -100,18 +89,6 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
       "Cast-out (one time only): after votes close, choose one face or pass. Pass does not use your charge. After you cast someone, you cannot cross another soul this game.",
       "Circle vote may burn a suspect; after it closes, only you may cast-out beyond the threshold (once per match).",
     ],
-  },
-  two_witness: {
-    description: "Point at two seats at night; the sanctum nods if they share a faction.",
-    votingNotes: [],
-  },
-  lone_heretic: {
-    description: "Neutral omen-seeker with your own parity win.",
-    votingNotes: [],
-  },
-  rival: {
-    description: "A rival cult with a hidden kill and its own reckoning.",
-    votingNotes: [],
   },
 };
 
@@ -205,22 +182,29 @@ export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
 }
 
 /** One batch of owner reminders at night open (deal copy is not repeated here). */
-export function roleJournalLinesOnNightBegin(roleId: RoleId): string[] {
+export function roleJournalLinesOnNightBegin(
+  roleId: RoleId,
+  nightNumber: number
+): string[] {
   const lines: string[] = [];
-  if (roleId === "mad_prophet") {
-    lines.push(
-      "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."
-    );
-  }
-  if (roleId === "matriarch") {
-    lines.push(
-      "Silence: tap one player (or Pass) — at dawn they are named and cannot vote in today's circle."
-    );
-  }
-  if (roleId === "binder") {
-    lines.push(
-      "Iron cuffs: tap one player (or Pass) — you receive a hint; if they are Coven, they are bound until dawn."
-    );
+  if (nightNumber === 1) {
+    if (roleId === "binder") {
+      lines.push(
+        "Iron cuffs (once): tap one player (or Pass) — hint plus bind if they are Coven."
+      );
+    }
+    if (roleId === "confessor") {
+      lines.push(
+        "Question (once): tap one player (or Pass) — they get a hint and see your face."
+      );
+    }
+    if (
+      roleId === "herbalist" ||
+      roleId === "seer" ||
+      roleId === "constable"
+    ) {
+      lines.push("First night only: your once-per-match power is available now.");
+    }
   }
   lines.push(...roleJournalLinesOnCovenKillStep(roleId));
   return lines;

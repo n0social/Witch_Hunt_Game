@@ -2,9 +2,9 @@ import type { RoleId } from "./constants.js";
 import { factionOf } from "./win.js";
 
 /** Hints are misleading or unreadable for these roles. */
-export const SEER_GARBLED_ROLE_IDS = new Set<RoleId>(["herbalist", "witch", "nymph"]);
+export const SEER_GARBLED_ROLE_IDS = new Set<RoleId>(["herbalist", "witch"]);
 
-const GARBLED_HINT_CYCLES: Record<"herbalist" | "witch" | "nymph", readonly [string, string, string]> = {
+const GARBLED_HINT_CYCLES: Record<"herbalist" | "witch", readonly [string, string, string]> = {
   herbalist: [
     "░▒▓█▓▒░ … vials hum sideways … ░▒▓",
     "⌇⌇ the salves spell nothing you can read ⌇⌇",
@@ -14,11 +14,6 @@ const GARBLED_HINT_CYCLES: Record<"herbalist" | "witch" | "nymph", readonly [str
     "✦✧✦ cauldron static ✦✧✦ not even the moon knows ✦✧✦",
     "⟨⟨⟨ forbidden syllables ⟨⟨⟨",
     "▓▒░ … green fire eats the name … ░▒▓",
-  ],
-  nymph: [
-    "~*~ glamour tangled ~*~",
-    "☽…☾ the circle laughs in perfume ☾…☽",
-    "∿∿∿ siren scrape ∿∿∿",
   ],
 };
 
@@ -43,16 +38,6 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
     "Eyes that have already looked elsewhere.",
     "Crystal-breath; another mirror in the circle.",
     "Vision washes over them — reader, not read.",
-  ],
-  bulwark: [
-    "Broad shoulders; ward-stones in their stance.",
-    "They stand as if the room leaned on them.",
-    "Shield-heart — protector, not predator.",
-  ],
-  two_witness: [
-    "Two threads in their fingers; they compare whispers.",
-    "Gossip-saint; truth by pairs.",
-    "They point twice before they trust once.",
   ],
   witchfinder: [
     "A Witch Hunter's stare — hunter, not hunted.",
@@ -89,21 +74,6 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
     "Jagged halo; slaughter without consensus.",
     "They answer to a different thunder; the knife moves alone.",
   ],
-  mourning_witch: [
-    "Grief like barbed wire; they spare only the simplest heart.",
-    "Veil and thorn — mercy for road dust, none for brocade.",
-    "Hearth-smoke mourns through them; wrath with a filter.",
-  ],
-  lone_heretic: [
-    "A third creed stitched in private — neither pew nor inner ring.",
-    "They hunger for the cliff edge: half the town ash, half spared.",
-    "Lonely heresy; victory in the wreckage between banners.",
-  ],
-  rival: [
-    "Another altar's ash on their cuffs — hunger beside hunger.",
-    "Second sigil; a cult that does not share your candle.",
-    "They plot a rival extinguishing; the dark may strike twice.",
-  ],
 };
 
 /** Per-seer seat: how many times they have consulted hints for each role bucket (cycles 0..2). */
@@ -115,7 +85,7 @@ const GENERIC_GARBLED_HINTS: readonly [string, string, string] = [
   "∿∿∿ wrong-side omen ∿∿∿",
 ];
 
-/** Pilgrim investigators: non-pilgrim targets garble. Scribe: Coven targets garble. */
+/** Pilgrim investigators: non-pilgrim targets garble. */
 export function shouldGarbleInvestigationTarget(
   investigatorRoleId: RoleId,
   targetRoleId: RoleId
@@ -141,7 +111,7 @@ export function nextInvestigationHint(
     const next = new Map(rotation);
     next.set(targetRoleId, (cycleIndex + 1) % 3);
     if (SEER_GARBLED_ROLE_IDS.has(targetRoleId)) {
-      const key = targetRoleId as "herbalist" | "witch" | "nymph";
+      const key = targetRoleId as "herbalist" | "witch";
       return {
         hint: GARBLED_HINT_CYCLES[key][cycleIndex % 3]!,
         rotation: next,
@@ -164,7 +134,7 @@ export function nextSeerHint(
   next.set(targetRoleId, (cycleIndex + 1) % 3);
 
   if (SEER_GARBLED_ROLE_IDS.has(targetRoleId)) {
-    const key = targetRoleId as "herbalist" | "witch" | "nymph";
+    const key = targetRoleId as "herbalist" | "witch";
     const line = GARBLED_HINT_CYCLES[key][cycleIndex % 3]!;
     return { hint: line, rotation: next };
   }

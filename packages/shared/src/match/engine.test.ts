@@ -234,6 +234,7 @@ describe("Herbalist salve", () => {
 
     engine.state.round = 1;
     engine.beginNight();
+    expect(engine.state.nightNumber).toBe(1);
     expect(
       engine.submitNightAction(herb.playerId!, nightActionStepId(1, "herbalist"), {
         kind: "pass",
@@ -249,18 +250,35 @@ describe("Herbalist salve", () => {
         kind: "target",
         seatIndex: target.seatIndex,
       })
-    ).toBeNull();
-    expect(engine.state.herbalistSalveUsed).toBe(true);
-    engine.endNight();
+    ).toBe("wrong_phase");
 
-    engine.state.round = 3;
-    engine.beginNight();
+    const engine2 = new MatchEngine("m-herb-2", { instantTimers: true });
+    fillLobby(engine2);
+    engine2.state.seats.forEach((s, i) => {
+      s.roleId = i === 0 ? "herbalist" : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+    });
+    const herb2 = engine2.state.seats[0]!;
+    const target2 = engine2.state.seats[1]!;
+    engine2.state.round = 1;
+    engine2.beginNight();
     expect(
-      engine.submitNightAction(herb.playerId!, nightActionStepId(3, "herbalist"), {
+      engine2.submitNightAction(herb2.playerId!, nightActionStepId(1, "herbalist"), {
         kind: "target",
-        seatIndex: target.seatIndex,
+        seatIndex: target2.seatIndex,
       })
-    ).toBe("already_used");
+    ).toBeNull();
+    expect(engine2.state.herbalistSalveUsed).toBe(true);
+    engine2.endNight();
+    engine2.state.round = 2;
+    engine2.beginNight();
+    expect(
+      engine2.submitNightAction(herb2.playerId!, nightActionStepId(2, "herbalist"), {
+        kind: "target",
+        seatIndex: target2.seatIndex,
+      })
+    ).toBe("wrong_phase");
   });
 });
 

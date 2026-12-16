@@ -178,28 +178,11 @@ export function resolveNight(
     }
   }
 
-  if (
-    !actions.madProphetPassed &&
-    actions.madProphetTarget !== null &&
-    seats[actions.madProphetTarget]?.alive &&
-    !isUntouchableTonight(seats[actions.madProphetTarget])
-  ) {
-    const salved =
-      !actions.herbalistPassed &&
-      actions.herbalistTarget !== null &&
-      actions.herbalistTarget === actions.madProphetTarget;
-    if (!salved) {
-      killed.add(actions.madProphetTarget);
-    }
-  }
-
   let herbalistSalveUnusedOnTarget: number | null = null;
   if (!actions.herbalistPassed && actions.herbalistTarget !== null) {
     const salveIdx = actions.herbalistTarget;
-    const madProphetAimed =
-      !actions.madProphetPassed && actions.madProphetTarget === salveIdx;
     const covenAimed = covenTarget === salveIdx;
-    if (!madProphetAimed && !covenAimed) {
+    if (!covenAimed) {
       herbalistSalveUnusedOnTarget = salveIdx;
     }
   }

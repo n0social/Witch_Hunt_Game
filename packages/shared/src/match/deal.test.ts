@@ -98,7 +98,7 @@ describe("buildV3RoleDeck", () => {
   });
 
   it("deals 2 witches, minister, hag, 1 good + 1 bad specialty, 2 pilgrims", () => {
-    const roles = buildV3RoleDeck(() => 0.42);
+    const roles = buildV3RoleDeck(() => 0.51);
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);

@@ -4,31 +4,14 @@ import {
   type RoleId,
 } from "../constants.js";
 
-/** Role wakes with server/client night action handling in v1 */
-const V1_IMPLEMENTED_ROLE_WAKES = new Set<RoleId>([
-  "herbalist",
-  "seer",
-  "constable",
-  "confessor",
-]);
-
 export function buildNightStepsForDeck(
   rolesInDeck: Set<RoleId>,
   _round: number
 ): NightStep[] {
   const steps: NightStep[] = [];
   for (const step of NIGHT_ORDER_TEMPLATE) {
-    if (step.kind === "role_wake") {
-      if (
-        rolesInDeck.has(step.roleId) &&
-        V1_IMPLEMENTED_ROLE_WAKES.has(step.roleId)
-      ) {
-        steps.push(step);
-      }
-    } else if (step.kind === "coven_kill") {
-      if (rolesInDeck.has("witch")) {
-        steps.push({ kind: "coven_kill" });
-      }
+    if (step.kind === "coven_kill" && rolesInDeck.has("witch")) {
+      steps.push({ kind: "coven_kill" });
     }
   }
   return steps;

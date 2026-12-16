@@ -46,7 +46,7 @@ describe("MatchRoom night chat", () => {
     engine.state.round = 1;
     for (const seat of engine.state.seats) {
       if (seat.seatIndex < 2) seat.roleId = "witch";
-      else if (seat.seatIndex === 2) seat.roleId = "mourning_witch";
+      else if (seat.seatIndex === 2) seat.roleId = "matriarch";
       else seat.roleId = "wayfarer";
       seat.alive = true;
     }
@@ -56,7 +56,7 @@ describe("MatchRoom night chat", () => {
       .map((s) => s.playerId!);
     expect(witchIds.length).toBe(2);
 
-    const listenerSeat = engine.state.seats.find((s) => s.roleId === "mourning_witch");
+    const listenerSeat = engine.state.seats.find((s) => s.roleId === "matriarch");
     expect(listenerSeat?.playerId).toBeTruthy();
 
     const covenAudienceIds = engine.state.seats

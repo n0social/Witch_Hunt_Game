@@ -1355,11 +1355,9 @@ const DEPUTY_ROLE_IDS = new Set<RoleId>([
   "constable",
   "witchfinder",
   "elder",
-  "bulwark",
   "confessor",
   "binder",
-  "two_witness",
-  "nymph",
+  "village_hag",
 ]);
 
 function escapeHtml(raw: string): string {
@@ -1372,7 +1370,6 @@ function escapeHtml(raw: string): string {
 
 function roleChatToneClass(roleId: RoleId, faction: Faction): string {
   if (faction === "coven") return "chat-role--killer";
-  if (faction === "neutral") return "chat-role--neutral";
   if (DEPUTY_ROLE_IDS.has(roleId)) return "chat-role--deputy";
   return "chat-role--pilgrim";
 }
@@ -2107,7 +2104,12 @@ function runVoteUiPreview(): boolean {
       covenKillVoteLocked: false,
       myCovenKillTarget: null,
     },
-    day: { voteLocked: false, myVoteTarget: null },
+    day: {
+      voteLocked: false,
+      myVoteTarget: null,
+      voteSilenced: false,
+      voteBound: false,
+    },
     witchHunter: { canTakeShot: false, shotUsed: false },
     villageHag: {
       canCastOut: false,

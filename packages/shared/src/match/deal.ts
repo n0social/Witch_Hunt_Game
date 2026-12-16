@@ -42,10 +42,8 @@ export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
   "herbalist",
   "seer",
   "elder",
-  "bulwark",
   "confessor",
   "witchfinder",
-  "two_witness",
   "binder",
 ] as const;
 
@@ -53,7 +51,6 @@ export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
 export const V3_BAD_SPECIALTY_POOL: readonly RoleId[] = [
   "matriarch",
   "mad_prophet",
-  "mourning_witch",
 ] as const;
 
 /** Phase B — False Witness in the coven +1 slot (no Minister); 2× good specialty when masquerade deals. */

@@ -98,6 +98,10 @@ export type MatchEngineState = {
   ministerAccusationUsed: boolean;
   /** Seer — one inspection per match */
   seerInvestigationUsed: boolean;
+  /** Confessor — one investigation per match */
+  confessorInvestigationUsed: boolean;
+  /** Stockade Binder — one cuff per match */
+  binderCuffsUsed: boolean;
   /** Dev lobby — phase timers do not tick down while true */
   phaseTimerPaused: boolean;
 };
@@ -161,6 +165,8 @@ export class MatchEngine {
       herbalistSalveUsed: false,
       ministerAccusationUsed: false,
       seerInvestigationUsed: false,
+      confessorInvestigationUsed: false,
+      binderCuffsUsed: false,
       phaseTimerPaused: false,
     };
   }
@@ -345,6 +351,8 @@ export class MatchEngine {
     this.state.herbalistSalveUsed = false;
     this.state.ministerAccusationUsed = false;
     this.state.seerInvestigationUsed = false;
+    this.state.confessorInvestigationUsed = false;
+    this.state.binderCuffsUsed = false;
     this.state.phaseTimerPaused = false;
     this.pausedPhaseRemainingMs = null;
     this.log("Dev lobby reset — take a seat to begin.");
@@ -418,6 +426,8 @@ export class MatchEngine {
     this.state.herbalistSalveUsed = false;
     this.state.ministerAccusationUsed = false;
     this.state.seerInvestigationUsed = false;
+    this.state.confessorInvestigationUsed = false;
+    this.state.binderCuffsUsed = false;
     this.state.witchHunterVoteUsed = false;
     this.state.hagCastConsumed = false;
     this.state.hagCastTarget = undefined;
@@ -520,7 +530,10 @@ export class MatchEngine {
     this.log("Bow your heads. The sanctum keeps its secrets.");
     for (const seat of this.state.seats) {
       if (!seat.alive || !seat.roleId) continue;
-      for (const line of roleJournalLinesOnNightBegin(seat.roleId)) {
+      for (const line of roleJournalLinesOnNightBegin(
+        seat.roleId,
+        this.state.nightNumber
+      )) {
         this.pushPlayerJournal(seat.seatIndex, line);
       }
     }
@@ -555,6 +568,16 @@ export class MatchEngine {
     if (seat.voteBound) return "bound";
 
     const key = parsed.key;
+    const pilgrimNightPower =
+      key === "herbalist" ||
+      key === "seer" ||
+      key === "constable" ||
+      key === "confessor" ||
+      key === "binder";
+    if (pilgrimNightPower && this.state.nightNumber !== 1) {
+      return "wrong_phase";
+    }
+
     if (key === "coven_kill") {
       if (!seatParticipatesInCovenKillVote(seat)) return "not_eligible";
       if (this.state.covenKillVoteLocked.has(seat.seatIndex)) return "vote_locked";
@@ -612,6 +635,7 @@ export class MatchEngine {
     }
     if (key === "confessor") {
       if (seat.roleId !== "confessor") return "not_eligible";
+      if (this.state.confessorInvestigationUsed) return "already_used";
       if (this.state.nightActions.confessorPassed || this.state.nightActions.confessorTarget !== null) {
         return "vote_locked";
       }
@@ -621,11 +645,13 @@ export class MatchEngine {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "confessor");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.confessorTarget = action.seatIndex;
+        this.state.confessorInvestigationUsed = true;
       }
       return null;
     }
     if (key === "binder") {
       if (seat.roleId !== "binder") return "not_eligible";
+      if (this.state.binderCuffsUsed) return "already_used";
       if (this.state.nightActions.binderPassed || this.state.nightActions.binderTarget !== null) {
         return "vote_locked";
       }
@@ -635,40 +661,7 @@ export class MatchEngine {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "binder");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.binderTarget = action.seatIndex;
-      }
-      return null;
-    }
-    if (key === "matriarch") {
-      if (seat.roleId !== "matriarch") return "not_eligible";
-      if (
-        this.state.nightActions.matriarchPassed ||
-        this.state.nightActions.matriarchTarget !== null
-      ) {
-        return "vote_locked";
-      }
-      if (action.kind === "pass") {
-        this.state.nightActions.matriarchPassed = true;
-      } else {
-        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "matriarch");
-        if (!legal.includes(action.seatIndex)) return "illegal_target";
-        this.state.nightActions.matriarchTarget = action.seatIndex;
-      }
-      return null;
-    }
-    if (key === "mad_prophet") {
-      if (seat.roleId !== "mad_prophet") return "not_eligible";
-      if (
-        this.state.nightActions.madProphetPassed ||
-        this.state.nightActions.madProphetTarget !== null
-      ) {
-        return "vote_locked";
-      }
-      if (action.kind === "pass") {
-        this.state.nightActions.madProphetPassed = true;
-      } else {
-        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "mad_prophet");
-        if (!legal.includes(action.seatIndex)) return "illegal_target";
-        this.state.nightActions.madProphetTarget = action.seatIndex;
+        this.state.binderCuffsUsed = true;
       }
       return null;
     }
@@ -881,30 +874,6 @@ export class MatchEngine {
         }
       }
     }
-    if (
-      !this.state.nightActions.matriarchPassed &&
-      this.state.nightActions.matriarchTarget !== null
-    ) {
-      const idx = this.state.nightActions.matriarchTarget;
-      const target = this.state.seats[idx];
-      if (target?.alive) {
-        target.voteSilenced = true;
-        const name = this.seatDisplayName(idx);
-        this.log(`${name} has been silenced.`);
-        const mother = this.state.seats.find((s) => s.alive && s.roleId === "matriarch");
-        if (mother) {
-          this.pushPlayerJournal(
-            mother.seatIndex,
-            `Coven Mother — Silence: ${name} cannot raise a hand in the circle vote today.`
-          );
-        }
-        this.pushPlayerJournal(
-          idx,
-          `The Coven Mother's veil falls on you — you may speak, but you cannot vote in today's circle.`
-        );
-      }
-    }
-
     for (const s of this.state.seats) {
       if (!s.alive || !s.castOutImmune) continue;
       const name = this.seatDisplayName(s.seatIndex);
@@ -1157,6 +1126,9 @@ export class MatchEngine {
       herbalistSalveUsed: this.state.herbalistSalveUsed,
       ministerAccusationUsed: this.state.ministerAccusationUsed,
       seerInvestigationUsed: this.state.seerInvestigationUsed,
+      confessorInvestigationUsed: this.state.confessorInvestigationUsed,
+      binderCuffsUsed: this.state.binderCuffsUsed,
+      nightNumber: this.state.nightNumber,
       hagCastTarget: this.state.hagCastTarget,
       voteDayNumber: this.state.voteDayNumber,
       witchHunterVoteUsed: this.state.witchHunterVoteUsed,

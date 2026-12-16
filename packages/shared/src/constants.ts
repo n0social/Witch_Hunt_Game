@@ -2,7 +2,7 @@
 
 export const LOBBY_SIZE = 8;
 
-export type Faction = "pilgrim" | "coven" | "neutral";
+export type Faction = "pilgrim" | "coven";
 
 /** Fixed lobby for mechanics testing — always listed as "[Lobby dev]". */
 export const DEV_MECHANICS_LOBBY_ID = "00000000-0000-4000-b000-00000000dev0";
@@ -21,21 +21,15 @@ export type RoleId =
   | "herbalist"
   | "seer"
   | "witch"
-  | "nymph"
-  | "bulwark"
   | "matriarch"
   | "false_witness"
   | "mad_prophet"
-  | "mourning_witch"
   | "witchfinder"
   | "elder"
   | "binder"
   | "confessor"
   | "constable"
-  | "two_witness"
-  | "village_hag"
-  | "lone_heretic"
-  | "rival";
+  | "village_hag";
 
 /** Cycle order for the dev lobby "Role" button (after match has started). */
 export const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
@@ -43,20 +37,16 @@ export const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
   "doubter",
   "herbalist",
   "seer",
-  "bulwark",
   "constable",
   "village_hag",
   "witchfinder",
   "elder",
   "binder",
   "confessor",
-  "two_witness",
-  "nymph",
   "witch",
   "matriarch",
   "false_witness",
   "mad_prophet",
-  "mourning_witch",
 ] as const;
 
 /** False Witness (+1): pilgrim masquerade; coven chat listen-only, no kill vote. */
@@ -133,13 +123,10 @@ export const V1_VILLAGE_HAG_ROLE_ID: RoleId = "village_hag";
 export const V1_SPECIALTY_ROLE_POOL: readonly RoleId[] = [
   "herbalist",
   "seer",
-  "bulwark",
   "witchfinder",
   "elder",
   "binder",
   "confessor",
-  "two_witness",
-  "nymph",
 ] as const;
 
 export const ROLE_FACTION: Record<RoleId, Faction> = {
@@ -147,10 +134,7 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   doubter: "pilgrim",
   herbalist: "pilgrim",
   seer: "pilgrim",
-  nymph: "pilgrim",
-  bulwark: "pilgrim",
   constable: "pilgrim",
-  two_witness: "pilgrim",
   witchfinder: "pilgrim",
   elder: "pilgrim",
   binder: "pilgrim",
@@ -160,9 +144,6 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   matriarch: "coven",
   false_witness: "coven",
   mad_prophet: "coven",
-  mourning_witch: "coven",
-  lone_heretic: "neutral",
-  rival: "neutral",
 };
 
 export const ROLE_DISPLAY: Record<RoleId, string> = {
@@ -171,21 +152,15 @@ export const ROLE_DISPLAY: Record<RoleId, string> = {
   herbalist: "Sister of Salves",
   seer: "Seer",
   witch: "Witch",
-  nymph: "Nymph",
-  bulwark: "Bulwark",
   matriarch: "Coven Mother",
   false_witness: "False Witness",
   mad_prophet: "Mad Prophet",
-  mourning_witch: "Mourning Witch",
   witchfinder: "Witch Hunter",
   elder: "Elder",
   binder: "Stockade Binder",
   confessor: "Confessor",
   constable: "Minister",
   village_hag: "Village Hag",
-  two_witness: "Two-by-Two Witness",
-  lone_heretic: "Lone Heretic",
-  rival: "Rival Cultist",
 };
 
 /**
@@ -208,25 +183,8 @@ export type NightCovenStep = {
 
 export type NightStep = NightWakeRoleStep | NightCovenStep;
 
-/** Full documented order; filter by roles present in match deck. */
-export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [
-  { kind: "role_wake", roleId: "nymph" },
-  { kind: "role_wake", roleId: "false_witness" },
-  { kind: "role_wake", roleId: "herbalist" },
-  { kind: "role_wake", roleId: "constable" },
-  { kind: "role_wake", roleId: "bulwark" },
-  { kind: "coven_kill" },
-  { kind: "role_wake", roleId: "rival" },
-  { kind: "role_wake", roleId: "seer" },
-  { kind: "role_wake", roleId: "witchfinder" },
-  { kind: "role_wake", roleId: "elder" },
-  { kind: "role_wake", roleId: "binder" },
-  { kind: "role_wake", roleId: "confessor" },
-  { kind: "role_wake", roleId: "mad_prophet" },
-  { kind: "role_wake", roleId: "mourning_witch" },
-  { kind: "role_wake", roleId: "two_witness" },
-  { kind: "role_wake", roleId: "matriarch" },
-];
+/** Shipped nights: repeating actions are Coven kill only (see buildNightStepsForDeck). */
+export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [{ kind: "coven_kill" }];
 
 export const SEMI_OPEN_LOBBY_HINT =
   "The Minister rides with you. Two other callings are hidden in the fog.";
