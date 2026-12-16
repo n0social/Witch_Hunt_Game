@@ -1,5 +1,7 @@
 # Role counter table (draft for Sky)
 
+> **Current roster (Dec 2025):** use **[role-counters-current.md](./role-counters-current.md)** for the updated 20-role matrix, silence/bind, and investigation garble rules. This file is the older exhaustive draft and still mentions removed roles.
+
 Inventory of **who counters what** across the full `ROLE_DISPLAY` roster (`packages/shared/src/constants.ts`). Tiers describe **design intent + current engine behavior** where shipped — not balance recommendations.
 
 **Sources:** [roles.md](../roles.md), [gameplay.md](../gameplay.md), [automated-cantor.md](../automated-cantor.md), [role-mechanics-v1.md](./role-mechanics-v1.md), `packages/shared/src/match/engine.ts`, `night.ts`, `day.ts`.

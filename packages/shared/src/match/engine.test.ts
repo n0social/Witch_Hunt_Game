@@ -71,7 +71,10 @@ function seqRand(values: number[]): () => number {
 
 describe("MatchEngine lifecycle", () => {
   it("deals into intro day (not night)", () => {
-    const engine = new MatchEngine("m1", { instantTimers: true });
+    const engine = new MatchEngine("m1", {
+      instantTimers: true,
+      deckVersion: "v1",
+    });
     fillLobby(engine, seqRand([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]));
     expect(engine.state.phase).toBe("day");
     expect(engine.state.dayVoteOpen).toBe(false);
