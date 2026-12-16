@@ -30,6 +30,17 @@ describe("LobbyService", () => {
     expect(again).toBe(0);
   });
 
+  it("leaveLobby vacates a staged seat in lobby phase", async () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    const { lobbyId } = service.createLobby();
+    const joined = await service.joinLobby(lobbyId, "Sky", "player-1");
+    expect(joined.ok).toBe(true);
+    expect(service.getStatus(lobbyId)?.fillCount).toBe(1);
+    expect(service.leaveLobby(lobbyId, "player-1")).toBe("ok");
+    expect(service.getStatus(lobbyId)?.fillCount).toBe(0);
+  });
+
   it("issues tokens that verify for the lobby", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);

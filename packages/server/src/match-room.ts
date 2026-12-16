@@ -52,6 +52,10 @@ export class MatchRoom {
   }
 
   addConnection(playerId: string, ws: WebSocket): void {
+    const prev = this.connections.get(playerId);
+    if (prev && prev.ws !== ws && prev.ws.readyState === WebSocket.OPEN) {
+      prev.ws.close(4000, "connection_replaced");
+    }
     this.connections.set(playerId, { ws, playerId });
   }
 
@@ -59,12 +63,32 @@ export class MatchRoom {
     this.connections.delete(playerId);
   }
 
-  /** WS close / tab kill — v1 counts as left the match (same as leave_match). */
-  handleDisconnect(playerId: string): void {
+  /**
+   * WS close / tab kill / leave_match — vacate lobby seat or eliminate in-match pilgrim.
+   * Ignores stale sockets after a newer connection replaced this one.
+   */
+  handleDisconnect(playerId: string, ws: WebSocket): void {
+    const conn = this.connections.get(playerId);
+    if (!conn || conn.ws !== ws) return;
     this.removeConnection(playerId);
     if (this.engine.playerDeparted(playerId)) {
       this.broadcast();
     }
+  }
+
+  /** HTTP leave or client navigation away before WebSocket connects. */
+  vacatePlayer(playerId: string): boolean {
+    if (!this.engine.seatByPlayer(playerId)) return false;
+    const conn = this.connections.get(playerId);
+    if (conn?.ws.readyState === WebSocket.OPEN) {
+      conn.ws.close(4401, "left_lobby");
+      return true;
+    }
+    if (this.engine.playerDeparted(playerId)) {
+      this.broadcast();
+      return true;
+    }
+    return false;
   }
 
   handleMessage(playerId: string, raw: string): void {
@@ -207,9 +231,13 @@ export class MatchRoom {
         }
         break;
       }
-      case "leave_match":
-        this.handleDisconnect(playerId);
+      case "leave_match": {
+        const conn = this.connections.get(playerId);
+        if (conn) {
+          this.handleDisconnect(playerId, conn.ws);
+        }
         break;
+      }
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }

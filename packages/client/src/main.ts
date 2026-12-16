@@ -814,32 +814,20 @@ function scheduleReturnToLobbyBrowserAfterMatchEnd(): void {
 function returnToLobbyBrowserAfterMatchEnd(): void {
   cancelMatchEndReturn();
   const winner = publicState?.winner?.winner ?? null;
-  if (socket?.readyState === WebSocket.OPEN) {
-    send({ type: "leave_match" });
-  }
-  leaveMatchToLobbyBrowser();
+  void leaveMatchToLobbyBrowser().then(() => {
   lobbyListMsg.textContent = winner
     ? `Game over — ${winner} win. Choose a lobby to play again.`
   : "Choose a lobby to play again.";
+  });
 }
 
 function leaveMatchExplicit(): void {
   matchMenuDialog.close();
   cancelMatchEndReturn();
-  send({ type: "leave_match" });
-  leaveMatchToLobbyBrowser();
+  void leaveMatchToLobbyBrowser();
 }
 
-function leaveMatchToLobbyBrowser(): void {
-  cancelMatchEndReturn();
-  if (socket) {
-    socket.close();
-    socket = undefined;
-  }
-  publicState = null;
-  privateState = null;
-  lastCantorLen = 0;
-  lastPlayerJournalLen = 0;
+function clearLocalLobbySession(): void {
   activeLobbyId = null;
   activePlayerToken = null;
   try {
@@ -852,6 +840,38 @@ function leaveMatchToLobbyBrowser(): void {
   next.searchParams.delete("playerToken");
   next.searchParams.delete("matchId");
   history.replaceState(null, "", next.toString());
+}
+
+async function releaseLobbySeat(): Promise<void> {
+  const lobbyId = activeLobbyId;
+  const token = activePlayerToken;
+  const pid = activePlayerId;
+  if (!lobbyId || !pid) return;
+  if (socket?.readyState === WebSocket.OPEN) {
+    send({ type: "leave_match" });
+    socket.close();
+    socket = undefined;
+    clearLocalLobbySession();
+    return;
+  }
+  try {
+    await apiPost<{ ok: boolean }>(`/api/lobbies/${encodeURIComponent(lobbyId)}/leave`, {
+      playerId: pid,
+      playerToken: token ?? undefined,
+    });
+  } catch {
+    /* already vacated or lobby gone */
+  }
+  clearLocalLobbySession();
+}
+
+async function leaveMatchToLobbyBrowser(): Promise<void> {
+  cancelMatchEndReturn();
+  await releaseLobbySeat();
+  publicState = null;
+  privateState = null;
+  lastCantorLen = 0;
+  lastPlayerJournalLen = 0;
   clearMatchChatLog();
   showLobbyShell();
 }
@@ -960,6 +980,13 @@ async function apiPost<T>(path: string, body?: object): Promise<T> {
 }
 
 async function joinLobbyById(id: string, name: string): Promise<void> {
+  if (activeLobbyId === id && activePlayerToken) {
+    preloadDefaultCircleSprites();
+    showMatchShell();
+    connect();
+    return;
+  }
+  await releaseLobbySeat();
   preloadDefaultCircleSprites();
   showMatchShell();
   phaseBannerText.textContent = "Joining…";

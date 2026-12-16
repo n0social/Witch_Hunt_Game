@@ -124,6 +124,12 @@ export class LobbyService {
     return this.registry.getLocalRoom(lobbyId);
   }
 
+  leaveLobby(lobbyId: string, playerId: string): "ok" | "not_found" | "not_seated" {
+    const room = this.registry.getLocalRoom(lobbyId);
+    if (!room) return "not_found";
+    return room.vacatePlayer(playerId) ? "ok" : "not_seated";
+  }
+
   /** Lobby-phase seats only — bumps canvas nametags for connected match clients */
   updatePlayerDisplayName(playerId: string, displayName: string): number {
     let updated = 0;

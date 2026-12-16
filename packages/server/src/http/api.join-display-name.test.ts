@@ -55,6 +55,7 @@ describe("POST /api/lobbies/:id/join displayName", () => {
       sessions: { resolvePlayerId: vi.fn() } as never,
       registry: {} as never,
       universalChat: { updateDisplayName: vi.fn() } as never,
+      joinTokenSecret: "test-secret",
     });
 
     const lobbyId = "11111111-1111-4111-8111-111111111111";

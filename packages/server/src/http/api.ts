@@ -6,6 +6,7 @@ import type { SessionService } from "../auth/session-service.js";
 import type { SessionRequestBody } from "../auth/platform-auth.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
 import type { UniversalChatHub } from "../chat/universal-chat-hub.js";
+import { verifyJoinToken } from "../auth/join-token.js";
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -28,10 +29,12 @@ export type ApiDeps = {
   sessions: SessionService;
   registry: RoomRegistry;
   universalChat: UniversalChatHub;
+  joinTokenSecret: string;
 };
 
 export function createApiHandler(deps: ApiDeps) {
-  const { lobbies, matchmaking, sessions, registry, universalChat } = deps;
+  const { lobbies, matchmaking, sessions, registry, universalChat, joinTokenSecret } =
+    deps;
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -212,6 +215,45 @@ export function createApiHandler(deps: ApiDeps) {
         displayName: parsed.name,
         lobbySeatsUpdated,
       });
+      return true;
+    }
+
+    const leaveMatch = path.match(/^\/api\/lobbies\/([^/]+)\/leave$/);
+    if (req.method === "POST" && leaveMatch) {
+      const lobbyId = decodeURIComponent(leaveMatch[1]!);
+      let body: { playerId?: string; playerToken?: string };
+      try {
+        body = (await readJsonBody(req)) as typeof body;
+      } catch {
+        json(res, 400, { error: "bad_json" });
+        return true;
+      }
+      let playerId: string | undefined =
+        typeof body.playerId === "string" && body.playerId.trim()
+          ? body.playerId.trim()
+          : undefined;
+      if (typeof body.playerToken === "string" && body.playerToken.trim()) {
+        const verified = verifyJoinToken(body.playerToken.trim(), joinTokenSecret);
+        if (!verified.ok) {
+          json(res, 401, { error: "invalid_token" });
+          return true;
+        }
+        if (verified.claims.lobbyId !== lobbyId) {
+          json(res, 409, { error: "lobby_mismatch" });
+          return true;
+        }
+        playerId = verified.claims.playerId;
+      }
+      if (!playerId) {
+        json(res, 400, { error: "player_id_required" });
+        return true;
+      }
+      const result = lobbies.leaveLobby(lobbyId, playerId);
+      if (result === "not_found") {
+        json(res, 404, { error: "not_found" });
+        return true;
+      }
+      json(res, 200, { ok: true, vacated: result === "ok" });
       return true;
     }
 

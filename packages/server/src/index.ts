@@ -52,6 +52,7 @@ const handleApi = createApiHandler({
   sessions: sessionService,
   registry,
   universalChat,
+  joinTokenSecret: JOIN_TOKEN_SECRET,
 });
 
 const httpServer = createServer(async (req, res) => {
@@ -156,7 +157,7 @@ wss.on("connection", (ws, req) => {
   });
 
   ws.on("close", () => {
-    room!.handleDisconnect(playerId);
+    room!.handleDisconnect(playerId, ws);
   });
 
   room.sendTo(playerId, {
