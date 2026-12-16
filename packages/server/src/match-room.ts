@@ -31,10 +31,17 @@ export type MatchRoomAuth = {
   allowLegacyQueryJoin?: boolean;
 };
 
+const LOBBY_SEAT_GHOST_MS = Math.max(
+  15_000,
+  Number(process.env.LOBBY_SEAT_GHOST_SEC ?? 90) * 1000
+);
+
 export class MatchRoom {
   readonly engine: MatchEngine;
   private connections = new Map<string, Connection>();
   private readonly auth: MatchRoomAuth;
+  /** Seated in lobby with no active WebSocket — vacate after LOBBY_SEAT_GHOST_MS. */
+  private lobbyGhostSince = new Map<string, number>();
 
   constructor(matchId: string, auth: MatchRoomAuth) {
     this.auth = auth;
@@ -57,6 +64,7 @@ export class MatchRoom {
       prev.ws.close(4000, "connection_replaced");
     }
     this.connections.set(playerId, { ws, playerId });
+    this.lobbyGhostSince.delete(playerId);
   }
 
   removeConnection(playerId: string): void {
@@ -71,6 +79,10 @@ export class MatchRoom {
     const conn = this.connections.get(playerId);
     if (!conn || conn.ws !== ws) return;
     this.removeConnection(playerId);
+    if (this.engine.state.phase === "lobby") {
+      this.broadcast();
+      return;
+    }
     if (this.engine.playerDeparted(playerId)) {
       this.broadcast();
     }
@@ -279,7 +291,39 @@ export class MatchRoom {
     );
   }
 
+  private purgeLobbyGhostSeats(): void {
+    if (this.engine.state.phase !== "lobby") {
+      this.lobbyGhostSince.clear();
+      return;
+    }
+    const now = Date.now();
+    let changed = false;
+    for (const seat of this.engine.state.seats) {
+      const pid = seat.playerId;
+      if (!pid) continue;
+      if (this.connections.has(pid)) {
+        this.lobbyGhostSince.delete(pid);
+        continue;
+      }
+      const since = this.lobbyGhostSince.get(pid) ?? now;
+      if (!this.lobbyGhostSince.has(pid)) {
+        this.lobbyGhostSince.set(pid, since);
+      }
+      if (now - since >= LOBBY_SEAT_GHOST_MS) {
+        this.lobbyGhostSince.delete(pid);
+        if (this.engine.playerDeparted(pid)) {
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.broadcast();
+    }
+  }
+
   private onTimerTick(): void {
+    this.purgeLobbyGhostSeats();
+
     const ends = this.engine.state.phaseEndsAtMs;
     if (ends === null || Date.now() < ends) return;
 

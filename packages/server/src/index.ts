@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { PlayerToken } from "@witch-hunt/shared";
@@ -11,8 +13,12 @@ import type { MatchRoomAuth } from "./match-room.js";
 import { MatchRoom } from "./match-room.js";
 import { createRoomRegistry } from "./registry/create-room-registry.js";
 import { UniversalChatHub } from "./chat/universal-chat-hub.js";
+import { auditCharacterAssets } from "./diagnostics/character-assets.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
+const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_CLIENT_DIST = path.resolve(SERVER_DIR, "../../client/dist");
+const CLIENT_DIST = process.env.CLIENT_DIST ?? DEFAULT_CLIENT_DIST;
 const JOIN_TOKEN_SECRET =
   process.env.JOIN_TOKEN_SECRET ?? "dev-join-secret-change-me";
 const SESSION_TOKEN_SECRET =
@@ -56,9 +62,19 @@ const handleApi = createApiHandler({
 });
 
 const httpServer = createServer(async (req, res) => {
-  if (req.url === "/health") {
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const reqPath = url.pathname;
+
+  if (reqPath === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true, workerId: registry.workerId() }));
+    return;
+  }
+
+  if (reqPath === "/health/assets" || reqPath === "/api/diagnostics/character-assets") {
+    const report = auditCharacterAssets(CLIENT_DIST);
+    res.writeHead(report.ok ? 200 : 503, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ workerId: registry.workerId(), ...report }));
     return;
   }
   try {
@@ -179,6 +195,20 @@ setInterval(() => {
 }, LOBBY_POOL_TICK_MS);
 
 httpServer.listen(PORT, () => {
+  const assetAudit = auditCharacterAssets(CLIENT_DIST);
+  console.log(
+    `Character assets: day=${assetAudit.summary.daySpritesPresent}/${assetAudit.summary.daySpritesExpected} silhouettes=${assetAudit.summary.silhouettesPresent}/${assetAudit.summary.silhouettesExpected} dist=${CLIENT_DIST}`
+  );
+  if (!assetAudit.ok) {
+    console.warn(
+      `Character asset audit FAILED — missing day sprites=${assetAudit.missingDaySprites.length} (GET /health/assets for detail)`
+    );
+  }
+  if (assetAudit.summary.silhouettesPresent < assetAudit.summary.silhouettesExpected) {
+    console.warn(
+      `Night silhouettes incomplete (${assetAudit.summary.silhouettesPresent}/${assetAudit.summary.silhouettesExpected}) — client falls back to day sprites`
+    );
+  }
   const seeded = lobbyService.ensureOpenLobbyPool(OPEN_LOBBY_POOL_SIZE);
   console.log(
     `Open lobby pool: target=${OPEN_LOBBY_POOL_SIZE} created=${seeded} joinable=${lobbyService.listOpenLobbies(OPEN_LOBBY_POOL_SIZE).length}`

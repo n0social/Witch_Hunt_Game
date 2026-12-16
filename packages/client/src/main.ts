@@ -1612,7 +1612,9 @@ function loadTeenSpriteAsset(path: string): HTMLImageElement {
     const el = new Image();
     el.decoding = "async";
     el.src = `/${path}`;
-    el.onload = () => renderCircle();
+    el.onload = () => {
+      void el.decode().then(() => renderCircle()).catch(() => renderCircle());
+    };
     el.onerror = () => {
       el.dataset.loadFailed = "1";
       renderCircle();
@@ -1621,6 +1623,26 @@ function loadTeenSpriteAsset(path: string): HTMLImageElement {
     img = el;
   }
   return img;
+}
+
+function teenSpriteDrawable(img: HTMLImageElement): boolean {
+  return img.dataset.loadFailed !== "1" && img.complete && img.naturalWidth > 0;
+}
+
+/** Night silhouettes are often absent in builds; prefer day art when silhouette is missing. */
+function spriteForSeatDraw(
+  teenId: TeenId,
+  displaySeat: number,
+  isNight: boolean,
+  isMe: boolean,
+): HTMLImageElement {
+  const dayKey = teenSpriteKey(teenId, displaySeat);
+  const day = loadTeenSpriteAsset(dayKey);
+  if (!isNight || isMe) return day;
+  const silKey = teenSilhouetteKey(teenId, displaySeat);
+  const sil = loadTeenSpriteAsset(silKey);
+  if (teenSpriteDrawable(sil)) return sil;
+  return day;
 }
 
 function drawCanvasNametag(
@@ -1686,17 +1708,8 @@ function renderCircle(): void {
     const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h, iw, ih);
     const teenId = (seat.teenId ?? "T01") as TeenId;
     const isMe = seat.seatIndex === privateState?.seatIndex;
-    const spritePath =
-      isNight && !isMe
-        ? teenSilhouetteKey(teenId, displaySeat)
-        : teenSpriteKey(teenId, displaySeat);
-    const sprite = loadTeenSpriteAsset(spritePath);
-    const useDaySprite = !isNight || isMe;
-    const spriteReady =
-      useDaySprite &&
-      sprite.dataset.loadFailed !== "1" &&
-      sprite.complete &&
-      sprite.naturalWidth > 0;
+    const sprite = spriteForSeatDraw(teenId, displaySeat, isNight, isMe);
+    const spriteReady = teenSpriteDrawable(sprite);
 
     let sh = spriteH;
     let spriteTopY = y - sh;
