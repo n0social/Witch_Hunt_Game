@@ -139,6 +139,19 @@ body {
   pointer-events: auto;
 }
 
+.intro-version-code {
+  position: fixed;
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  z-index: 3;
+  pointer-events: none;
+  font-size: clamp(0.62rem, 2.2vw, 0.72rem);
+  letter-spacing: 0.1em;
+  color: #ffffff;
+  text-shadow: var(--text-shadow-ui);
+}
+
 .intro-name-field,
 .lobby-name-field {
   grid-row: 2;

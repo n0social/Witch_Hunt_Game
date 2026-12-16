@@ -13,6 +13,7 @@ import {
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
+import { CLIENT_VERSION } from "./client-version.js";
 import { playIngameChatNotify } from "./chat-notify-sfx.js";
 import { installShellButtonClickSounds, playMenuClick } from "./menu-sfx.js";
 import { mountSecondaryTabBlocker, startSingleTabGuard } from "./single-tab-guard.js";
@@ -2228,6 +2229,11 @@ function runVoteUiPreview(): boolean {
   render();
   syncCantorFromSnapshot(publicState);
   return true;
+}
+
+const introVersionEl = document.getElementById("intro-version-code");
+if (introVersionEl) {
+  introVersionEl.textContent = `v${CLIENT_VERSION}`;
 }
 
 installShellButtonClickSounds();
