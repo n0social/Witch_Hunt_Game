@@ -72,6 +72,12 @@ export type PublicEnvelope = {
     /** Populated after day vote resolves (before next night) */
     lastVoteTally: Record<number, number> | null;
   };
+  night: {
+    /** True during coven_kill step — witches use kill vote UI */
+    covenKillActive: boolean;
+    covenVotesSubmitted: number;
+    covenVotesEligible: number;
+  };
 };
 
 /**
@@ -84,6 +90,10 @@ export type PrivateEnvelope = {
   roleId: RoleId | null;
   faction: Faction | null;
   teenId: TeenId | null;
+  day: {
+    voteLocked: boolean;
+    myVoteTarget: number | null;
+  };
   night: {
     stepId: string | null;
     legalTargets: number[];
@@ -92,9 +102,8 @@ export type PrivateEnvelope = {
     covenAllySeatIndices: number[];
     /** Seer only — last investigation this night / dawn reveal */
     seerResult: { targetSeatIndex: number; faction: Faction } | null;
-  };
-  day: {
-    voteLocked: boolean;
-    myVoteTarget: number | null;
+    /** Coven kill step — witch has locked a victim vote */
+    covenKillVoteLocked: boolean;
+    myCovenKillTarget: number | null;
   };
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MatchEngine } from "./engine.js";
 import { LOBBY_SIZE } from "../constants.js";
+import { legalTargetsForRole } from "./night.js";
 
 function fillLobby(engine: MatchEngine, rng?: () => number): void {
   for (let i = 0; i < LOBBY_SIZE; i++) {
@@ -30,6 +31,25 @@ function finishNight(engine: MatchEngine): void {
   while (engine.state.phase === "night") {
     const cur = engine.currentNightStep();
     if (!cur) break;
+    if (cur.step.kind === "coven_meet") {
+      engine.advanceNightStep();
+      continue;
+    }
+    if (cur.step.kind === "coven_kill") {
+      const witches = engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
+      if (witches.length) {
+        const legal = legalTargetsForRole(engine.state.seats, witches[0]!.seatIndex, "witch");
+        const target = legal[0] ?? null;
+        for (const w of witches) {
+          if (target !== null && w.playerId) {
+            engine.submitNightAction(w.playerId, cur.id, { kind: "target", seatIndex: target });
+          }
+        }
+      }
+      const { submitted, eligible } = engine.covenKillVoteProgress();
+      if (eligible > 0 && submitted >= eligible) engine.advanceNightStep();
+      continue;
+    }
     for (const seat of engine.state.seats) {
       if (seat.playerId && engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) {
         engine.submitNightAction(seat.playerId, cur.id, { kind: "pass" });
@@ -55,10 +75,13 @@ describe("MatchEngine lifecycle", () => {
     const teens = new Set(engine.state.seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = engine.state.seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer").length).toBe(4);
+    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
-    expect(roles.filter((r) => r === "herbalist").length).toBe(1);
-    expect(roles.filter((r) => r === "seer").length).toBe(1);
+    expect(roles.filter((r) => r === "constable").length).toBe(1);
+    const specialties = roles.filter(
+      (r) => r !== "wayfarer" && r !== "witch" && r !== "constable"
+    );
+    expect(specialties.length).toBe(2);
   });
 
   it("intro discussion timer ends into night", () => {

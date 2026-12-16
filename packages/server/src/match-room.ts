@@ -189,11 +189,10 @@ export class MatchRoom {
     } else if (step.kind === "coven_meet") {
       this.engine.advanceNightStep();
     } else if (step.kind === "coven_kill") {
-      const witches = this.engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
-      const voted = witches.every((w) =>
-        this.engine.state.nightActions.covenVotes.has(w.seatIndex)
-      );
-      if (voted) this.engine.advanceNightStep();
+      const { submitted, eligible } = this.engine.covenKillVoteProgress();
+      if (eligible > 0 && submitted >= eligible) {
+        this.engine.advanceNightStep();
+      }
     }
   }
 
@@ -287,6 +286,15 @@ export class MatchRoom {
         votesEligible: st.seats.filter((s) => s.alive && s.playerId).length,
         lastVoteTally: st.lastVoteTally,
       },
+      night: (() => {
+        const kind = this.engine.currentNightStepKind();
+        const prog = this.engine.covenKillVoteProgress();
+        return {
+          covenKillActive: phase === "night" && kind === "coven_kill",
+          covenVotesSubmitted: prog.submitted,
+          covenVotesEligible: prog.eligible,
+        };
+      })(),
     };
   }
 
@@ -312,7 +320,7 @@ export class MatchRoom {
           step.kind === "coven_kill"
             ? legalTargetsForRole(this.engine.state.seats, seat.seatIndex, "witch")
             : [];
-        canPass = step.kind === "coven_kill";
+        canPass = false;
       }
     }
     const seerResult =
@@ -324,6 +332,12 @@ export class MatchRoom {
     const voteLocked = seat !== undefined && engSt.dayVoteLocked.has(seat.seatIndex);
     const myVoteTarget =
       seat !== undefined ? (engSt.dayVotes.get(seat.seatIndex) ?? null) : null;
+    const covenKillVoteLocked =
+      seat !== undefined && engSt.covenKillVoteLocked.has(seat.seatIndex);
+    const myCovenKillTarget =
+      seat !== undefined && covenKillVoteLocked
+        ? (engSt.nightActions.covenVotes.get(seat.seatIndex) ?? null)
+        : null;
 
     return {
       type: "private_state",
@@ -343,6 +357,8 @@ export class MatchRoom {
           ? this.engine.covenAllyIndices(seat.seatIndex)
           : [],
         seerResult,
+        covenKillVoteLocked,
+        myCovenKillTarget,
       },
     };
   }

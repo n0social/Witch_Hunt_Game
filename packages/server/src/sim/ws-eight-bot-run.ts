@@ -91,14 +91,36 @@ function send(ws: WebSocket, msg: ClientMessage): void {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+function coordinatedCovenKillTarget(
+  pub: PublicEnvelope,
+  legalTargets: number[]
+): number | null {
+  if (!legalTargets.length) return null;
+  return legalTargets[(pub.round - 1) % legalTargets.length]!;
+}
+
 function tryNightAction(bot: BotConn, rng: () => number): void {
   const pub = bot.public;
   const priv = bot.private;
   if (!pub || !priv || pub.phase !== "night") return;
   const stepId = priv.night.stepId;
   if (!stepId || stepId !== pub.nightStepId) return;
-  if (bot.nightStepsActed.has(stepId)) return;
+  if (priv.night.covenKillVoteLocked) return;
   if (!priv.roleId) return;
+
+  const covenKill = pub.night?.covenKillActive === true;
+  if (!covenKill && bot.nightStepsActed.has(stepId)) return;
+
+  if (covenKill && priv.roleId === "witch") {
+    const target = coordinatedCovenKillTarget(pub, priv.night.legalTargets);
+    if (target === null) return;
+    send(bot.ws, {
+      type: "night_action",
+      stepId,
+      action: { kind: "target", seatIndex: target },
+    });
+    return;
+  }
 
   let action: ClientMessage & { type: "night_action" } = {
     type: "night_action",
@@ -107,13 +129,7 @@ function tryNightAction(bot: BotConn, rng: () => number): void {
   };
 
   if (priv.night.legalTargets.length > 0) {
-    if (priv.roleId === "witch" && pub.round > 1) {
-      action = {
-        type: "night_action",
-        stepId,
-        action: { kind: "target", seatIndex: pickRandom(priv.night.legalTargets, rng) },
-      };
-    } else if (priv.roleId === "herbalist") {
+    if (priv.roleId === "herbalist") {
       if (rng() > 0.35) {
         action = {
           type: "night_action",

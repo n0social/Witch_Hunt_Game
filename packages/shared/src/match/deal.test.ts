@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOBBY_SIZE } from "../constants.js";
-import { shuffle, dealRandomizedPlacement } from "./deal.js";
+import { buildV1RoleDeck, shuffle, dealRandomizedPlacement } from "./deal.js";
+import { V1_MINISTER_ROLE_ID } from "../constants.js";
 import type { InternalSeat } from "./types.js";
 
 function stagingSeats(): InternalSeat[] {
@@ -31,8 +32,22 @@ describe("dealRandomizedPlacement", () => {
     const teens = new Set(seats.map((s) => s.teenId));
     expect(teens.size).toBe(8);
     const roles = seats.map((s) => s.roleId).sort();
-    expect(roles.filter((r) => r === "wayfarer").length).toBe(4);
+    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
+    expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
+    expect(
+      roles.filter((r) => r !== "wayfarer" && r !== "witch" && r !== V1_MINISTER_ROLE_ID).length
+    ).toBe(2);
+  });
+});
+
+describe("buildV1RoleDeck", () => {
+  it("always deals 2 witches, minister, 2 specialties, 3 wayfarers", () => {
+    const roles = buildV1RoleDeck(() => 0.42);
+    expect(roles).toHaveLength(8);
+    expect(roles.filter((r) => r === "witch").length).toBe(2);
+    expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
+    expect(roles.filter((r) => r === "wayfarer").length).toBe(3);
   });
 });
 

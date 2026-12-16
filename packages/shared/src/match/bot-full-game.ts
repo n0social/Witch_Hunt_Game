@@ -60,22 +60,51 @@ function pickRandom<T>(arr: T[], rng: () => number): T {
   return arr[Math.floor(rng() * arr.length)]!;
 }
 
+function pickCovenKillTarget(engine: MatchEngine, rng: () => number): number | null {
+  const witches = engine.state.seats.filter((s) => s.alive && s.roleId === "witch");
+  if (!witches.length) return null;
+  const legal = legalTargetsForRole(engine.state.seats, witches[0]!.seatIndex, "witch");
+  if (!legal.length) return null;
+  return pickRandom(legal, rng);
+}
+
 function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): void {
   while (engine.state.phase === "night") {
     const cur = engine.currentNightStep();
     if (!cur) break;
+    const { step } = cur;
 
-    for (const seat of engine.state.seats) {
-      if (!seat.playerId || !seat.alive || !seat.roleId) continue;
-      if (!engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) continue;
+    if (step.kind === "coven_meet") {
+      engine.advanceNightStep();
+      continue;
+    }
 
-      const { step } = cur;
-      let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
+    if (step.kind === "coven_kill") {
+      const killTarget = pickCovenKillTarget(engine, rng);
+      for (const seat of engine.state.seats) {
+        if (!seat.playerId || seat.roleId !== "witch" || !seat.alive) continue;
+        if (!engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) continue;
+        if (killTarget === null) {
+          errors.push("coven_kill: no legal target");
+          break;
+        }
+        const err = engine.submitNightAction(seat.playerId, cur.id, {
+          kind: "target",
+          seatIndex: killTarget,
+        });
+        if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
+      }
+      const { submitted, eligible } = engine.covenKillVoteProgress();
+      if (eligible > 0 && submitted >= eligible) engine.advanceNightStep();
+      continue;
+    }
 
-      if (step.kind === "coven_kill" && seat.roleId === "witch" && engine.state.round > 1) {
-        const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "witch");
-        if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
-      } else if (step.kind === "role_wake") {
+    if (step.kind === "role_wake") {
+      for (const seat of engine.state.seats) {
+        if (!seat.playerId || !seat.alive || !seat.roleId) continue;
+        if (!engine.isPlayerEligibleForCurrentNightStep(seat.playerId)) continue;
+
+        let action: { kind: "pass" } | { kind: "target"; seatIndex: number } = { kind: "pass" };
         if (seat.roleId === "herbalist") {
           const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "herbalist");
           if (legal.length && rng() > 0.35) {
@@ -85,13 +114,12 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
           const legal = legalTargetsForRole(engine.state.seats, seat.seatIndex, "seer");
           if (legal.length) action = { kind: "target", seatIndex: pickRandom(legal, rng) };
         }
+
+        const err = engine.submitNightAction(seat.playerId, cur.id, action);
+        if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
       }
-
-      const err = engine.submitNightAction(seat.playerId, cur.id, action);
-      if (err) errors.push(`night_action ${seat.playerId}: ${err}`);
+      engine.advanceNightStep();
     }
-
-    engine.advanceNightStep();
   }
 }
 

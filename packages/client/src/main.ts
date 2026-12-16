@@ -1051,14 +1051,20 @@ function renderNight(): void {
   const { roleId, night } = privateState;
   if (!roleId) return;
 
-  if (night.legalTargets.length === 0 && !night.canPass) {
+  const covenKillUi =
+    roleId === "witch" &&
+    publicState.night?.covenKillActive &&
+    night.legalTargets.length > 0;
+
+  if (night.legalTargets.length === 0 && !night.canPass && !covenKillUi) {
     if (night.covenAllySeatIndices.length) {
       nightActions.hidden = false;
       const h = document.createElement("h3");
+      h.className = "pixel-text";
       h.textContent = "Coven meet";
       nightActions.appendChild(h);
       const p = document.createElement("p");
-      p.className = "muted";
+      p.className = "muted pixel-text";
       const names = night.covenAllySeatIndices.map((i) => seatLabel(i)).join(", ");
       p.textContent = `Allies: ${names}`;
       nightActions.appendChild(p);
@@ -1067,47 +1073,110 @@ function renderNight(): void {
   }
 
   nightActions.hidden = false;
-  const title = document.createElement("h3");
-  title.textContent = nightActionTitle(roleId, night.stepId);
-  nightActions.appendChild(title);
 
-  const grid = document.createElement("div");
-  grid.className = "action-grid";
+  if (covenKillUi) {
+    const title = document.createElement("h3");
+    title.className = "vote-burn-title pixel-text";
+    title.textContent = "COVEN KILL VOTE";
+    nightActions.appendChild(title);
 
-  if (night.canPass) {
-    const pass = document.createElement("button");
-    pass.type = "button";
-    pass.textContent = roleId === "herbalist" ? "Skip heal" : "Pass";
-    pass.onclick = () =>
-      send({ type: "night_action", stepId: night.stepId!, action: { kind: "pass" } });
-    grid.appendChild(pass);
-  }
+    const layout = document.createElement("div");
+    layout.className = "vote-burn-layout";
 
-  const verb =
-    roleId === "herbalist"
-      ? "Heal"
-      : roleId === "seer"
-        ? "Inspect"
-        : roleId === "witch"
-          ? "Mark"
+    const grid = document.createElement("div");
+    grid.className = "vote-seat-grid";
+    const voteLocked = night.covenKillVoteLocked;
+    const myVote = night.myCovenKillTarget;
+
+    for (const seatIndex of night.legalTargets) {
+      const seat = publicState.seats[seatIndex];
+      if (!seat?.alive || !seat.teenId) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vote-tile";
+      const displaySeat = displaySeatIndex(seatIndex);
+      const teenId = seat.teenId as TeenId;
+      const img = document.createElement("img");
+      img.className = "pixel-art vote-tile-face";
+      img.alt = seatLabel(seatIndex);
+      img.src = `/${teenSpriteKey(teenId, displaySeat)}`;
+      btn.appendChild(img);
+      if (voteLocked && myVote === seatIndex) {
+        btn.classList.add("vote-tile--mine");
+        btn.setAttribute("aria-pressed", "true");
+      }
+      if (voteLocked) {
+        btn.disabled = true;
+      } else {
+        btn.onclick = () =>
+          send({
+            type: "night_action",
+            stepId: night.stepId!,
+            action: { kind: "target", seatIndex },
+          });
+      }
+      grid.appendChild(btn);
+    }
+    layout.appendChild(grid);
+
+    const prog = document.createElement("div");
+    prog.className = "vote-progress pixel-text";
+    const submitted = publicState.night?.covenVotesSubmitted ?? 0;
+    const eligible = publicState.night?.covenVotesEligible ?? 0;
+    prog.innerHTML = `<span class="vote-progress-count">${submitted}</span><span class="vote-progress-meta">/ <span>${eligible}</span> Coven voted</span>`;
+    layout.appendChild(prog);
+    nightActions.appendChild(layout);
+
+    const status = document.createElement("p");
+    status.className = "vote-status muted pixel-text";
+    status.textContent = voteLocked
+      ? myVote !== null
+        ? `Your mark: ${seatLabel(myVote)}`
+        : "Vote locked."
+      : "Tap a face — witches must agree on one victim.";
+    nightActions.appendChild(status);
+  } else {
+    const title = document.createElement("h3");
+    title.className = "pixel-text";
+    title.textContent = nightActionTitle(roleId, night.stepId);
+    nightActions.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "action-grid";
+
+    if (night.canPass) {
+      const pass = document.createElement("button");
+      pass.type = "button";
+      pass.textContent = roleId === "herbalist" ? "Skip heal" : "Pass";
+      pass.onclick = () =>
+        send({ type: "night_action", stepId: night.stepId!, action: { kind: "pass" } });
+      grid.appendChild(pass);
+    }
+
+    const verb =
+      roleId === "herbalist"
+        ? "Heal"
+        : roleId === "seer"
+          ? "Inspect"
           : "Target";
 
-  for (const seatIndex of night.legalTargets) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const seat = publicState.seats[seatIndex];
-    const teen = seat?.teenId ?? "";
-    const name = seatLabel(seatIndex);
-    btn.innerHTML = `<span>${verb} ${name}</span><span class="seat-teen">${teen}</span>`;
-    btn.onclick = () =>
-      send({
-        type: "night_action",
-        stepId: night.stepId!,
-        action: { kind: "target", seatIndex },
-      });
-    grid.appendChild(btn);
+    for (const seatIndex of night.legalTargets) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const seat = publicState.seats[seatIndex];
+      const teen = seat?.teenId ?? "";
+      const name = seatLabel(seatIndex);
+      btn.innerHTML = `<span>${verb} ${name}</span><span class="seat-teen">${teen}</span>`;
+      btn.onclick = () =>
+        send({
+          type: "night_action",
+          stepId: night.stepId!,
+          action: { kind: "target", seatIndex },
+        });
+      grid.appendChild(btn);
+    }
+    nightActions.appendChild(grid);
   }
-  nightActions.appendChild(grid);
 
   if (night.seerResult) {
     const reveal = document.createElement("p");
@@ -1536,6 +1605,11 @@ function runVoteUiPreview(): boolean {
       votesEligible: 8,
       lastVoteTally: null,
     },
+    night: {
+      covenKillActive: false,
+      covenVotesSubmitted: 0,
+      covenVotesEligible: 0,
+    },
   };
   privateState = {
     type: "private_state",
@@ -1549,6 +1623,8 @@ function runVoteUiPreview(): boolean {
       canPass: false,
       covenAllySeatIndices: [],
       seerResult: null,
+      covenKillVoteLocked: false,
+      myCovenKillTarget: null,
     },
     day: { voteLocked: false, myVoteTarget: null },
   };

@@ -73,17 +73,36 @@ export const TEEN_DISPLAY_NAMES: Record<TeenId, string> = {
   T12: "Derek",
 };
 
-/** Fixed 8-player deck — docs/roles.md#default-deck-v1--8-players-only */
+/** @deprecated use buildV1RoleDeck — fixed deck kept for legacy tests */
 export const V1_ROLE_DECK: readonly RoleId[] = [
-  "wayfarer",
   "wayfarer",
   "wayfarer",
   "wayfarer",
   "herbalist",
   "seer",
+  "constable",
   "witch",
   "witch",
 ];
+
+/** Always in the 8-player deal (display: Minister). */
+export const V1_MINISTER_ROLE_ID: RoleId = "constable";
+
+/**
+ * Two roles drawn at random each match (remaining pilgrim slots are Wayfarers).
+ * Night mechanics in code: herbalist, seer — others wake when implemented.
+ */
+export const V1_SPECIALTY_ROLE_POOL: readonly RoleId[] = [
+  "herbalist",
+  "seer",
+  "bulwark",
+  "witchfinder",
+  "elder",
+  "binder",
+  "confessor",
+  "two_witness",
+  "nymph",
+] as const;
 
 export const ROLE_FACTION: Record<RoleId, Faction> = {
   wayfarer: "pilgrim",
@@ -130,7 +149,7 @@ export const ROLE_DISPLAY: Record<RoleId, string> = {
   elder: "Elder",
   binder: "Stockade Binder",
   confessor: "Confessor",
-  constable: "Constable",
+  constable: "Minister",
   two_witness: "Two-by-Two Witness",
   pretender: "False Convert",
   lone_heretic: "Lone Heretic",
@@ -180,7 +199,7 @@ export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [
 ];
 
 export const SEMI_OPEN_LOBBY_HINT =
-  "This circle includes a Seer and Sister of Salves.";
+  "The Minister rides with you. Two other callings are hidden in the fog.";
 
 /** Attic circle — docs/design/character-seat-angles.md · design/references/room.md */
 export const TILE_PX = 16;

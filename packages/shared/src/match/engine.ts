@@ -38,6 +38,8 @@ export type MatchEngineState = {
   /** Discussion vs vote within day phase */
   dayVoteOpen: boolean;
   lastNightRitualFailed: boolean;
+  /** Witches lock a kill vote once per coven_kill step */
+  covenKillVoteLocked: Set<number>;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -76,6 +78,7 @@ export class MatchEngine {
       phaseEndsAtMs: null,
       dayVoteOpen: false,
       lastNightRitualFailed: false,
+      covenKillVoteLocked: new Set(),
     };
   }
 
@@ -204,6 +207,7 @@ export class MatchEngine {
   beginNight(): void {
     this.state.phase = "night";
     this.state.nightActions = emptyNightActions();
+    this.state.covenKillVoteLocked = new Set();
     this.state.nightStepIndex = -1;
     this.state.nightSteps = buildNightStepsForDeck(
       rolesInDeck(this.state.seats),
@@ -254,13 +258,12 @@ export class MatchEngine {
     }
     if (step.kind === "coven_kill") {
       if (seat.roleId !== "witch") return "not_eligible";
-      if (action.kind === "pass") {
-        this.state.nightActions.covenVotes.set(seat.seatIndex, null);
-      } else {
-        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "witch");
-        if (!legal.includes(action.seatIndex)) return "illegal_target";
-        this.state.nightActions.covenVotes.set(seat.seatIndex, action.seatIndex);
-      }
+      if (this.state.covenKillVoteLocked.has(seat.seatIndex)) return "vote_locked";
+      if (action.kind === "pass") return "must_vote";
+      const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "witch");
+      if (!legal.includes(action.seatIndex)) return "illegal_target";
+      this.state.nightActions.covenVotes.set(seat.seatIndex, action.seatIndex);
+      this.state.covenKillVoteLocked.add(seat.seatIndex);
       return null;
     }
     if (step.kind !== "role_wake") return "not_eligible";
@@ -428,6 +431,20 @@ export class MatchEngine {
     return this.state.seats
       .filter((s) => s.alive && s.roleId === "witch" && s.seatIndex !== forSeatIndex)
       .map((s) => s.seatIndex);
+  }
+
+  covenKillVoteProgress(): { submitted: number; eligible: number } {
+    const eligible = this.state.seats.filter(
+      (s) => s.alive && s.roleId === "witch"
+    ).length;
+    return {
+      submitted: this.state.covenKillVoteLocked.size,
+      eligible,
+    };
+  }
+
+  currentNightStepKind(): import("../constants.js").NightStep["kind"] | null {
+    return this.currentNightStep()?.step.kind ?? null;
   }
 
   isPlayerEligibleForCurrentNightStep(playerId: string): boolean {

@@ -27,6 +27,14 @@ function mockSeats(): InternalSeat[] {
 }
 
 describe("resolveCovenKillTarget", () => {
+  it("allows one kill when both witches agree", () => {
+    const seats = mockSeats();
+    const votes = new Map<number, number | null>();
+    votes.set(4, 0);
+    votes.set(7, 0);
+    expect(resolveCovenKillTarget(seats, votes)).toBe(0);
+  });
+
   it("requires majority among coven", () => {
     const seats = mockSeats();
     const votes = new Map<number, number | null>();

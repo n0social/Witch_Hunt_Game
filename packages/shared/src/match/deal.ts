@@ -1,6 +1,7 @@
 import {
   ALL_TEEN_IDS,
-  V1_ROLE_DECK,
+  V1_MINISTER_ROLE_ID,
+  V1_SPECIALTY_ROLE_POOL,
   type RoleId,
   type TeenId,
 } from "../constants.js";
@@ -13,6 +14,26 @@ export function shuffle<T>(arr: readonly T[], rng: () => number = Math.random): 
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+/**
+ * 8-player composition: 2 witches, 1 Minister, 2 random specialties, 3 Wayfarers.
+ */
+export function buildV1RoleDeck(rng: () => number = Math.random): RoleId[] {
+  const specialties = shuffle([...V1_SPECIALTY_ROLE_POOL], rng).slice(0, 2);
+  const roles: RoleId[] = [
+    "witch",
+    "witch",
+    V1_MINISTER_ROLE_ID,
+    ...specialties,
+    "wayfarer",
+    "wayfarer",
+    "wayfarer",
+  ];
+  if (roles.length !== 8) {
+    throw new Error(`buildV1RoleDeck: expected 8 roles, got ${roles.length}`);
+  }
+  return shuffle(roles, rng);
 }
 
 /**
@@ -36,7 +57,7 @@ export function dealRandomizedPlacement(
   }
 
   const playersOnSeats = shuffle(entrants, rng);
-  const roles = shuffle([...V1_ROLE_DECK], rng);
+  const roles = buildV1RoleDeck(rng);
   const teens = shuffle([...ALL_TEEN_IDS], rng).slice(0, seats.length) as TeenId[];
 
   for (let i = 0; i < seats.length; i++) {
