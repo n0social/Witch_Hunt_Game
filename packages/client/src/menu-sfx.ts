@@ -1,6 +1,6 @@
 /** Short 8-bit UI clicks — any button outside the match stage. */
 
-import { INGAME_CHAT_NOTIFY_VOLUME, MENU_CLICK_VOLUME } from "./audio-volumes.js";
+import { MENU_CLICK_VOLUME } from "./audio-volumes.js";
 
 const MENU_CLICK_SRC = "/audio/menu-click.wav";
 
@@ -8,21 +8,12 @@ const MENU_CLICK_SRC = "/audio/menu-click.wav";
 const INGAME_CLICK_ROOTS =
   "#shell-match, #match-menu-dialog, #match-leave-dialog";
 
-function playOneShot(volume: number): void {
+export function playMenuClick(): void {
   const el = new Audio(MENU_CLICK_SRC);
-  el.volume = volume;
+  el.volume = MENU_CLICK_VOLUME;
   void el.play().catch(() => {
     /* gesture or missing asset */
   });
-}
-
-export function playMenuClick(): void {
-  playOneShot(MENU_CLICK_VOLUME);
-}
-
-/** Short “dud” when a player chat line arrives in-match (lobby / graveyard). */
-export function playIngameChatNotify(): void {
-  playOneShot(INGAME_CHAT_NOTIFY_VOLUME);
 }
 
 export function installShellButtonClickSounds(): void {
