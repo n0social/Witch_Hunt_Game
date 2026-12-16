@@ -17,6 +17,8 @@ import {
   type DevvitMatchStateSnapshot,
 } from "@witch-hunt/shared";
 import type { ClientMessage } from "@witch-hunt/shared";
+import { validateDisplayName } from "@witch-hunt/shared";
+import { readStoredDisplayName } from "../display-name-storage.js";
 import type {
   InitResponse,
   JoinLobbyResponse,
@@ -62,10 +64,16 @@ export function createDevvitMatchTransport(): MatchTransport & {
     },
     async initSession() {
       const init = await this.init();
+      let displayName = init.displayName;
+      const stored = readStoredDisplayName();
+      if (stored) {
+        const parsed = validateDisplayName(stored);
+        if (parsed.ok) displayName = parsed.name;
+      }
       return {
         matchId: init.postId,
         postId: init.postId,
-        displayName: init.displayName,
+        displayName,
         seatsFilled: init.seatsFilled,
         seatsMax: init.seatsMax,
       };

@@ -56,7 +56,7 @@ body {
 
 .devvit-seat-ring {
   width: min(100%, 20rem);
-  margin: 0.25rem 0;
+  margin: 0.5rem 0;
 }
 
 .vote-seat-grid {
@@ -113,6 +113,46 @@ body {
 
 .devvit-seat-initial {
   pointer-events: none;
+}
+
+.vote-tile--has-sprite {
+  overflow: hidden;
+  padding: 0;
+  min-height: 2.75rem;
+  min-width: 2.25rem;
+  background: #1a1218;
+}
+
+.devvit-seat-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 2.5rem;
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.devvit-global-chat {
+  width: min(100%, 22rem);
+  margin-top: 0.5rem;
+  text-align: left;
+}
+
+.devvit-global-chat-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+}
+
+.devvit-global-chat-hint {
+  margin: 0 0 0.35rem;
+  font-size: 0.58rem;
+}
+
+.devvit-global-chat-error {
+  color: #ffb0b0;
+  font-size: 0.6rem;
 }
 
 .devvit-chat {
@@ -176,6 +216,107 @@ input.display-name {
 
 .seats {
   font-size: 0.8rem;
+}
+
+.devvit-splash-shell {
+  position: relative;
+}
+
+.devvit-splash-feedback {
+  position: fixed;
+  top: max(0.45rem, env(safe-area-inset-top, 0px));
+  right: max(0.45rem, env(safe-area-inset-right, 0px));
+  z-index: 4;
+  font-size: 0.62rem;
+  color: var(--wh-muted);
+  text-decoration: underline;
+}
+
+.devvit-splash-feedback:hover {
+  color: var(--wh-cream);
+}
+
+.devvit-splash-name {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--wh-cream);
+}
+
+.devvit-splash-name strong {
+  color: var(--wh-gold);
+  font-weight: inherit;
+  letter-spacing: 0.04em;
+}
+
+.devvit-splash-init-error {
+  color: #ffb0b0;
+}
+
+.devvit-intro-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: min(16rem, 90vw);
+  margin-top: 0.25rem;
+}
+
+.settings-dialog {
+  border: 3px solid var(--wh-border);
+  padding: 1rem 1.15rem;
+  max-width: min(92vw, 20rem);
+  background: var(--wh-bg);
+  color: var(--wh-cream);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.settings-dialog::backdrop {
+  background: rgba(8, 6, 12, 0.72);
+}
+
+.settings-dialog h2 {
+  margin: 0 0 0.65rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+}
+
+.settings-form {
+  margin: 0;
+  text-align: left;
+}
+
+.settings-audio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.settings-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.68rem;
+}
+
+.settings-name-row .display-name {
+  width: 100%;
+}
+
+.settings-name-error {
+  margin: 0 0 0.5rem;
+  color: #ffb0b0;
+  font-size: 0.62rem;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
 
 .intro-version-code {

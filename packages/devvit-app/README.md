@@ -33,7 +33,7 @@ npm run launch       # deploy + devvit publish (review)
 | Path | Role |
 | --- | --- |
 | `devvit.json` | Post entrypoints (`splash.html`, `game.html`), server bundle, Redis + realtime permissions |
-| `src/client/` | Splash + expanded match UI (`game.tsx`, `useMatchClient`) |
+| `src/client/` | Splash + expanded match UI (`splash.tsx`, `game.tsx`, `useMatchClient`) |
 | `src/client/transport/match-transport.ts` | `createDevvitMatchTransport()` implementing shared `MatchTransport` |
 | `src/server/` | Hono lobby + match APIs; Redis `MatchEngine` when 8/8 |
 | `src/server/core/match-authority.ts` | Lobby seal, timer advance, save + realtime broadcast |
@@ -84,6 +84,10 @@ Set `WITCH_HUNT_WEB_ORIGIN` (default `https://witchhunt.duckdns.org`; `0` / `off
 | Rate limit `match_presence` | 15 / 60s | `match/presence` (30s client heartbeat) |
 
 Counters use **Redis** `incrBy` + `expire` (fixed window); on Redis errors the limiter falls back to in-process sliding windows. Errors return `{ status: "error", message, code? }` with HTTP **429** (`rate_limited`), **413** (`body_too_large` / `message_too_large`), or **400** (`bad_json`).
+
+### Splash (`splash.html`)
+
+Compact intro shell before expand: **`GET /api/init`** prefills the Reddit-validated display name (overrides via **Settings** → `localStorage` key `wh-devvit-display-name`, read on game expand in `createDevvitMatchTransport().initSession`). Audio mute uses `match-audio` (`wh-devvit-audio-muted`), shared with the expanded lobby.
 
 ## Moderator setup
 
