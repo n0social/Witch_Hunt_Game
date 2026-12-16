@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -35,9 +36,53 @@ FACE_H_RATIO = 0.42
 FACE_W_RATIO = 0.74
 OUT_PX = 128
 
+# Remove grey/white mattes left from background removal on sliced sprites.
+FRINGE_LUM_MIN = 210
+FRINGE_SAT_MAX = 42
+FRINGE_SOLID_LUM_MIN = 225
+FRINGE_SOLID_SAT_MAX = 32
+
+
+def defringe_rgba(im: Image.Image) -> Image.Image:
+    """Drop near-white / low-saturation halos; preserve colored pixels and hair."""
+    arr = np.array(im.convert("RGBA"), dtype=np.uint8)
+    r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
+    mx = np.maximum(np.maximum(r, g), b)
+    mn = np.minimum(np.minimum(r, g), b)
+    sat = mx - mn
+
+    visible = a > 0
+    fringe = visible & (
+        ((mx >= FRINGE_SOLID_LUM_MIN) & (sat <= FRINGE_SOLID_SAT_MAX))
+        | ((mx >= FRINGE_LUM_MIN) & (sat <= FRINGE_SAT_MAX) & (a < 255))
+    )
+    arr[fringe, 3] = 0
+
+    # Shave 1px light rims still touching transparency.
+    a2 = arr[..., 3]
+    vis = a2 > 0
+    if vis.any():
+        pad = np.pad(a2, 1, mode="constant", constant_values=0)
+        touch_clear = (
+            (pad[0:-2, 1:-1] == 0)
+            | (pad[2:, 1:-1] == 0)
+            | (pad[1:-1, 0:-2] == 0)
+            | (pad[1:-1, 2:] == 0)
+        )
+        border = vis & touch_clear
+        light_border = border & (mx >= 195) & (sat <= 55)
+        arr[light_border, 3] = 0
+
+    rgb = arr[..., :3].astype(np.float32)
+    alpha = arr[..., 3].astype(np.float32) / 255.0
+    premul = rgb * alpha[..., np.newaxis]
+    arr[..., :3] = np.clip(np.round(premul), 0, 255).astype(np.uint8)
+
+    return Image.fromarray(arr)
+
 
 def extract_face(src: Image.Image) -> Image.Image:
-    im = src.convert("RGBA")
+    im = defringe_rgba(src.convert("RGBA"))
     bbox = im.getbbox()
     if not bbox:
         return im
@@ -59,7 +104,7 @@ def extract_face(src: Image.Image) -> Image.Image:
     ox = (OUT_PX - nw) // 2
     oy = max(0, (OUT_PX - nh) // 2 - int(OUT_PX * 0.06))
     canvas.paste(resized, (ox, oy), resized)
-    return canvas
+    return defringe_rgba(canvas)
 
 
 def main() -> None:
