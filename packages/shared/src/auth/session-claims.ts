@@ -19,7 +19,10 @@ export function isSessionClaims(value: unknown): value is SessionClaims {
   return (
     typeof o.playerId === "string" &&
     typeof o.displayName === "string" &&
-    (o.platform === "facebook" || o.platform === "reddit" || o.platform === "dev") &&
+    (o.platform === "facebook" ||
+      o.platform === "reddit" ||
+      o.platform === "dev" ||
+      o.platform === "web") &&
     typeof o.exp === "number"
   );
 }
