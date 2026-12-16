@@ -224,10 +224,12 @@ describe("Dev mechanics", () => {
       engine.join(i === 0 ? "sky" : `bot-${i}`, `P${i}`);
     }
     engine.devStartMatchWithBots();
+    const skySeat = engine.state.seats.find((s) => s.playerId === "sky");
+    expect(skySeat).toBeDefined();
     engine.devSetPlayerRole("sky", "constable");
-    const journal = engine.playerJournalForSeat(0)!;
+    const journal = engine.playerJournalForSeat(skySeat!.seatIndex)!;
     expect(journal[0]).toContain("Your role is the Minister");
-    expect(engine.state.seats[0]?.roleId).toBe("constable");
+    expect(skySeat!.roleId).toBe("constable");
   });
 });
 
