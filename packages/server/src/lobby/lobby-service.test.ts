@@ -20,6 +20,14 @@ describe("LobbyService", () => {
     if (!ninth.ok) expect(ninth.code).toBe("not_lobby");
   });
 
+  it("scales pool target toward max when joinable slots run low", async () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    service.ensureOpenLobbyPool(3);
+    const target = service.computeOpenLobbyPoolTarget(10, 32);
+    expect(target).toBeGreaterThan(10);
+  });
+
   it("stocks an open lobby pool for the browser", () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);

@@ -9,6 +9,12 @@ import {
 import { signJoinToken } from "../auth/join-token.js";
 import { MatchRoom, type MatchRoomAuth } from "../match-room.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
+import {
+  DEFAULT_OPEN_LOBBY_POOL_MAX,
+  DEFAULT_OPEN_LOBBY_POOL_MIN,
+  desiredOpenLobbyPoolTarget,
+  openLobbyPoolCounts,
+} from "./open-lobby-pool.js";
 
 export type CreateLobbyResult = { lobbyId: string };
 
@@ -163,7 +169,7 @@ export class LobbyService {
    * Keep at least `target` joinable lobbies (lobby phase, not full) for the browser UI.
    * Creates empty rooms until the pool is stocked.
    */
-  ensureOpenLobbyPool(target = 10): number {
+  ensureOpenLobbyPool(target = DEFAULT_OPEN_LOBBY_POOL_MIN): number {
     const capped = Math.min(64, Math.max(1, Math.floor(target)));
     const open = this.listOpenLobbies(64);
     const joinable = open.filter((row) => row.fillCount < LOBBY_SIZE);
@@ -173,6 +179,24 @@ export class LobbyService {
       created += 1;
     }
     return created;
+  }
+
+  /** Demand-aware pool size (between min and max joinable empty tables). */
+  computeOpenLobbyPoolTarget(
+    min = DEFAULT_OPEN_LOBBY_POOL_MIN,
+    max = DEFAULT_OPEN_LOBBY_POOL_MAX
+  ): number {
+    const open = this.listOpenLobbies(64);
+    const { joinable, activeFilling } = openLobbyPoolCounts(open);
+    return desiredOpenLobbyPoolTarget(joinable, activeFilling, min, max);
+  }
+
+  replenishOpenLobbyPool(
+    min = DEFAULT_OPEN_LOBBY_POOL_MIN,
+    max = DEFAULT_OPEN_LOBBY_POOL_MAX
+  ): { target: number; created: number } {
+    const target = this.computeOpenLobbyPoolTarget(min, max);
+    return { target, created: this.ensureOpenLobbyPool(target) };
   }
 
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */

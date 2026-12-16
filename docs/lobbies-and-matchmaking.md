@@ -47,6 +47,16 @@ Engine phase after Deal: `night` / `dawn` / `day` / `ended` ([implementation.md]
 
 ## Queue vs invite models
 
+### Open lobby browser pool
+
+| Setting | Default | Behavior |
+| --- | ---: | --- |
+| `OPEN_LOBBY_POOL_MIN` | 10 | Target empty/joinable tables when load is low |
+| `OPEN_LOBBY_POOL_MAX` | 32 | Ceiling when joinable slots drop below min or more than min tables are actively filling |
+| Tick | 15s | `replenishOpenLobbyPool` on interval **and** after each successful `POST …/join` |
+
+Legacy env `OPEN_LOBBY_POOL_SIZE` maps to **min**.
+
 ### Production v1 (recommended mix)
 
 | Mode | Use case | Behavior |

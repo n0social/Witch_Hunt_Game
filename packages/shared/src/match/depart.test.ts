@@ -50,7 +50,7 @@ describe("playerDeparted", () => {
     expect(engine.state.seats.filter((s) => s.playerId).length).toBe(1);
   });
 
-  it("v3 deal includes witch×2 and one coven specialty", () => {
+  it("v3 deal includes witch×2 and one coven +1 (adept or False Convert)", () => {
     const engine = new MatchEngine("m-v3-deal", {
       instantTimers: true,
       deckVersion: "v3",
@@ -58,7 +58,10 @@ describe("playerDeparted", () => {
     fillV3Match(engine, seqRand([0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77, 0.88]));
     const roles = engine.state.seats.map((s) => s.roleId);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
-    expect(roles.filter((r) => r && V3_BAD_SPECIALTY_POOL.includes(r)).length).toBe(1);
+    const plusOne =
+      roles.filter((r) => r && V3_BAD_SPECIALTY_POOL.includes(r)).length +
+      roles.filter((r) => r === "pretender").length;
+    expect(plusOne).toBe(1);
   });
 
   it("v3: both witches leaving does not pilgrim-win while coven adept remains", () => {

@@ -30,11 +30,20 @@ export type ApiDeps = {
   registry: RoomRegistry;
   universalChat: UniversalChatHub;
   joinTokenSecret: string;
+  /** Top up open lobby pool after a successful seat join */
+  onLobbyJoined?: () => void;
 };
 
 export function createApiHandler(deps: ApiDeps) {
-  const { lobbies, matchmaking, sessions, registry, universalChat, joinTokenSecret } =
-    deps;
+  const {
+    lobbies,
+    matchmaking,
+    sessions,
+    registry,
+    universalChat,
+    joinTokenSecret,
+    onLobbyJoined,
+  } = deps;
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -323,6 +332,7 @@ export function createApiHandler(deps: ApiDeps) {
         seatIndex: result.seatIndex,
         wsUrl: result.wsUrl,
       });
+      onLobbyJoined?.();
       return true;
     }
 

@@ -46,10 +46,18 @@ if (MATCH_ID_LEGACY) {
 }
 lobbyService.ensureDevMechanicsLobby();
 
-const OPEN_LOBBY_POOL_SIZE = Math.min(
+const OPEN_LOBBY_POOL_MIN = Math.min(
   64,
-  Math.max(1, Number(process.env.OPEN_LOBBY_POOL_SIZE ?? 10))
+  Math.max(1, Number(process.env.OPEN_LOBBY_POOL_MIN ?? process.env.OPEN_LOBBY_POOL_SIZE ?? 10))
 );
+const OPEN_LOBBY_POOL_MAX = Math.min(
+  64,
+  Math.max(OPEN_LOBBY_POOL_MIN, Number(process.env.OPEN_LOBBY_POOL_MAX ?? 32))
+);
+
+function replenishOpenLobbyPool(): { target: number; created: number } {
+  return lobbyService.replenishOpenLobbyPool(OPEN_LOBBY_POOL_MIN, OPEN_LOBBY_POOL_MAX);
+}
 
 const universalChat = new UniversalChatHub();
 
@@ -60,6 +68,7 @@ const handleApi = createApiHandler({
   registry,
   universalChat,
   joinTokenSecret: JOIN_TOKEN_SECRET,
+  onLobbyJoined: replenishOpenLobbyPool,
 });
 
 const httpServer = createServer(async (req, res) => {
@@ -192,7 +201,7 @@ setInterval(() => {
 
 const LOBBY_POOL_TICK_MS = 15_000;
 setInterval(() => {
-  lobbyService.ensureOpenLobbyPool(OPEN_LOBBY_POOL_SIZE);
+  replenishOpenLobbyPool();
 }, LOBBY_POOL_TICK_MS);
 
 httpServer.listen(PORT, () => {
@@ -210,9 +219,9 @@ httpServer.listen(PORT, () => {
       `Night silhouettes incomplete (${assetAudit.summary.silhouettesPresent}/${assetAudit.summary.silhouettesExpected}) — client falls back to day sprites`
     );
   }
-  const seeded = lobbyService.ensureOpenLobbyPool(OPEN_LOBBY_POOL_SIZE);
+  const seeded = replenishOpenLobbyPool();
   console.log(
-    `Open lobby pool: target=${OPEN_LOBBY_POOL_SIZE} created=${seeded} joinable=${lobbyService.listOpenLobbies(OPEN_LOBBY_POOL_SIZE).length}`
+    `Open lobby pool: min=${OPEN_LOBBY_POOL_MIN} max=${OPEN_LOBBY_POOL_MAX} target=${seeded.target} created=${seeded.created} joinable=${lobbyService.listOpenLobbies(OPEN_LOBBY_POOL_MAX).length}`
   );
   console.log(`Witch Hunt match server listening on :${PORT} worker=${registry.workerId()}`);
   console.log(`REST  POST /api/auth/session, /api/matchmaking/enqueue, /api/lobbies`);
