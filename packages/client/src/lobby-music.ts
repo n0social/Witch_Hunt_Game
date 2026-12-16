@@ -79,3 +79,17 @@ export function syncLobbyMusicForShell(view: PreMatchShell | "match"): void {
     void playLobbyMusic();
   }
 }
+
+/** Browsers block audio until a gesture; wire once for the whole pre-match shell. */
+export function installLobbyMusicGestureUnlock(): void {
+  const onGesture = (): void => {
+    unlockLobbyMusic();
+    void resumeLobbyMusicForPreMatch();
+  };
+  document.addEventListener("pointerdown", onGesture, {
+    capture: true,
+    passive: true,
+    once: true,
+  });
+  document.addEventListener("keydown", onGesture, { capture: true, once: true });
+}

@@ -9,6 +9,7 @@ import type {
 import {
   isLobbyMusicMuted,
   setLobbyMusicMuted,
+  installLobbyMusicGestureUnlock,
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
@@ -22,7 +23,6 @@ import {
   stageBackgroundCoverRect,
   displaySeatIndex,
   stageSeatPixel,
-  teenPortraitKey,
   teenSpriteKey,
   teenSilhouetteKey,
   validateDisplayName,
@@ -145,7 +145,6 @@ const shellChatInput = document.getElementById("shell-chat-input") as HTMLInputE
 const shellChatNameHint = document.getElementById("shell-chat-name-hint")!;
 const shellChatChannel = document.getElementById("shell-chat-channel")!;
 const shellBackBtn = document.getElementById("shell-back-btn") as HTMLButtonElement;
-const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchChatStack = document.getElementById("match-chat-stack")!;
 const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
 const matchChatLog = document.getElementById("match-chat-log")!;
@@ -1650,85 +1649,6 @@ function updatePhaseBanner(): void {
   phaseBannerText.textContent = bannerForPhase();
 }
 
-function portraitClassesForPhase(): string[] {
-  const classes: string[] = [];
-  if (!publicState) return classes;
-
-  const meIdx = privateState?.seatIndex;
-  const me =
-    meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
-  const teenId = (me?.teenId ?? privateState?.teenId ?? "T01") as TeenId;
-
-  if (me && !me.alive) {
-    classes.push("is-ghost");
-    return classes;
-  }
-
-  if (publicState.phase === "night" && privateState?.night.stepId) {
-    classes.push("is-role");
-  } else if (publicState.phase === "night") {
-    classes.push("is-night-silhouette");
-  } else {
-    // day / dawn / lobby — full teen color
-    classes.push(`teen-${teenId}`);
-  }
-  return classes;
-}
-
-function applyPortraitFill(el: HTMLElement): void {
-  const seatIdx = privateState?.seatIndex;
-  const me =
-    seatIdx !== null && seatIdx !== undefined
-      ? publicState?.seats[seatIdx]
-      : undefined;
-  const teenId = (privateState?.teenId ?? me?.teenId ?? null) as TeenId | null;
-  const img = el.querySelector<HTMLImageElement>(".portrait-teen-img");
-
-  el.className = "intro-portrait-fill";
-  for (const c of portraitClassesForPhase()) {
-    el.classList.add(c);
-  }
-
-  if (!teenId || !img) {
-    el.style.background = "#2a2233";
-    if (img) {
-      img.removeAttribute("src");
-      img.hidden = true;
-    }
-    return;
-  }
-
-  img.hidden = false;
-  const displaySeat =
-    seatIdx !== null && seatIdx !== undefined
-      ? displaySeatIndex(seatIdx)
-      : 1;
-  const portraitPath = `/${teenPortraitKey(teenId)}`;
-  const fallbackPath = `/${teenSpriteKey(teenId, displaySeat)}`;
-  img.onerror = () => {
-    if (img.dataset.fallbackApplied === "1") return;
-    img.dataset.fallbackApplied = "1";
-    img.src = fallbackPath;
-  };
-  img.dataset.fallbackApplied = "0";
-  img.src = portraitPath;
-  img.alt = TEEN_DISPLAY_NAMES[teenId] ?? teenId;
-
-  if (
-    !el.classList.contains("is-ghost") &&
-    !el.classList.contains("is-role") &&
-    !el.classList.contains("is-night-silhouette")
-  ) {
-    el.style.background = TEEN_COLORS[teenId] ?? "#6b8cce";
-  } else {
-    el.style.background = "#1a1420";
-  }
-}
-
-function renderPortraitSlots(): void {
-  applyPortraitFill(introPortraitFill);
-}
-
 function renderWaitingLobby(): void {
   if (!publicState || publicState.phase !== "lobby") {
     lobbyWaitingPanel.hidden = true;
@@ -1756,7 +1676,6 @@ function render(): void {
     readyBtn.hidden = true;
     updateChatStatus();
     renderCircle();
-    renderPortraitSlots();
     return;
   }
   readyBtn.hidden = true;
@@ -1764,10 +1683,8 @@ function render(): void {
   renderNight();
   renderVoteAbilityPanel();
   renderCircle();
-  renderPortraitSlots();
 }
 
-introPortraitFill.style.background = TEEN_COLORS.T01;
 matchChatInput.disabled = false;
 if (hasValidDisplayName()) {
   syncDisplayNameInputs(activeDisplayName);
@@ -1899,6 +1816,7 @@ function runVoteUiPreview(): boolean {
 }
 
 installShellButtonClickSounds();
+installLobbyMusicGestureUnlock();
 
 if (playerToken && lobbyId) {
   connect();
