@@ -70,15 +70,33 @@ function ensureStoredPlayerId(): string {
 
 const playerId = ensureStoredPlayerId();
 
+function readStoredDisplayNameFrom(storage: Storage): string | null {
+  const keys = [LEGACY_DISPLAY_NAME_KEY, DISPLAY_NAME_STORAGE_KEY];
+  for (const key of keys) {
+    const v = storage.getItem(key)?.trim();
+    if (!v) continue;
+    const p = validateDisplayName(v);
+    if (p.ok) return p.name;
+  }
+  return null;
+}
+
 function loadStoredDisplayName(): string | null {
   try {
-    const keys = [DISPLAY_NAME_STORAGE_KEY, LEGACY_DISPLAY_NAME_KEY];
-    for (const key of keys) {
-      const v = sessionStorage.getItem(key)?.trim();
-      if (!v) continue;
-      const p = validateDisplayName(v);
-      if (p.ok) return p.name;
+    let fromLocal: string | null = null;
+    let fromSession: string | null = null;
+    try {
+      fromLocal = readStoredDisplayNameFrom(localStorage);
+    } catch {
+      /* ignore */
     }
+    try {
+      fromSession = readStoredDisplayNameFrom(sessionStorage);
+    } catch {
+      /* ignore */
+    }
+    const best = fromLocal ?? fromSession;
+    if (best) return best;
     if (stored?.displayName) {
       const p = validateDisplayName(stored.displayName);
       if (p.ok) return p.name;
@@ -251,22 +269,39 @@ function hasValidDisplayName(): boolean {
 }
 
 function persistDisplayName(name: string): void {
-  try {
-    sessionStorage.setItem(DISPLAY_NAME_STORAGE_KEY, name);
-    sessionStorage.removeItem(LEGACY_DISPLAY_NAME_KEY);
-  } catch {
-    /* ignore */
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      store.setItem(LEGACY_DISPLAY_NAME_KEY, name);
+      store.setItem(DISPLAY_NAME_STORAGE_KEY, name);
+    } catch {
+      /* ignore */
+    }
   }
   const session = loadLobbySession();
   if (session) {
     saveLobbySession({ ...session, displayName: name });
   }
   updateShellChatCompose();
+  syncUniversalChatForDisplayName();
 }
 
 function reconnectUniversalChat(): void {
   if (activePlayerToken && activeLobbyId) return;
   disconnectUniversalChat();
+  ensureUniversalChat();
+}
+
+/** Ensure global chat knows the saved display name (connect URL or profile_update). */
+function syncUniversalChatForDisplayName(): void {
+  if (activePlayerToken && activeLobbyId) return;
+  if (currentShell === "match") return;
+  if (!hasValidDisplayName()) return;
+  if (universalChatSocket?.readyState === WebSocket.OPEN) {
+    if (!sendUniversalProfileUpdate(activeDisplayName)) {
+      reconnectUniversalChat();
+    }
+    return;
+  }
   ensureUniversalChat();
 }
 
@@ -477,6 +512,9 @@ function showShell(view: ShellView): void {
   updateShellChatCompose();
   updateShellBackButton();
   syncLobbyMusicForShell(view);
+  if (view !== "match") {
+    syncUniversalChatForDisplayName();
+  }
 }
 
 function showIntroShell(): void {
@@ -1817,5 +1855,9 @@ if (playerToken && lobbyId) {
   /* dev vote UI preview */
 } else {
   showIntroShell();
-  ensureUniversalChat();
+  if (hasValidDisplayName()) {
+    reconnectUniversalChat();
+  } else {
+    ensureUniversalChat();
+  }
 }
