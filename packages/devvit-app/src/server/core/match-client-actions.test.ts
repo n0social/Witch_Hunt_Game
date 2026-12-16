@@ -8,6 +8,9 @@ import {
 } from "@witch-hunt/shared";
 import { applyClientMessageOnEngine } from "./match-client-actions.js";
 
+/** Fixed RNG so CI and local runs see the same deal / night outcomes. */
+const TEST_RNG = () => 0.37;
+
 function fillLobby(engine: MatchEngine): string[] {
   const ids: string[] = [];
   for (let i = 0; i < LOBBY_SIZE; i++) {
@@ -16,7 +19,7 @@ function fillLobby(engine: MatchEngine): string[] {
     expect(seat).not.toBeNull();
     ids.push(id);
   }
-  if (engine.state.phase === "lobby") engine.forceDeal();
+  if (engine.state.phase === "lobby") engine.forceDeal(TEST_RNG);
   return ids;
 }
 
@@ -63,10 +66,28 @@ describe("applyClientMessageOnEngine", () => {
     skipIntroDay(engine);
     finishNight(engine);
     expect(engine.state.dayVoteOpen).toBe(true);
-    const voter = ids[0]!;
-    const r = applyClientMessageOnEngine(engine, voter, {
+
+    const voterId = ids.find((id) => {
+      const seat = engine.seatByPlayer(id);
+      return (
+        seat &&
+        seat.alive &&
+        !seat.voteSilenced &&
+        !seat.voteBound &&
+        engine.state.phase === "day" &&
+        engine.state.dayVoteOpen
+      );
+    });
+    expect(voterId).toBeDefined();
+    const voterSeat = engine.seatByPlayer(voterId!)!;
+    const targetSeat = engine.state.seats.find(
+      (s) => s.alive && s.seatIndex !== voterSeat.seatIndex
+    );
+    expect(targetSeat).toBeDefined();
+
+    const r = applyClientMessageOnEngine(engine, voterId!, {
       type: "day_vote",
-      targetSeatIndex: 1,
+      targetSeatIndex: targetSeat!.seatIndex,
     });
     expect(r.ok).toBe(true);
   });
