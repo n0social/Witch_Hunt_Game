@@ -13,80 +13,69 @@ export type RolePlayerBrief = {
 
 const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   wayfarer: {
-    description: "You walk with the host and trust the light. Watch faces, speak your mind, and join the day vote.",
+    description: "Walk with the host, watch faces, and join the day vote.",
     votingNotes: [],
   },
   doubter: {
-    description: "You swore this was only a story — same road as any Wayfarer, with a skeptic's tongue.",
+    description: "A skeptic on the pilgrim road — same vote as any Wayfarer.",
     votingNotes: [],
   },
   herbalist: {
-    description:
-      "Sister of Salves: once per match on the first night, shield one pilgrim from a single Coven kill.",
+    description: "First night only: shield one pilgrim from a single Coven kill (once per match).",
     votingNotes: [],
   },
   seer: {
-    description:
-      "Once per match on the first night, inspect one soul; the sanctum answers with a hint, not a name.",
+    description: "First night only: inspect one soul for a hint, not a name (once per match).",
     votingNotes: [],
   },
   witch: {
-    description: "You are Coven.",
+    description: "You are Coven. Vote with your sisters to kill each night.",
     votingNotes: [],
   },
   matriarch: {
-    description:
-      "Coven Mother — silence one player each night for the next vote day; then join the shared witch kill vote.",
+    description: "Each night: silence one player for the next vote day, then join the coven kill vote.",
     votingNotes: [],
   },
   false_witness: {
     description:
-      "False Witness — Coven's +1 masquerade seat. You win when Coven wins; you do not see which players are the witches.",
+      "Coven +1 masquerade. You win with Coven but do not know who the real witches are.",
     votingNotes: [
-      "Night: read the witches' private coven chat; you cannot send or join the real kill vote.",
-      "Day: burn-vote with the circle to blend in (your alignment is Coven for win checks and Minister).",
+      "Night: coven chat read-only (no kill vote). Day: vote with pilgrims to blend in.",
     ],
   },
   mad_prophet: {
     description:
-      "Mad Prophet — Coven +1. Each night you may strike one living player on your own (not the shared kill vote). You lose if the pilgrims win.",
+      "Coven +1. Each night: solo kill one living player — not the shared coven vote.",
     votingNotes: [],
   },
   witchfinder: {
-    description: "Witch Hunter: from the second vote day onward you may take one lone shot separate from the eight pile-on votes.",
-    votingNotes: [
-      "Witch Hunter shot: use the separate shot panel during day vote — not the same control as the circle execution vote. Right target kills the witch; wrong target kills you.",
-    ],
+    description: "From vote day 2: one lone shot besides the pile-on vote (once per match).",
+    votingNotes: [],
   },
   elder: {
-    description: "Your conscience weighs heavy: you are still one pilgrim, but the host counts your day vote twice.",
-    votingNotes: [
-      "Day vote: your ballot adds 2 toward execution on the progress bar (everyone else adds 1).",
-    ],
+    description: "Your day vote counts twice toward the burn tally.",
+    votingNotes: [],
   },
   binder: {
     description:
-      "Once per match on the first night, investigate one soul; if they are Coven, they are bound until dawn (no vote or night acts).",
+      "First night only: investigate one soul; if Coven, bind them until dawn (once per match).",
     votingNotes: [],
   },
   confessor: {
     description:
-      "Once per match on the first night, question one soul — they receive a hint and glimpse your teen face.",
+      "First night only: question one soul — they get a hint and see your face (once per match).",
     votingNotes: [],
   },
   constable: {
     description:
-      "Once per match on the first night you may accuse one soul. If they are Coven, they burn at dawn; if not, only you receive a private note.",
-    votingNotes: [
-      "Day vote: tap who you think is Coven — majority burns them. Your night Accuse is separate (once per match).",
-      "Night Accuse: arm the ability, then tap a suspect (once per match).",
-    ],
+      "First night only: accuse one soul — Coven burns at dawn; wrong guess, only you are told (once per match).",
+    votingNotes: [],
   },
   village_hag: {
     description:
-      "Once per match, after the vote closes you may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that night.",
+      "Once per match, after the vote closes: cast one player beyond the threshold until dawn (untouchable that night).",
     votingNotes: [
-      "Tap your Cast-out ability when the step opens, then choose one face or Pass. Pass does not use your charge.",
+      "When cast-out opens: tap Cast-out, then a portrait or Pass. Pass keeps your charge.",
     ],
   },
 };
@@ -103,10 +92,7 @@ export function rolePlayerBrief(roleId: RoleId): RolePlayerBrief {
 /** Lines pushed to the owning player's match chat journal after deal. */
 export function roleJournalLinesOnDeal(roleId: RoleId): string[] {
   const b = rolePlayerBrief(roleId);
-  const lines = [
-    `Your role is the ${b.displayTitle}.`,
-    b.description,
-  ];
+  const lines = [`Your role is the ${b.displayTitle}.`, b.description];
   for (const note of b.votingNotes) {
     lines.push(note);
   }
@@ -123,17 +109,13 @@ export function roleJournalLinesOnDayVoteOpen(
   }
   const lines: string[] = [];
   if (roleId !== "constable" && roleId !== "elder") {
-    lines.push("Day vote is open — tap who you think is Coven (majority burns them).");
+    lines.push("Day vote is open — tap a portrait (majority burns the top suspect).");
   }
   if (roleId === "elder") {
-    lines.push(
-      "Day vote is open — your ballot counts twice toward the burn."
-    );
+    lines.push("Day vote is open — your ballot counts twice.");
   }
   if (roleId === "witchfinder" && voteDayNumber >= 2) {
-    lines.push(
-      "Vote day: you may take your Witch Hunter shot now (separate from the pile-on vote)."
-    );
+    lines.push("Lone shot available — tap the glowing ability, then a portrait.");
   }
   return lines;
 }
@@ -144,38 +126,32 @@ export function roleJournalLinesOnVoteSuppressed(
   voteBound: boolean
 ): string[] {
   if (voteBound) {
-    return [
-      "You are bound — speak if you must, but you cannot vote or act at night until dawn.",
-    ];
+    return ["You are bound — no vote or night acts until dawn."];
   }
   if (voteSilenced) {
-    return ["You are silenced — you may speak, but you cannot vote in today's vote."];
+    return ["You are silenced — you may speak, but cannot vote today."];
   }
   return [];
 }
 
 export function roleJournalLinesOnHagCastOpen(): string[] {
   return [
-    "Cast-out step: tap the Cast-out button above the portraits, then tap a player or Pass.",
+    "Cast-out: tap the glowing Cast-out button, then a portrait or Pass.",
   ];
 }
 
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
   if (isCovenMasqueradeRole(roleId)) {
-    return [
-      "False Witness — listen on coven chat; you cannot join the kill vote.",
-    ];
+    return ["Listen on coven chat — you cannot join the kill vote."];
   }
   if (roleId === "mad_prophet") {
     return [];
   }
   if (roleId === "witch") {
-    return [
-      "Night kill vote: tap a victim — majority among witches chooses who dies.",
-    ];
+    return ["Coven kill: tap a portrait — witch majority picks the victim."];
   }
   if (factionOf(roleId) === "coven") {
-    return ["Night kill vote: tap a victim for the shared coven kill (majority rules)."];
+    return ["Coven kill: tap a portrait — majority rules."];
   }
   return [];
 }
@@ -187,14 +163,10 @@ export function roleJournalLinesOnNightBegin(
 ): string[] {
   const lines: string[] = [];
   if (roleId === "mad_prophet") {
-    lines.push(
-      "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."
-    );
+    lines.push("Tap Wild stroke when it glows, then a portrait or Pass.");
   }
   if (roleId === "matriarch") {
-    lines.push(
-      "Silence: tap one player (or Pass) — at dawn they are named and cannot vote in today's circle."
-    );
+    lines.push("Tap Silence when it glows, then a portrait or Pass.");
   }
   if (nightNumber === 1) {
     if (
@@ -204,7 +176,7 @@ export function roleJournalLinesOnNightBegin(
       roleId === "confessor" ||
       roleId === "binder"
     ) {
-      lines.push("First night only: your once-per-match power is available now.");
+      lines.push("First night: your once-per-match power is ready — tap the glowing ability.");
     }
   }
   lines.push(...roleJournalLinesOnCovenKillStep(roleId));

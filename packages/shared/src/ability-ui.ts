@@ -109,17 +109,17 @@ const ABILITY_COPY: Partial<
   },
   constable: {
     label: "Accuse",
-    description: "Once per match: if they are Coven, they burn at dawn.",
+    description: "Coven burns at dawn if correct; only you learn if wrong.",
     nightLabel: "Accuse",
   },
   herbalist: {
     label: "Salve",
-    description: "Once per match, shield one pilgrim from a single Coven kill.",
+    description: "Shield one pilgrim from the next Coven kill.",
     nightLabel: "Salve",
   },
   seer: {
     label: "Scry",
-    description: "Once per match, search one soul for a hint.",
+    description: "Inspect one soul for a hint.",
     nightLabel: "Scry",
   },
   confessor: {
@@ -129,19 +129,17 @@ const ABILITY_COPY: Partial<
   },
   matriarch: {
     label: "Silence",
-    description: "Choose one player — they cannot vote in tomorrow's circle (they may still speak).",
+    description: "Pick one player — they cannot vote next vote day (they may still speak).",
     nightLabel: "Silence",
   },
   mad_prophet: {
     label: "Wild stroke",
-    description:
-      "Strike one living player on your own — witch or pilgrim — outside the coven kill vote. Herbalist salve blocks your strike on a salved seat.",
+    description: "Solo kill one living player (not the coven majority vote).",
     nightLabel: "Wild stroke",
   },
   binder: {
     label: "Iron cuffs",
-    description:
-      "Once per match on the first night: investigate one soul; bind Coven until dawn.",
+    description: "Inspect one soul; bind them until dawn if Coven.",
     nightLabel: "Iron cuffs",
   },
 };

@@ -7,9 +7,10 @@ import {
 } from "./role-briefing.js";
 
 describe("rolePlayerBrief", () => {
-  it("includes voting notes for witch hunter and elder", () => {
-    expect(rolePlayerBrief("witchfinder").votingNotes.length).toBeGreaterThan(0);
-    expect(rolePlayerBrief("elder").votingNotes.length).toBeGreaterThan(0);
+  it("keeps voting notes only where extra rules need a second line", () => {
+    expect(rolePlayerBrief("false_witness").votingNotes).toHaveLength(1);
+    expect(rolePlayerBrief("village_hag").votingNotes).toHaveLength(1);
+    expect(rolePlayerBrief("elder").votingNotes).toHaveLength(0);
     expect(rolePlayerBrief("witch").votingNotes).toHaveLength(0);
   });
 });
@@ -41,7 +42,7 @@ describe("roleJournalLinesOnNightBegin", () => {
   it("confessor first night avoids repeating deal question copy", () => {
     const lines = roleJournalLinesOnNightBegin("confessor", 1);
     const joined = lines.join(" ");
-    expect(joined).toContain("First night only");
+    expect(joined).toContain("glowing ability");
     expect(joined).not.toContain("tap one player");
     expect(joined).not.toMatch(/Question \(once\)/);
   });
@@ -52,7 +53,7 @@ describe("roleJournalLinesOnDayVoteOpen", () => {
     expect(roleJournalLinesOnDayVoteOpen("wayfarer", 1)[0]).toContain("Day vote is open");
     expect(roleJournalLinesOnDayVoteOpen("witchfinder", 1)).toHaveLength(1);
     expect(
-      roleJournalLinesOnDayVoteOpen("witchfinder", 2).some((l) => l.includes("Witch Hunter"))
+      roleJournalLinesOnDayVoteOpen("witchfinder", 2).some((l) => l.includes("Lone shot"))
     ).toBe(true);
   });
 });
