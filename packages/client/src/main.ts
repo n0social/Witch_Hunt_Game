@@ -187,6 +187,7 @@ const lobbyListHint = document.getElementById("lobby-list-hint")!;
 const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
 const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
+const lobbyWaitingRoster = document.getElementById("lobby-waiting-roster")!;
 const matchStage = document.querySelector(".match-stage") as HTMLElement;
 
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
@@ -534,6 +535,7 @@ function showNameShell(): void {
 function showLobbyShell(): void {
   showShell("lobby");
   ensureUniversalChat();
+  preloadDefaultCircleSprites();
   void refreshLobbyList();
 }
 
@@ -696,6 +698,7 @@ type LobbyListRow = {
 };
 
 let selectedLobbyId: string | null = null;
+let lobbyJoinInFlight = false;
 
 async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`${apiBase}${path}`);
@@ -705,16 +708,26 @@ async function apiGet<T>(path: string): Promise<T> {
 }
 
 async function tryJoinLobbyById(lobbyId: string): Promise<void> {
+  if (lobbyJoinInFlight) return;
   if (!hasValidDisplayName()) {
     lobbyListMsg.textContent = "Set a display name first.";
     showNameShell();
     return;
   }
+  lobbyJoinInFlight = true;
   lobbyListMsg.textContent = "Joining…";
+  lobbyList.querySelectorAll<HTMLButtonElement>(".lobby-row").forEach((btn) => {
+    btn.disabled = true;
+  });
   try {
     await joinLobbyById(lobbyId, activeDisplayName);
   } catch (e) {
     lobbyListMsg.textContent = String(e);
+    lobbyList.querySelectorAll<HTMLButtonElement>(".lobby-row").forEach((btn) => {
+      btn.disabled = false;
+    });
+  } finally {
+    lobbyJoinInFlight = false;
   }
 }
 
@@ -740,19 +753,13 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
       btn.setAttribute("role", "option");
       btn.dataset.lobbyId = row.lobbyId;
       btn.title = `Join ${row.label}`;
-      const bg = document.createElement("img");
-      bg.className = "pixel-art lobby-row-bg";
-      bg.src = "/ui-kit/title-plaque.png";
-      bg.alt = "";
-      bg.width = 166;
-      bg.height = 22;
       const label = document.createElement("span");
-      label.className = "lobby-row-label";
+      label.className = "lobby-row-label pixel-text";
       label.textContent = row.label;
       const fill = document.createElement("span");
       fill.className = "lobby-row-fill";
       fill.textContent = `${row.fillCount}/${row.required} players`;
-      btn.append(bg, label, fill);
+      btn.append(label, fill);
       btn.addEventListener("click", () => {
         selectedLobbyId = row.lobbyId;
         lobbyList.querySelectorAll(".lobby-row").forEach((el) => el.classList.remove("selected"));
@@ -884,6 +891,7 @@ function connect(): void {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
     if (msg.type === "state_snapshot") {
       publicState = msg;
+      preloadSpritesForSnapshot(msg.seats);
       syncCantorFromSnapshot(msg);
       updateMatchGraveyardShell();
       render();
@@ -952,12 +960,19 @@ async function apiPost<T>(path: string, body?: object): Promise<T> {
 }
 
 async function joinLobbyById(id: string, name: string): Promise<void> {
+  preloadDefaultCircleSprites();
+  showMatchShell();
+  phaseBannerText.textContent = "Joining…";
+  updateChatStatus("Connecting…");
   const joined = await apiPost<{
     lobbyId: string;
     playerId: string;
     playerToken: string;
     seatIndex: number;
-  }>(`/api/lobbies/${encodeURIComponent(id)}/join`, { displayName: name });
+  }>(`/api/lobbies/${encodeURIComponent(id)}/join`, {
+    displayName: name,
+    playerId: activePlayerId,
+  });
   activeLobbyId = joined.lobbyId;
   activePlayerId = joined.playerId;
   activePlayerToken = joined.playerToken;
@@ -977,7 +992,6 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
   clearMatchChatLog();
   setChatChannel("lobby");
   disconnectUniversalChat();
-  showMatchShell();
   connect();
 }
 
@@ -991,7 +1005,7 @@ lobbyCreateBtn.addEventListener("click", async () => {
   try {
     const created = await apiPost<{ lobbyId: string }>("/api/lobbies");
     await refreshLobbyList(created.lobbyId);
-    lobbyListMsg.textContent = "Created — tap Play to join.";
+    lobbyListMsg.textContent = "Created — tap the new lobby to join.";
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
@@ -1549,14 +1563,35 @@ function defaultDisplayNameForSeat(pid: string): string {
 
 const teenSpriteCache = new Map<string, HTMLImageElement>();
 
+function preloadDefaultCircleSprites(): void {
+  for (let displaySeat = 1; displaySeat <= 8; displaySeat++) {
+    loadTeenSpriteAsset(teenSpriteKey("T01", displaySeat));
+  }
+}
+
+function preloadSpritesForSnapshot(seats: PublicEnvelope["seats"]): void {
+  for (const seat of seats) {
+    if (!seat.playerId) continue;
+    const teenId = (seat.teenId ?? "T01") as TeenId;
+    const displaySeat = displaySeatIndex(seat.seatIndex);
+    loadTeenSpriteAsset(teenSpriteKey(teenId, displaySeat));
+    loadTeenSpriteAsset(teenSilhouetteKey(teenId, displaySeat));
+  }
+}
+
 function loadTeenSpriteAsset(path: string): HTMLImageElement {
   let img = teenSpriteCache.get(path);
   if (!img) {
-    img = new Image();
-    img.decoding = "async";
-    img.src = `/${path}`;
-    img.onload = () => renderCircle();
-    teenSpriteCache.set(path, img);
+    const el = new Image();
+    el.decoding = "async";
+    el.src = `/${path}`;
+    el.onload = () => renderCircle();
+    el.onerror = () => {
+      el.dataset.loadFailed = "1";
+      renderCircle();
+    };
+    teenSpriteCache.set(path, el);
+    img = el;
   }
   return img;
 }
@@ -1631,7 +1666,10 @@ function renderCircle(): void {
     const sprite = loadTeenSpriteAsset(spritePath);
     const useDaySprite = !isNight || isMe;
     const spriteReady =
-      useDaySprite && sprite.complete && sprite.naturalWidth > 0;
+      useDaySprite &&
+      sprite.dataset.loadFailed !== "1" &&
+      sprite.complete &&
+      sprite.naturalWidth > 0;
 
     let sh = spriteH;
     let spriteTopY = y - sh;
@@ -1685,6 +1723,7 @@ function updatePhaseBanner(): void {
 function renderWaitingLobby(): void {
   if (!publicState || publicState.phase !== "lobby") {
     lobbyWaitingPanel.hidden = true;
+    lobbyWaitingRoster.innerHTML = "";
     matchStage.classList.remove("match-stage--dimmed");
     return;
   }
@@ -1693,6 +1732,18 @@ function renderWaitingLobby(): void {
   matchStage.classList.add("match-stage--dimmed");
   lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
   phaseBannerText.textContent = "WAITING";
+  lobbyWaitingRoster.innerHTML = "";
+  for (const seat of publicState.seats) {
+    if (!seat.playerId) continue;
+    const li = document.createElement("li");
+    const tag =
+      seat.displayName?.trim() ||
+      defaultDisplayNameForSeat(seat.playerId);
+    const you =
+      seat.seatIndex === privateState?.seatIndex ? " (you)" : "";
+    li.textContent = `${tag}${you}`;
+    lobbyWaitingRoster.appendChild(li);
+  }
   updateChatStatus(
     fillCount < required
       ? `${required - fillCount} more to start`
