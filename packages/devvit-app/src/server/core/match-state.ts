@@ -31,7 +31,7 @@ function lobbySeatsAsPublic(
 }
 
 export async function buildMatchStateResponse(postId: string): Promise<MatchStateResponse> {
-  let engine = await getEngineWithTimerAdvance(postId);
+  let engine = await getEngineWithTimerAdvance(postId, { broadcastOnTick: true });
   if (!engine) {
     const snapshot = await readLobbySnapshot(postId);
     if (snapshot.seatsFilled >= snapshot.seatsMax) {

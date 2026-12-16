@@ -85,13 +85,17 @@ export async function migrateLobbyToEngine(postId: string): Promise<MatchEngine 
 }
 
 export async function getEngineWithTimerAdvance(
-  postId: string
+  postId: string,
+  options?: { broadcastOnTick?: boolean }
 ): Promise<MatchEngine | null> {
   const engine = await loadMatchEngine(postId);
   if (!engine) return null;
   const changed = advanceEngineTimers(engine);
   if (changed) {
     await saveMatchEngine(postId, engine);
+    if (options?.broadcastOnTick) {
+      await broadcastMatchState(postId);
+    }
   }
   return engine;
 }
