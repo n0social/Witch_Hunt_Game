@@ -841,9 +841,16 @@ export class MatchEngine {
     this.state.hagCastTarget = undefined;
     this.log("The Village Hag must name who crosses the threshold tonight.");
     for (const seat of this.state.seats) {
-      if (seat.roleId !== "village_hag" || !seat.playerId) continue;
-      for (const line of roleJournalLinesOnHagCastOpen()) {
-        this.pushPlayerJournal(seat.seatIndex, line);
+      if (!seat.alive || !seat.playerId) continue;
+      if (seat.roleId === "village_hag") {
+        for (const line of roleJournalLinesOnHagCastOpen()) {
+          this.pushPlayerJournal(seat.seatIndex, line);
+        }
+      } else {
+        this.pushPlayerJournal(
+          seat.seatIndex,
+          "Circle vote is closed. The Village Hag now chooses cast-out (or passes) — you cannot pile-on vote until the next day."
+        );
       }
     }
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);

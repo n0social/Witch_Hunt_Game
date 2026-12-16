@@ -1400,7 +1400,9 @@ function updateChatStatus(lobbyHint?: string): void {
     if (publicState.day.subphase === "discussion" && publicState.voteDayNumber === 0) {
       roundLine = "Day 1 — Introduction";
     } else if (publicState.day.subphase === "vote") {
-      roundLine = `Day ${dayNum} — Vote`;
+      roundLine = `Day ${dayNum} — Vote the witch`;
+    } else if (publicState.day.subphase === "hag_cast") {
+      roundLine = `Day ${dayNum} — Village Hag cast-out`;
     } else {
       roundLine = `Day ${dayNum}`;
     }
@@ -1562,6 +1564,17 @@ function renderVoteAbilityPanel(): void {
   syncAbilityArmContext();
 
   const panel = privateState.voteAbility;
+  if (
+    publicState.phase === "day" &&
+    publicState.day.subphase === "hag_cast" &&
+    privateState?.roleId !== "village_hag"
+  ) {
+    voteRail.hidden = true;
+    voteStatus.textContent =
+      "Circle vote ended. Only the Village Hag acts — night follows after cast-out.";
+    return;
+  }
+
   if (!panel.panelVisible) return;
 
   voteRail.hidden = false;

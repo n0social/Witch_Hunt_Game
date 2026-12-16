@@ -113,9 +113,10 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   pretender: {
-    description: "False Convert: you are pilgrim, not Coven, but the night may dress you in borrowed shadows.",
+    description:
+      "You are a Pilgrim (False Convert). You win with the host — you are not Coven and you do not join real witch votes.",
     votingNotes: [
-      "You do not vote on the real coven kill tally — any coven-styled vote is misdirection only until implemented.",
+      "Day vote: tap a portrait like any other pilgrim. No special night power is active in this build.",
     ],
   },
   lone_heretic: {
