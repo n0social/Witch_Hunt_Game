@@ -79,19 +79,47 @@ describe("resolveNight", () => {
     const res = resolveNight(seats, actions, true);
     expect(res.ritualFailed).toBe(true);
     expect(res.killedSeatIndices).toHaveLength(0);
+    expect(res.herbalistSalveUnusedOnTarget).toBeNull();
   });
 
-  it("mad prophet can kill when salve protects a different seat", () => {
+  it("mad prophet and coven can each kill when salve is on a third seat", () => {
     const seats = mockSeats();
     seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
     const actions = emptyNightActions();
     actions.herbalistTarget = 0;
-    actions.covenVotes.set(4, 0);
-    actions.covenVotes.set(7, 0);
+    actions.covenVotes.set(4, 1);
+    actions.covenVotes.set(7, 1);
     actions.madProphetTarget = 4;
     const res = resolveNight(seats, actions, true);
-    expect(res.ritualFailed).toBe(true);
-    expect(res.killedSeatIndices).toEqual([4]);
+    expect(res.ritualFailed).toBe(false);
+    expect(res.killedSeatIndices.sort()).toEqual([1, 4]);
+    expect(res.herbalistSalveUnusedOnTarget).toBe(0);
+  });
+
+  it("marks salve wasted when neither coven nor prophet aimed at salved seat", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 2;
+    actions.covenVotes.set(4, 0);
+    actions.covenVotes.set(7, 0);
+    actions.madProphetTarget = 1;
+    const res = resolveNight(seats, actions, true);
+    expect(res.killedSeatIndices.sort()).toEqual([0, 1]);
+    expect(res.herbalistSalveUnusedOnTarget).toBe(2);
+  });
+
+  it("does not mark salve wasted when salve blocked coven or prophet target", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 4;
+    actions.covenVotes.set(4, 4);
+    actions.covenVotes.set(7, 4);
+    actions.madProphetTarget = 4;
+    const res = resolveNight(seats, actions, true);
+    expect(res.killedSeatIndices).toHaveLength(0);
+    expect(res.herbalistSalveUnusedOnTarget).toBeNull();
   });
 
   it("blocks coven kill on protected target", () => {

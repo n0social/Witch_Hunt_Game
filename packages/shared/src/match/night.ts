@@ -187,9 +187,21 @@ export function resolveNight(
     }
   }
 
+  let herbalistSalveUnusedOnTarget: number | null = null;
+  if (!actions.herbalistPassed && actions.herbalistTarget !== null) {
+    const salveIdx = actions.herbalistTarget;
+    const madProphetAimed =
+      !actions.madProphetPassed && actions.madProphetTarget === salveIdx;
+    const covenAimed = covenTarget === salveIdx;
+    if (!madProphetAimed && !covenAimed) {
+      herbalistSalveUnusedOnTarget = salveIdx;
+    }
+  }
+
   return {
     killedSeatIndices: [...killed],
     ritualFailed,
+    herbalistSalveUnusedOnTarget,
     seerResults,
   };
 }

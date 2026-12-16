@@ -810,6 +810,19 @@ export class MatchEngine {
     if (res.ritualFailed) {
       this.log("Something wicked walked the circle, but one fate was turned aside.");
     }
+    if (res.herbalistSalveUnusedOnTarget !== null) {
+      const salvedName = this.seatDisplayName(res.herbalistSalveUnusedOnTarget);
+      this.log(
+        `The Herbalist saved ${salvedName}, but ${salvedName} was not a kill target tonight.`
+      );
+      const herbSeat = this.state.seats.find((s) => s.alive && s.roleId === "herbalist");
+      if (herbSeat) {
+        this.pushPlayerJournal(
+          herbSeat.seatIndex,
+          `Your salve shielded ${salvedName}, but no cauldron or wild stroke sought them tonight.`
+        );
+      }
+    }
     for (const idx of res.killedSeatIndices) {
       const name = this.seatDisplayName(idx);
       this.log(`When light returned, ${name} was gone.`);

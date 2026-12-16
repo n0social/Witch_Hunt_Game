@@ -40,6 +40,8 @@ export type NightResolution = {
   killedSeatIndices: number[];
   /** Coven ritual failed (protected) — public at dawn without naming protect target */
   ritualFailed: boolean;
+  /** Salve placed on someone neither coven nor mad prophet targeted */
+  herbalistSalveUnusedOnTarget: number | null;
   seerResults: Map<number, { targetSeatIndex: number; hint: string }>;
 };
 
