@@ -61,7 +61,7 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 | `village_hag` | **Village Hag** | “Only you may cast a soul beyond the threshold until dawn.” | No transform (day ability) |
 
-**v1 deck:** exactly one **Village Hag** is always dealt. The circle **day vote** records suspicion; the Hag **alone** chooses cast-out (or passes) after each vote day.
+**v1 deck:** exactly one **Village Hag** is always dealt. The circle **day vote** burns one suspect (majority; tie → no burn); the Hag **alone** chooses cast-out (or passes) in a follow-up window after vote day.
 
 ### Pilgrims — specialists
 

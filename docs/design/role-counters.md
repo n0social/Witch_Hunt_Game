@@ -4,7 +4,7 @@ Inventory of **who counters what** across the full `ROLE_DISPLAY` roster (`packa
 
 **Sources:** [roles.md](../roles.md), [gameplay.md](../gameplay.md), [automated-cantor.md](../automated-cantor.md), [role-mechanics-v1.md](./role-mechanics-v1.md), `packages/shared/src/match/engine.ts`, `night.ts`, `day.ts`.
 
-**Engine note (v1):** The circle **day vote** records **suspicion only** (no elimination). Living eliminations today come from **Coven kill**, **Minister** accusation, **Witch Hunter** shot, **cast-out** (Hag exile → dawn removal), and disconnect/leave flows. Roster-only night kills are marked **Not implemented**.
+**Engine note (for this table):** **Day circle vote** — weighted majority on vote day **burns** one suspect (tie → no burn). Other living eliminations: **Coven kill**, **Minister** accusation, **Witch Hunter** shot, **cast-out** (Hag exile → dawn removal), disconnect/leave. Roster-only night kills are marked **Not implemented**.
 
 ## Tier legend
 
@@ -27,7 +27,7 @@ Inventory of **who counters what** across the full `ROLE_DISPLAY` roster (`packa
 | **Hag cast-out** | Once/match after vote; target **immune** to coven kill + targeted pilgrim night picks until dawn, then **removed**; cannot vote while exiled |
 | **Seer inspect** | Once/match hint (`nextSeerHint`); garbled for herbalist / witch / nymph |
 | **Confessor inspect** | Per-night optional hint + **confessor teen face** to target |
-| **Day suspicion vote** | Weighted tally (Elder ×2); informational for Hag / social pressure |
+| **Day circle vote** | Weighted majority (Elder ×2) burns one suspect; tie → no burn; Hag cast-out is a separate step after |
 | **Parity (Coven win)** | Coven ≥ living Pilgrims |
 | **Roster night tools** | Hex block, Nymph, Bulwark, Binder, … — design from [roles.md](../roles.md) |
 
@@ -70,7 +70,7 @@ Roles with behavior in `engine.ts` / `night.ts` / `day.ts` (see [role-mechanics-
 | Witch Hunter shot | None | None |
 | Hag cast-out | None (cannot cast) | None |
 | Seer / Confessor | None | None |
-| Day suspicion vote | One standard vote toward tally | Partial |
+| Day circle vote | One standard vote toward tally | Partial |
 | Parity | One extra pilgrim toward blocking parity | Partial |
 
 **Who counters them**
@@ -109,7 +109,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | No interaction | None |
 | Hag cast-out | Can still protect a different target than exiled | Partial |
 | Seer / Confessor | Appears as **garbled** hint if inspected | Partial *(softens intel against Sister)* |
-| Day suspicion vote | One vote | Weak |
+| Day circle vote | One vote | Weak |
 | Parity | Body + one swing save | Partial |
 
 **Who counters them**
@@ -134,7 +134,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | None | None |
 | Hag cast-out | None | None |
 | Seer / Confessor | **Counters hidden roles** via one hint inspect | **Strong** *(once/match)* |
-| Day suspicion vote | One vote; can steer from private info | Partial |
+| Day circle vote | One vote; can steer from private info | Partial |
 | Parity | Indirect via finding coven | Partial |
 
 **Who counters them**
@@ -160,7 +160,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | None | None |
 | Hag cast-out | None | None |
 | Seer / Confessor | **Repeatable** hint inspect; target learns confessor **teen face** | **Strong** *(per night in engine)* |
-| Day suspicion vote | One vote | Partial |
+| Day circle vote | One vote | Partial |
 | Parity | Intel accelerates coven eliminations | Partial |
 
 **Who counters them**
@@ -185,7 +185,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | None | None |
 | Hag cast-out | Accusation fails vs immune; private note to Minister | Partial |
 | Seer / Confessor | Investigated like any seat | None |
-| Day suspicion vote | One vote + night accuse separate | Partial |
+| Day circle vote | One vote + night accuse separate | Partial |
 | Parity | Removes one coven member if correct | **Strong** |
 
 **Who counters them**
@@ -211,7 +211,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | Kills target **only if** `role_id === "witch"` | **Strong** vs base witch; **None** vs other coven |
 | Hag cast-out | Cannot target immune | Partial |
 | Seer / Confessor | Uses hint table like any role | None |
-| Day suspicion vote | One pile-on vote **plus** separate shot UI | Partial |
+| Day circle vote | One pile-on vote **plus** separate shot UI | Partial |
 | Parity | Removes one witch if correct | Partial |
 
 **Who counters them**
@@ -236,7 +236,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | None | None |
 | Hag cast-out | None | None |
 | Seer / Confessor | None | None |
-| Day suspicion vote | **Double weight** on execution tally & progress | **Strong** |
+| Day circle vote | **Double weight** on execution tally & progress | **Strong** |
 | Parity | Faster correct exile / pressure | Partial |
 
 **Who counters them**
@@ -261,7 +261,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter shot | Immune illegal | **Strong** |
 | Hag cast-out | Hag cannot self-cast; **one** non-pass cast/match | — |
 | Seer / Confessor | Cast-out seats not legal targets | Partial |
-| Day suspicion vote | Hag votes; pile-on does not eliminate alone | Partial |
+| Day circle vote | Hag votes; pile-on does not eliminate alone | Partial |
 | Parity | Saves one body one night; exiled **dies at dawn** | Partial |
 
 **Who counters them**
@@ -288,7 +288,7 @@ Same mechanical counter profile as **Wayfarer** (citizen slot flavor only).
 | Witch Hunter | **Only `witch` ID** dies to shot | **Strong** *(hunter counter)* |
 | Seer inspect | Garbled hint | Partial |
 | Confessor inspect | Full hint cycle + face | Weak |
-| Day suspicion vote | One coven ballot on tally | Partial |
+| Day circle vote | One coven ballot on tally | Partial |
 | Parity | Each living witch pushes win | **Strong** |
 
 **Who counters them**
@@ -522,7 +522,7 @@ Quick directed edges for implemented roles (inventory, not exhaustive of roster)
 | Village Hag | Night immunity + blocks minister/hunter on target | Dawn removal; 1× |
 | Seer | Hidden roles via hint (1×) | Garbled on witch/herbalist/nymph |
 | Confessor | Repeat hints + face to target | Self-face leak |
-| Elder | Weighted day suspicion | Night death |
+| Elder | Weighted day circle vote | Night death |
 | Wayfarer / Doubter | — | Everything offensive |
 
 | Offensive / coven role | Strong vs | Weak / none vs |

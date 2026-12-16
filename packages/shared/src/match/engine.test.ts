@@ -107,6 +107,32 @@ describe("MatchEngine lifecycle", () => {
   });
 });
 
+describe("Day circle vote", () => {
+  it("weighted majority burns the top suspect", () => {
+    const engine = new MatchEngine("m-burn", { instantTimers: true });
+    fillLobby(engine);
+    skipIntroDay(engine);
+    finishNight(engine);
+    expect(engine.state.dayVoteOpen).toBe(true);
+    const aliveVotable = engine.state.seats.filter(
+      (s) => s.alive && !s.castOutImmune
+    );
+    const burnTarget = aliveVotable[0]!.seatIndex;
+    const altTarget = aliveVotable.find((s) => s.seatIndex !== burnTarget)!.seatIndex;
+    for (const seat of engine.state.seats) {
+      if (!seat.alive || seat.castOutImmune || !seat.playerId) continue;
+      const target = seat.seatIndex === burnTarget ? altTarget : burnTarget;
+      expect(engine.submitDayVote(seat.playerId, target)).toBeNull();
+    }
+    const victim = engine.state.seats[burnTarget];
+    expect(victim?.alive).toBe(true);
+    engine.resolveDayVote();
+    expect(victim?.alive).toBe(false);
+    expect(victim?.revealedRoleId).toBe(victim?.roleId);
+    expect(engine.state.dayVoteOpen).toBe(false);
+  });
+});
+
 describe("Night resolution", () => {
   it("night 1 allows coven kill after intro day", () => {
     const engine = new MatchEngine("m2", { instantTimers: true });

@@ -96,7 +96,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     description:
       "Once per match you may accuse one soul at night. If they are Coven, they burn at dawn; if not, only you receive a private note.",
     votingNotes: [
-      "Day vote: tap a portrait with everyone else — pile-on suspicion is separate from your night Accuse.",
+      "Day vote: tap who you think is Coven — majority burns them. Your night Accuse is separate (once per match).",
       "Night Accuse: arm the ability, then tap a suspect (once per match).",
     ],
   },
@@ -105,7 +105,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
       "Village Hag: once per match, after a circle vote you may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that one night.",
     votingNotes: [
       "Cast-out (one time only): after votes close, choose one face or pass. Pass does not use your charge. After you cast someone, you cannot cross another soul this game.",
-      "The pile-on day vote records suspicion only; only you perform the Hag exile.",
+      "Circle vote may burn a suspect; after it closes, only you may cast-out beyond the threshold (once per match).",
     ],
   },
   two_witness: {
@@ -170,7 +170,9 @@ export function roleJournalLinesOnDayVoteOpen(
     );
   }
   if (roleId === "wayfarer" || roleId === "doubter") {
-    lines.push("The Village Hag may exile someone after votes close — your tap adds suspicion.");
+    lines.push(
+      "Vote day: your tap helps burn who the circle thinks is Coven. The Hag may exile someone after vote day closes."
+    );
   }
   return lines;
 }

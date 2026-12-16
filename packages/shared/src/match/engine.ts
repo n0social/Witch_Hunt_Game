@@ -809,15 +809,16 @@ export class MatchEngine {
     this.state.lastVoteTally = result.tally;
 
     if (result.executed === null) {
-      this.log("The circle could not agree.");
+      this.log("The circle could not agree; no one burns today.");
     } else {
       const name = this.seatDisplayName(result.executed);
-      this.log(`The circle's suspicion falls on ${name}.`);
+      this.eliminateSeat(
+        result.executed,
+        `The circle votes to burn ${name}.`
+      );
     }
 
-    const win = this.checkWinInternal();
-    if (win) {
-      this.enterWin(win);
+    if (this.state.phase === "ended") {
       return;
     }
 
