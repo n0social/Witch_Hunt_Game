@@ -12,6 +12,8 @@ export type NightActionRecord = {
   confessorPassed: boolean;
   scribeTarget: number | null;
   scribePassed: boolean;
+  madProphetTarget: number | null;
+  madProphetPassed: boolean;
   ministerTarget: number | null;
   /** seat index -> vote target for coven members */
   covenVotes: Map<number, number | null>;
@@ -27,6 +29,8 @@ export function emptyNightActions(): NightActionRecord {
     confessorPassed: false,
     scribeTarget: null,
     scribePassed: false,
+    madProphetTarget: null,
+    madProphetPassed: false,
     ministerTarget: null,
     covenVotes: new Map(),
   };
@@ -50,7 +54,23 @@ export function seatIsLivingCoven(seat: InternalSeat): boolean {
 
 /** Coven kill tally — False Convert listens only and is not counted toward majority. */
 export function seatParticipatesInCovenKillVote(seat: InternalSeat): boolean {
-  return seatIsLivingCoven(seat) && seat.roleId !== "pretender";
+  return (
+    seatIsLivingCoven(seat) &&
+    seat.roleId !== "pretender" &&
+    seat.roleId !== "mad_prophet"
+  );
+}
+
+/** Mad Prophet — solo kill; any living seat except self (witch or pilgrim). */
+export function legalMadProphetTargets(
+  seats: InternalSeat[],
+  actorSeatIndex: number
+): number[] {
+  return seats
+    .filter(
+      (s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex
+    )
+    .map((s) => s.seatIndex);
 }
 
 export function legalTargetsForRole(
@@ -70,7 +90,15 @@ export function legalTargetsForRole(
       .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);
   }
-  if (roleId === "witch" || factionOf(roleId) === "coven") {
+  if (roleId === "mad_prophet") {
+    return legalMadProphetTargets(seats, actorSeatIndex);
+  }
+  if (
+    roleId === "witch" ||
+    (factionOf(roleId) === "coven" &&
+      roleId !== "pretender" &&
+      roleId !== "mad_prophet")
+  ) {
     return legalCovenKillTargets(seats);
   }
   if (roleId === "constable") {
@@ -144,6 +172,15 @@ export function resolveNight(
         ritualFailed = true;
       }
     }
+  }
+
+  if (
+    !actions.madProphetPassed &&
+    actions.madProphetTarget !== null &&
+    seats[actions.madProphetTarget]?.alive &&
+    !isUntouchableTonight(seats[actions.madProphetTarget])
+  ) {
+    killed.add(actions.madProphetTarget);
   }
 
   return {

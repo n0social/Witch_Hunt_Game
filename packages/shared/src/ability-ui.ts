@@ -126,6 +126,12 @@ const ABILITY_COPY: Partial<
     description: "Read one soul — role hint, or gibberish if they are Coven.",
     nightLabel: "Read ledger",
   },
+  mad_prophet: {
+    label: "Wild stroke",
+    description:
+      "Strike one living player on your own — witch or pilgrim — outside the coven kill vote.",
+    nightLabel: "Wild stroke",
+  },
 };
 
 export function abilityJournalLineOnArm(label: string, description: string): string {
@@ -236,9 +242,31 @@ export function buildVoteAbilityPanelState(
         kind: "night_action",
         stepId: nightActionStepId(r, "black_scribe"),
       };
+    } else if (
+      roleId === "mad_prophet" &&
+      !na.madProphetPassed &&
+      na.madProphetTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "mad_prophet");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "mad_prophet"),
+      };
     } else {
     const covenKillVoter =
-      ROLE_FACTION[roleId] === "coven" && roleId !== "pretender";
+      ROLE_FACTION[roleId] === "coven" &&
+      roleId !== "pretender" &&
+      roleId !== "mad_prophet";
     if (covenKillVoter) {
       covenKillWindowOpen = !covenKillVoteLocked;
       panelVisible = !covenKillVoteLocked;

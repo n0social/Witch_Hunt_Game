@@ -36,6 +36,16 @@ describe("resolveCovenKillTarget", () => {
     expect(resolveCovenKillTarget(seats, votes)).toBe(0);
   });
 
+  it("ignores Mad Prophet and False Convert votes", () => {
+    const seats = mockSeats();
+    seats[2] = { ...seats[2]!, roleId: "mad_prophet" };
+    const votes = new Map<number, number | null>();
+    votes.set(2, 0);
+    votes.set(4, 1);
+    votes.set(7, 1);
+    expect(resolveCovenKillTarget(seats, votes)).toBe(1);
+  });
+
   it("ignores False Convert votes; majority is among kill voters only", () => {
     const seats = mockSeats();
     seats[3] = { ...seats[3]!, roleId: "pretender" };
@@ -57,7 +67,20 @@ describe("resolveCovenKillTarget", () => {
   });
 });
 
-describe("resolveNight protect", () => {
+describe("resolveNight", () => {
+  it("mad prophet solo kill can hit a witch and bypasses herbalist salve on coven", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 4;
+    actions.covenVotes.set(4, 4);
+    actions.covenVotes.set(7, 4);
+    actions.madProphetTarget = 4;
+    const res = resolveNight(seats, actions, true);
+    expect(res.ritualFailed).toBe(true);
+    expect(res.killedSeatIndices).toEqual([4]);
+  });
+
   it("blocks coven kill on protected target", () => {
     const seats = mockSeats();
     const actions = emptyNightActions();

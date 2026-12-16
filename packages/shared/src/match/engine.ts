@@ -612,6 +612,23 @@ export class MatchEngine {
       }
       return null;
     }
+    if (key === "mad_prophet") {
+      if (seat.roleId !== "mad_prophet") return "not_eligible";
+      if (
+        this.state.nightActions.madProphetPassed ||
+        this.state.nightActions.madProphetTarget !== null
+      ) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.madProphetPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "mad_prophet");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.madProphetTarget = action.seatIndex;
+      }
+      return null;
+    }
     return "wrong_step";
   }
 

@@ -60,7 +60,8 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [],
   },
   mad_prophet: {
-    description: "Carry an independent kill that answers to no tally.",
+    description:
+      "Mad Prophet — Coven +1. Each night you may strike one living player on your own (witch or pilgrim); this is not the witches' shared kill vote. You lose if the pilgrims win.",
     votingNotes: [],
   },
   mourning_witch: {
@@ -190,7 +191,7 @@ export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
       "False Convert — listen on coven chat; you cannot join the kill vote.",
     ];
   }
-  if (roleId === "black_scribe") {
+  if (roleId === "black_scribe" || roleId === "mad_prophet") {
     return [];
   }
   if (roleId === "witch") {
@@ -210,6 +211,11 @@ export function roleJournalLinesOnNightBegin(roleId: RoleId): string[] {
   if (roleId === "black_scribe") {
     lines.push(
       "Ledger: tap one player for a hint (gibberish if they are Coven), then join the coven kill vote if you choose."
+    );
+  }
+  if (roleId === "mad_prophet") {
+    lines.push(
+      "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."
     );
   }
   lines.push(...roleJournalLinesOnCovenKillStep(roleId));

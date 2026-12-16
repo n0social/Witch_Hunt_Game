@@ -447,16 +447,17 @@ Abilities per [roles.md](../roles.md) / [gameplay.md](../gameplay.md). Tiers ref
 | Kill Witness | Smears stop | Not implemented |
 | Multiple investigators | Repeated smear targets | Not implemented |
 
-### `mad_prophet` — Mad Prophet (Coven) · Not implemented
+### `mad_prophet` — Mad Prophet (Coven) · Shipped (solo kill)
 
 | Threat / action | Effect | Tier |
 | --- | --- | --- |
-| Pilgrim lives | Extra kill outside coven tally | Not implemented *(design: Strong)* |
-| Salve / Bulwark | Separate resolution slot | Not implemented |
+| Pilgrim lives | Extra kill outside coven tally | **Shipped** *(Strong)* |
+| Herbalist salve | Blocks coven kill only; mad prophet kill still lands | **Shipped** |
+| Cast-out immune | Cannot target (same as other kills) | **Shipped** |
 
 | Source | Effect | Tier |
 | --- | --- | --- |
-| Kill prophet | Removes extra kill | Not implemented |
+| Kill prophet | Removes extra kill | **Shipped** |
 
 ### `mourning_witch` — Mourning Witch (Coven) · Not implemented
 
