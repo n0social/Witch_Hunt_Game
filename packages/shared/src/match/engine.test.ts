@@ -163,6 +163,38 @@ describe("Village Hag cast-out", () => {
     finishNight(engine);
     expect(engine.state.seats[target.seatIndex]?.alive).toBe(false);
   });
+
+  it("Hag cast-out is one-shot per match; pass does not consume", () => {
+    const engine = new MatchEngine("m-hag-once", { instantTimers: true });
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      engine.join(`p${i}`, `Player ${i}`);
+    }
+    engine.state.seats.forEach((s, i) => {
+      s.roleId = i === 0 ? "village_hag" : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+      s.castOutImmune = false;
+    });
+    const hag = engine.state.seats[0]!;
+    const openHagCast = () => {
+      engine.state.phase = "day";
+      engine.state.introDayActive = false;
+      engine.state.dayVoteOpen = false;
+      engine.state.hagCastOpen = true;
+      engine.state.hagCastTarget = undefined;
+    };
+    openHagCast();
+    expect(engine.submitHagCastOut(hag.playerId!, null)).toBeNull();
+    expect(engine.state.hagCastConsumed).toBe(false);
+    openHagCast();
+    expect(engine.submitHagCastOut(hag.playerId!, 1)).toBeNull();
+    expect(engine.state.hagCastConsumed).toBe(true);
+    engine.state.dayVotes = new Map();
+    engine.state.dayVoteLocked = new Set();
+    engine.state.dayVoteOpen = true;
+    engine.resolveDayVote();
+    expect(engine.state.hagCastOpen).toBe(false);
+  });
 });
 
 describe("Day vote tie", () => {

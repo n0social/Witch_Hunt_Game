@@ -99,9 +99,9 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   village_hag: {
     description:
-      "Village Hag: after each circle vote you alone may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that night.",
+      "Village Hag: once per match, after a circle vote you may cast one living player beyond the threshold until dawn — immune to blades, hexes, and specialty hunts that one night.",
     votingNotes: [
-      "Cast-out: after votes close, choose one face (or pass). They are not killed instantly; they return only if you spared them — otherwise they do not come back at dawn.",
+      "Cast-out (one time only): after votes close, choose one face or pass. Pass does not use your charge. After you cast someone, you cannot cross another soul this game.",
       "The pile-on day vote records suspicion only; only you perform the Hag exile.",
     ],
   },

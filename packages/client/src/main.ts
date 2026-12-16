@@ -1428,7 +1428,11 @@ function renderHagCastOut(): void {
   if (!publicState || !privateState) return;
 
   if (publicState.phase === "day" && publicState.day.subphase === "hag_cast") {
-    if (privateState.villageHag?.canCastOut && privateState.roleId === "village_hag") {
+    if (
+      privateState.villageHag?.canCastOut &&
+      !privateState.villageHag.castConsumed &&
+      privateState.roleId === "village_hag"
+    ) {
       hagCastRail.hidden = false;
       hagCastPassBtn.hidden = false;
       hagCastStatus.textContent = "Choose who crosses the threshold until dawn.";
@@ -1942,6 +1946,7 @@ function runVoteUiPreview(): boolean {
     villageHag: {
       canCastOut: false,
       castLocked: false,
+      castConsumed: false,
       legalTargets: [],
       myCastTarget: null,
     },

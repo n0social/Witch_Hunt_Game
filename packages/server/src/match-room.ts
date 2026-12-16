@@ -448,10 +448,12 @@ export class MatchRoom {
         canCastOut:
           !!seat?.alive &&
           seat.roleId === "village_hag" &&
+          !engSt.hagCastConsumed &&
           engSt.phase === "day" &&
           engSt.hagCastOpen &&
           engSt.hagCastTarget === undefined,
         castLocked: engSt.hagCastTarget !== undefined,
+        castConsumed: engSt.hagCastConsumed,
         legalTargets:
           seat?.alive && seat.roleId === "village_hag"
             ? legalHagCastTargets(engSt.seats, seat.seatIndex)

@@ -134,6 +134,8 @@ export type PrivateEnvelope = {
   villageHag: {
     canCastOut: boolean;
     castLocked: boolean;
+    /** True after Hag successfully cast out one target (Pass does not consume) */
+    castConsumed: boolean;
     legalTargets: number[];
     myCastTarget: number | null;
   };

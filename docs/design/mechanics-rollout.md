@@ -24,6 +24,14 @@ Sky’s design notes broken into shippable slices. **Current code branch:** `cur
 
 **Docs / UI alignment:** match journal strings → [role-player-briefings.md](./role-player-briefings.md); inspect hints → [hints-table.md](./hints-table.md); post-match lobby browser → [lobbies-and-matchmaking.md](../lobbies-and-matchmaking.md#join-and-seat-rules) (`#shell-lobby`, ~6s after `phase === ended`).
 
+## Phase D — ability button UX *(design first)*
+
+| Item | Spec | Status |
+| --- | --- | --- |
+| Ability button schedule | Per-role table: when button shows, action, chat copy, one-shot vs repeat; witches = coven kill vote only | [ability-button-schedule.md](./ability-button-schedule.md) |
+| Unified ability chrome | Button beside vote rail (day + night); press → owner journal ability name + description | Not started |
+| Village Hag one-shot | One cast-out per match; pass does not consume | Shipped (`hagCastConsumed`) |
+
 ### Deck v2 (target composition)
 
 | Slot | Count | Notes |

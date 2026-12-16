@@ -66,6 +66,8 @@ export type MatchEngineState = {
   hagCastOpen: boolean;
   /** null = pass / no exile; undefined = not submitted yet */
   hagCastTarget: number | null | undefined;
+  /** After first non-pass cast-out, Hag cannot use ability again this match */
+  hagCastConsumed: boolean;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -119,6 +121,7 @@ export class MatchEngine {
       pendingMinisterBurn: null,
       hagCastOpen: false,
       hagCastTarget: undefined,
+      hagCastConsumed: false,
     };
   }
 
@@ -615,7 +618,7 @@ export class MatchEngine {
       return;
     }
 
-    if (this.livingVillageHag()) {
+    if (this.livingVillageHag() && !this.state.hagCastConsumed) {
       this.beginHagCastPhase();
       return;
     }
@@ -649,6 +652,7 @@ export class MatchEngine {
     if (!seat || !seat.alive || seat.roleId !== "village_hag" || seat.castOutImmune) {
       return "not_eligible";
     }
+    if (this.state.hagCastConsumed) return "already_used";
     if (this.state.hagCastTarget !== undefined) return "already_used";
     if (targetSeatIndex !== null) {
       const legal = legalHagCastTargets(this.state.seats, seat.seatIndex);
@@ -671,9 +675,17 @@ export class MatchEngine {
       const name = this.seatDisplayName(target);
       if (s?.alive) {
         s.castOutImmune = true;
+        this.state.hagCastConsumed = true;
         this.log(
           `The Village Hag casts ${name} beyond the threshold. Until dawn, no blade or hex may touch them.`
         );
+        const hagSeat = this.state.seats.find((x) => x.roleId === "village_hag");
+        if (hagSeat) {
+          this.pushPlayerJournal(
+            hagSeat.seatIndex,
+            `Village Hag — Cast-out: You marked ${name}. You cannot cross another soul this pilgrimage.`
+          );
+        }
       }
     } else {
       this.log("The Village Hag declares no exile this dawn.");
