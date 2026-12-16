@@ -337,7 +337,7 @@ export class MatchEngine {
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
     this.state.dayVoteOpen = true;
-    this.log("Cast your vote.");
+    this.log("VOTE THE WITCH!");
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
   }
 
