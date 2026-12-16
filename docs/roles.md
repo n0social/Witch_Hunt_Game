@@ -102,7 +102,7 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 | `role_id` | Display title | Faction | Notes |
 | --- | --- | --- | --- |
-| `pretender` | **False Convert** | Pilgrim trap | Fake Coven wake UI |
+| `pretender` | **False Convert** | Coven (+1 specialty) | Hear coven chat; no witch identities; no kill vote |
 | `lone_heretic` | **Lone Heretic** | Neutral | Parity win |
 | `rival` | **Rival Cultist** | Third evil | Second kill faction |
 

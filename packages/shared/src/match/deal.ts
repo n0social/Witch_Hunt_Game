@@ -37,7 +37,7 @@ export function buildV1RoleDeck(rng: () => number = Math.random): RoleId[] {
   return shuffle(roles, rng);
 }
 
-/** Phase B — 2 witch, 2 good specialty, 2 pilgrim filler, 2 blind pilgrim-side (pretender). */
+/** Phase B — 2 witch, 2 good specialty, 2 pilgrim filler; pretender fills the +1 coven specialty seat. */
 export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
   "herbalist",
   "seer",
@@ -60,7 +60,7 @@ export const V3_BAD_SPECIALTY_POOL: readonly RoleId[] = [
   "mesmerist",
 ] as const;
 
-/** Phase B — pretender / blind pilgrim-side experiment (no Minister). */
+/** Phase B — False Convert in the coven +1 slot (no Minister); 2× good specialty when pretender deals. */
 export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
   const pilgrims = shuffle<RoleId>(["wayfarer", "doubter"], rng);
@@ -78,22 +78,43 @@ export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   return shuffle(roles, rng);
 }
 
+/** Bad specialty slot — either a coven adept or False Convert (replaces adept, adds 2nd good specialty). */
+export const V3_COVEN_PLUS_ONE_POOL: readonly RoleId[] = [
+  ...V3_BAD_SPECIALTY_POOL,
+  "pretender",
+] as const;
+
 /**
- * Canonical 8p deck — 2 witches, Minister, Village Hag, 1 good + 1 coven specialty, 2 pilgrims.
+ * Canonical 8p deck — 2 witches, Minister, Village Hag, 1–2 good specialties, 1 coven +1 (adept or pretender), 2 pilgrims.
  */
 export function buildV3RoleDeck(rng: () => number = Math.random): RoleId[] {
-  const goodSpecialty = shuffle([...V2_GOOD_SPECIALTY_POOL], rng)[0]!;
-  const badSpecialty = shuffle([...V3_BAD_SPECIALTY_POOL], rng)[0]!;
   const pilgrims = shuffle<RoleId>(["wayfarer", "wayfarer", "doubter"], rng).slice(0, 2);
-  const roles: RoleId[] = [
-    "witch",
-    "witch",
-    V1_MINISTER_ROLE_ID,
-    V1_VILLAGE_HAG_ROLE_ID,
-    goodSpecialty,
-    badSpecialty,
-    ...pilgrims,
-  ];
+  const plusOne = shuffle([...V3_COVEN_PLUS_ONE_POOL], rng)[0]!;
+  let roles: RoleId[];
+  if (plusOne === "pretender") {
+    const goodSpecialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
+    const pilgrimFiller = shuffle<RoleId>(["wayfarer", "doubter"], rng)[0]!;
+    roles = [
+      "witch",
+      "witch",
+      V1_MINISTER_ROLE_ID,
+      V1_VILLAGE_HAG_ROLE_ID,
+      ...goodSpecialties,
+      pilgrimFiller,
+      "pretender",
+    ];
+  } else {
+    const goodSpecialty = shuffle([...V2_GOOD_SPECIALTY_POOL], rng)[0]!;
+    roles = [
+      "witch",
+      "witch",
+      V1_MINISTER_ROLE_ID,
+      V1_VILLAGE_HAG_ROLE_ID,
+      goodSpecialty,
+      plusOne,
+      ...pilgrims,
+    ];
+  }
   if (roles.length !== 8) {
     throw new Error(`buildV3RoleDeck: expected 8 roles, got ${roles.length}`);
   }

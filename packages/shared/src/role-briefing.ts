@@ -114,9 +114,10 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   pretender: {
     description:
-      "You are a Pilgrim (False Convert). You win with the host — you are not Coven and you do not join real witch votes.",
+      "You are the False Convert — Coven's +1 specialty seat. You win when Coven wins; you do not see which players are the witches.",
     votingNotes: [
-      "Day vote: tap a portrait like any other pilgrim. No special night power is active in this build.",
+      "Night: read the witches' private coven chat; you cannot send or join the real kill vote.",
+      "Day: burn-vote with the circle to blend in (your alignment is Coven for win checks and Minister).",
     ],
   },
   lone_heretic: {
@@ -157,7 +158,7 @@ export function roleJournalLinesOnDayVoteOpen(
   voteDayNumber: number
 ): string[] {
   const lines: string[] = [
-    "Day vote is open — tap a portrait to name who you suspect.",
+    "Day vote is open — tap who you think is Coven (majority burns them).",
   ];
   if (roleId === "elder") {
     lines.push(
@@ -184,6 +185,11 @@ export function roleJournalLinesOnHagCastOpen(): string[] {
 }
 
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
+  if (roleId === "pretender") {
+    return [
+      "False Convert — listen on coven chat; you do not see the witches and cannot submit a kill vote.",
+    ];
+  }
   if (factionOf(roleId) !== "coven") return [];
   return [
     "Coven kill step: vote with your sister witch(es). Majority selects the victim.",

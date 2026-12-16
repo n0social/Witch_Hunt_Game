@@ -36,6 +36,16 @@ describe("resolveCovenKillTarget", () => {
     expect(resolveCovenKillTarget(seats, votes)).toBe(0);
   });
 
+  it("ignores False Convert votes; majority is among kill voters only", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "pretender" };
+    const votes = new Map<number, number | null>();
+    votes.set(3, 0);
+    votes.set(4, 1);
+    votes.set(7, 1);
+    expect(resolveCovenKillTarget(seats, votes)).toBe(1);
+  });
+
   it("requires majority among coven", () => {
     const seats = mockSeats();
     const votes = new Map<number, number | null>();

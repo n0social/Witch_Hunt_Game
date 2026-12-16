@@ -167,7 +167,7 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   mad_prophet: "coven",
   mourning_witch: "coven",
   mesmerist: "coven",
-  pretender: "pilgrim",
+  pretender: "coven",
   lone_heretic: "neutral",
   rival: "neutral",
 };

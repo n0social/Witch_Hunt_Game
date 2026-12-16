@@ -1447,6 +1447,19 @@ function renderNight(): void {
   const { roleId, night } = privateState;
   if (!roleId) return;
 
+  if (roleId === "pretender") {
+    nightActions.hidden = false;
+    const h = document.createElement("h3");
+    h.className = "pixel-text";
+    h.textContent = "False Convert";
+    nightActions.appendChild(h);
+    const p = document.createElement("p");
+    p.className = "muted pixel-text";
+    p.textContent =
+      "Listen on coven chat — you cannot see the witches or join the kill vote.";
+    nightActions.appendChild(p);
+  }
+
   if (night.covenAllySeatIndices.length && night.legalTargets.length === 0) {
     nightActions.hidden = false;
     const h = document.createElement("h3");

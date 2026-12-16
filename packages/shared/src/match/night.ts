@@ -44,6 +44,11 @@ export function seatIsLivingCoven(seat: InternalSeat): boolean {
   return Boolean(seat.alive && seat.roleId && factionOf(seat.roleId) === "coven");
 }
 
+/** Coven kill tally — False Convert listens only and is not counted toward majority. */
+export function seatParticipatesInCovenKillVote(seat: InternalSeat): boolean {
+  return seatIsLivingCoven(seat) && seat.roleId !== "pretender";
+}
+
 export function legalTargetsForRole(
   seats: InternalSeat[],
   actorSeatIndex: number,
@@ -74,7 +79,7 @@ export function resolveCovenKillTarget(
 ): number | null {
   const tallies = new Map<number, number>();
   for (const seat of seats) {
-    if (!seatIsLivingCoven(seat)) continue;
+    if (!seatParticipatesInCovenKillVote(seat)) continue;
     const vote = covenVotes.get(seat.seatIndex);
     if (vote === undefined || vote === null) continue;
     tallies.set(vote, (tallies.get(vote) ?? 0) + 1);
@@ -91,7 +96,7 @@ export function resolveCovenKillTarget(
       tie = true;
     }
   }
-  const activeCoven = seats.filter((s) => seatIsLivingCoven(s)).length;
+  const activeCoven = seats.filter((s) => seatParticipatesInCovenKillVote(s)).length;
   const majority = Math.floor(activeCoven / 2) + 1;
   if (bestCount < majority || tie) return null;
   return bestTarget;

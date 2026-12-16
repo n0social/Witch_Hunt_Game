@@ -28,6 +28,7 @@ import {
   legalTargetsForRole,
   resolveNight,
   seatIsLivingCoven,
+  seatParticipatesInCovenKillVote,
   type NightActionRecord,
 } from "./night.js";
 import {
@@ -523,7 +524,7 @@ export class MatchEngine {
 
     const key = parsed.key;
     if (key === "coven_kill") {
-      if (!seatIsLivingCoven(seat)) return "not_eligible";
+      if (!seatParticipatesInCovenKillVote(seat)) return "not_eligible";
       if (this.state.covenKillVoteLocked.has(seat.seatIndex)) return "vote_locked";
       if (action.kind === "pass") return "must_vote";
       const legal = legalCovenKillTargets(this.state.seats);
@@ -950,6 +951,7 @@ export class MatchEngine {
   covenAllyIndices(forSeatIndex: number): number[] {
     const seat = this.state.seats[forSeatIndex];
     if (!seat?.roleId || factionOf(seat.roleId) !== "coven") return [];
+    if (seat.roleId === "pretender") return [];
     return this.state.seats
       .filter(
         (s) =>
@@ -959,8 +961,8 @@ export class MatchEngine {
   }
 
   covenKillVoteProgress(): { submitted: number; eligible: number } {
-    const eligible = this.state.seats.filter(
-      (s) => seatIsLivingCoven(s),
+    const eligible = this.state.seats.filter((s) =>
+      seatParticipatesInCovenKillVote(s),
     ).length;
     return {
       submitted: this.state.covenKillVoteLocked.size,

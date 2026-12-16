@@ -80,6 +80,21 @@ describe("buildV2RoleDeck", () => {
 });
 
 describe("buildV3RoleDeck", () => {
+  it("with False Convert as +1, deals 2 good specialties and no coven adept", () => {
+    let sawPretender = false;
+    for (let trial = 0; trial < 400; trial++) {
+      const roles = buildV3RoleDeck(() => Math.random());
+      if (!roles.includes("pretender")) continue;
+      sawPretender = true;
+      expect(roles.filter((r) => V2_GOOD_SPECIALTY_POOL.includes(r))).toHaveLength(2);
+      expect(roles.filter((r) => V3_BAD_SPECIALTY_POOL.includes(r))).toHaveLength(0);
+      expect(roles.filter((r) => r === "pretender").length).toBe(1);
+      expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(1);
+      break;
+    }
+    expect(sawPretender).toBe(true);
+  });
+
   it("deals 2 witches, minister, hag, 1 good + 1 bad specialty, 2 pilgrims", () => {
     const roles = buildV3RoleDeck(() => 0.42);
     expect(roles).toHaveLength(8);

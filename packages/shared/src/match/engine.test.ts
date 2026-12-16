@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { MatchEngine } from "./engine.js";
 import { LOBBY_SIZE } from "../constants.js";
 import { nightActionStepId } from "./night-steps.js";
-import { legalCovenKillTargets, seatIsLivingCoven } from "./night.js";
+import {
+  legalCovenKillTargets,
+  seatIsLivingCoven,
+  seatParticipatesInCovenKillVote,
+} from "./night.js";
 
 function fillLobby(engine: MatchEngine, rng?: () => number): void {
   for (let i = 0; i < LOBBY_SIZE; i++) {
@@ -32,7 +36,9 @@ function skipIntroDay(engine: MatchEngine): void {
 function finishNight(engine: MatchEngine): void {
   if (engine.state.phase !== "night") return;
   const r = engine.state.round;
-  const coven = engine.state.seats.filter((s) => seatIsLivingCoven(s) && s.playerId);
+  const coven = engine.state.seats.filter(
+    (s) => seatParticipatesInCovenKillVote(s) && s.playerId
+  );
   if (coven.length) {
     const legal = legalCovenKillTargets(engine.state.seats);
     const target = legal[0] ?? null;
@@ -104,6 +110,23 @@ describe("MatchEngine lifecycle", () => {
     finishNight(engine);
     expect(engine.state.phase).toBe("day");
     expect(engine.state.dayVoteOpen).toBe(true);
+  });
+});
+
+describe("False Convert (pretender)", () => {
+  it("cannot submit a coven kill vote", () => {
+    const engine = new MatchEngine("m-fc", { instantTimers: true });
+    fillLobby(engine);
+    engine.devSetPlayerRole("p0", "pretender");
+    skipIntroDay(engine);
+    const legal = legalCovenKillTargets(engine.state.seats);
+    expect(legal.length).toBeGreaterThan(0);
+    const err = engine.submitNightAction(
+      "p0",
+      nightActionStepId(engine.state.round, "coven_kill"),
+      { kind: "target", seatIndex: legal[0]! }
+    );
+    expect(err).toBe("not_eligible");
   });
 });
 

@@ -342,7 +342,7 @@ Abilities per [roles.md](../roles.md) / [gameplay.md](../gameplay.md). Tiers ref
 
 | `role_id` | Display | Role in counter map | Tier notes |
 | --- | --- | --- | --- |
-| `pretender` | False Convert | Pilgrim trap / fake coven UI | Shipped **vote only** per `role-briefing.ts`; no fake wake in engine |
+| `pretender` | False Convert | Coven +1 slot (v3 deck roll) | Hear coven chat; no allies list; no kill vote; 2× good specialty when dealt |
 | `lone_heretic` | Lone Heretic | Neutral parity win | **Not implemented** |
 | `rival` | Rival Cultist | Second kill faction | **Not implemented** |
 
@@ -481,18 +481,20 @@ Abilities per [roles.md](../roles.md) / [gameplay.md](../gameplay.md). Tiers ref
 | --- | --- | --- |
 | Kill Mesmerist | Control ends | Not implemented |
 
-### `pretender` — False Convert (Pilgrim) · Roster / partial
+### `pretender` — False Convert (Coven +1) · Shipped (deck + chat listen)
 
 | Threat / action | Effect | Tier |
 | --- | --- | --- |
 | Coven kill | None | None *(shipped)* |
 | Investigations | Appears coven in fake UI *(design)* | Not implemented |
-| Day vote | Normal pilgrim vote | Partial *(shipped)* |
+| Day circle vote | Burns with circle (blend) | Partial *(shipped)* |
+| Coven kill vote | None — listen only | None *(shipped)* |
 
 | Source | Effect | Tier |
 | --- | --- | --- |
-| Real coven | Know pretender is not ally | Partial |
-| Pilgrims misread | Social confusion | Partial *(design)* |
+| Minister night accuse | Coven faction burn | **Strong** |
+| Witch Hunter | Only `witch` dies — pretender survives shot | Partial |
+| Witches | See pretender in ally list optionally / chat opsec | Partial |
 
 ### `lone_heretic` — Lone Heretic (Neutral) · Not implemented
 

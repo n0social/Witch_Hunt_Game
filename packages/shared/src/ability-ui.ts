@@ -211,8 +211,9 @@ export function buildVoteAbilityPanelState(
   }
 
   if (eng.phase === "night") {
-    const covenRole = ROLE_FACTION[roleId] === "coven";
-    if (covenRole) {
+    const covenKillVoter =
+      ROLE_FACTION[roleId] === "coven" && roleId !== "pretender";
+    if (covenKillVoter) {
       covenKillWindowOpen = !covenKillVoteLocked;
       panelVisible = !covenKillVoteLocked;
       const legal = legalCovenKillTargets(eng.seats);

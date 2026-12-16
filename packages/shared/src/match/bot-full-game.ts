@@ -8,7 +8,7 @@ import { legalHagCastTargets } from "./day.js";
 import {
   legalCovenKillTargets,
   legalTargetsForRole,
-  seatIsLivingCoven,
+  seatParticipatesInCovenKillVote,
 } from "./night.js";
 import { nightActionStepId } from "./night-steps.js";
 import { MatchEngine } from "./engine.js";
@@ -77,7 +77,7 @@ function finishNight(engine: MatchEngine, rng: () => number, errors: string[]): 
   const r = engine.state.round;
   const killTarget = pickCovenKillTarget(engine, rng);
   for (const seat of engine.state.seats) {
-    if (!seat.playerId || !seatIsLivingCoven(seat)) continue;
+    if (!seat.playerId || !seatParticipatesInCovenKillVote(seat)) continue;
     if (killTarget === null) {
       errors.push("coven_kill: no legal target");
       break;
