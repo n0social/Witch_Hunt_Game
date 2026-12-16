@@ -35,8 +35,18 @@ npm run launch       # deploy + devvit publish (review)
 | `devvit.json` | Post entrypoints (`splash.html`, `game.html`), server bundle, Redis + realtime permissions |
 | `src/client/` | Inline splash + expanded lobby UI |
 | `src/client/transport/match-transport.ts` | Devvit HTTP + `connectRealtime` (droplet uses WebSocket) |
-| `src/server/` | Hono `/api/init`, `/api/lobby/join`, `/api/match/state` |
-| `src/shared/api.ts` | JSON contracts |
+| `src/server/` | Hono lobby + match APIs; Redis `MatchEngine` when 8/8 |
+| `src/server/core/match-authority.ts` | Lobby seal, timer advance, save + realtime broadcast |
+| `src/shared/api.ts` | JSON contracts (`match_state`, optional `engine` block) |
+
+### Match APIs (after lobby seal)
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/match/state` | Public state (advances timers on read; fans out on change) |
+| `GET /api/match/private` | Per-user role/journal (authenticated `userId`) |
+| `POST /api/match/ready` | Mark ready; can force deal when circle full |
+| `POST /api/match/tick` | Explicit timer advance + realtime broadcast |
 
 ## Moderator setup
 
