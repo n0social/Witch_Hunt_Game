@@ -33,6 +33,10 @@ export class UniversalChatHub {
     ws: WebSocket,
     canSendChat: boolean
   ): void {
+    const prev = this.peers.get(playerId);
+    if (prev && prev.ws !== ws && prev.ws.readyState === prev.ws.OPEN) {
+      prev.ws.close(4000, "connection_replaced");
+    }
     const peer: UniversalPeer = {
       ws,
       playerId,

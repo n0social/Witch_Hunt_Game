@@ -14,6 +14,7 @@ import {
   unlockLobbyMusic,
 } from "./lobby-music.js";
 import { installShellButtonClickSounds } from "./menu-sfx.js";
+import { mountSecondaryTabBlocker, startSingleTabGuard } from "./single-tab-guard.js";
 import {
   DISPLAY_NAME_MAX,
   type Faction,
@@ -33,6 +34,12 @@ import {
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
 const legacyMatchId = params.get("matchId");
+const singleTabGuardDisabled =
+  params.get("previewVote") === "1" || params.get("allowMultiTab") === "1";
+if (!startSingleTabGuard({ disabled: singleTabGuardDisabled })) {
+  mountSecondaryTabBlocker();
+  throw new Error("Witch Hunt blocked: another tab is already active");
+}
 const stored = loadLobbySession();
 
 const lobbyId =
@@ -47,6 +54,7 @@ function ensureStoredPlayerId(): string {
   const fromQuery = params.get("playerId")?.trim();
   if (fromQuery) {
     try {
+      localStorage.setItem(PLAYER_ID_STORAGE_KEY, fromQuery);
       sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, fromQuery);
     } catch {
       /* ignore */
@@ -54,13 +62,20 @@ function ensureStoredPlayerId(): string {
     return fromQuery;
   }
   try {
-    const existing = sessionStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim();
-    if (existing) return existing;
+    const existing =
+      localStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim() ||
+      sessionStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim();
+    if (existing) {
+      localStorage.setItem(PLAYER_ID_STORAGE_KEY, existing);
+      return existing;
+    }
     if (stored?.playerId?.trim()) {
+      localStorage.setItem(PLAYER_ID_STORAGE_KEY, stored.playerId);
       sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, stored.playerId);
       return stored.playerId;
     }
     const id = crypto.randomUUID();
+    localStorage.setItem(PLAYER_ID_STORAGE_KEY, id);
     sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, id);
     return id;
   } catch {

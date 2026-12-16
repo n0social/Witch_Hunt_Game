@@ -23,6 +23,41 @@
   display: none !important;
 }
 
+.single-tab-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(8, 4, 12, 0.88);
+}
+
+.single-tab-blocker-card {
+  max-width: 22rem;
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+  border: 2px solid #6a4a78;
+  background: rgba(22, 14, 28, 0.95);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.single-tab-blocker-title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(0.85rem, 3vw, 1rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f2e8f8;
+}
+
+.single-tab-blocker-body {
+  margin: 0;
+  font-size: clamp(0.72rem, 2.5vw, 0.82rem);
+  line-height: 1.45;
+  color: #c8b8d0;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
