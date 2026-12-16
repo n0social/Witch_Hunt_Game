@@ -7,6 +7,12 @@ import type {
   TeenId,
 } from "@witch-hunt/shared";
 import {
+  isLobbyMusicMuted,
+  setLobbyMusicMuted,
+  syncLobbyMusicForShell,
+  unlockLobbyMusic,
+} from "./lobby-music.js";
+import {
   DISPLAY_NAME_MAX,
   type Faction,
   ROLE_DISPLAY,
@@ -117,6 +123,9 @@ const settingsForm = document.getElementById("settings-form") as HTMLFormElement
 const settingsDisplayNameInput = document.getElementById("settings-display-name") as HTMLInputElement;
 const settingsNameError = document.getElementById("settings-name-error")!;
 const settingsCancelBtn = document.getElementById("settings-cancel-btn") as HTMLButtonElement;
+const settingsLobbyMusicMuted = document.getElementById(
+  "settings-lobby-music-muted"
+) as HTMLInputElement | null;
 const matchMenuBtn = document.getElementById("match-menu-btn") as HTMLButtonElement;
 const matchMenuDialog = document.getElementById("match-menu-dialog") as HTMLDialogElement;
 const matchMenuResumeBtn = document.getElementById("match-menu-resume-btn") as HTMLButtonElement;
@@ -459,6 +468,7 @@ function showShell(view: ShellView): void {
   }
   updateShellChatCompose();
   updateShellBackButton();
+  syncLobbyMusicForShell(view);
 }
 
 function showIntroShell(): void {
@@ -919,6 +929,7 @@ lobbyCreateBtn.addEventListener("click", async () => {
 });
 
 introPlayBtn.addEventListener("click", () => {
+  unlockLobbyMusic();
   if (hasValidDisplayName()) {
     showLobbyShell();
   } else {
@@ -1019,7 +1030,14 @@ matchLeaveConfirmBtn.addEventListener("click", () => {
 introSettingsBtn.addEventListener("click", () => {
   settingsNameError.hidden = true;
   settingsDisplayNameInput.value = activeDisplayName;
+  if (settingsLobbyMusicMuted) {
+    settingsLobbyMusicMuted.checked = isLobbyMusicMuted();
+  }
   settingsDialog.showModal();
+});
+
+settingsLobbyMusicMuted?.addEventListener("change", () => {
+  setLobbyMusicMuted(settingsLobbyMusicMuted.checked);
 });
 
 settingsCancelBtn.addEventListener("click", () => {

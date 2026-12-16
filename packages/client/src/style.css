@@ -282,6 +282,14 @@ body {
   font-size: 0.8rem;
 }
 
+.settings-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+}
+
 .settings-name-row {
   display: flex;
   flex-direction: column;
