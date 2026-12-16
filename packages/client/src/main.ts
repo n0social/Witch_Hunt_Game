@@ -961,6 +961,14 @@ const DEPUTY_ROLE_IDS = new Set<RoleId>([
   "nymph",
 ]);
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function roleChatToneClass(roleId: RoleId, faction: Faction): string {
   if (faction === "coven") return "chat-role--killer";
   if (faction === "neutral") return "chat-role--neutral";
@@ -993,20 +1001,19 @@ function updateChatStatus(lobbyHint?: string): void {
   }
 
   const label = ROLE_DISPLAY[privateState.roleId] ?? privateState.roleId;
-  let roleLine = `Your role: ${label}`;
+  const tone = roleChatToneClass(privateState.roleId, privateState.faction);
+  let roleHtml = `Your role is <span class="${tone}">${escapeHtml(label)}</span>`;
   if (privateState.teenId) {
-    roleLine += ` · ${TEEN_DISPLAY_NAMES[privateState.teenId] ?? privateState.teenId}`;
+    const teen = TEEN_DISPLAY_NAMES[privateState.teenId] ?? privateState.teenId;
+    roleHtml += ` · ${escapeHtml(teen)}`;
   }
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
-    roleLine += ` · Seer: seat ${t.targetSeatIndex + 1} is ${t.faction}`;
+    roleHtml += ` · Seer: seat ${t.targetSeatIndex + 1} is ${escapeHtml(t.faction)}`;
   }
-  chatStatusRole.textContent = roleLine;
+  chatStatusRole.innerHTML = roleHtml;
   chatStatusRole.hidden = false;
-  chatStatusRole.className = `chat-line chat-line--status pixel-text ${roleChatToneClass(
-    privateState.roleId,
-    privateState.faction
-  )}`;
+  chatStatusRole.className = "chat-line chat-line--status pixel-text";
 }
 
 function nightActionTitle(roleId: string, stepId: string | null): string {
@@ -1506,7 +1513,7 @@ function runVoteUiPreview(): boolean {
       revealedRoleId: null,
       ready: true,
     })),
-    cantorLog: ["Everyone is seated.", "Speak your conscience."],
+    cantorLog: ["Everyone is seated."],
     winner: null,
     lobby: {
       fillCount: 8,

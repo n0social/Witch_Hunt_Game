@@ -198,7 +198,6 @@ export class MatchEngine {
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
     this.state.dayVoteOpen = false;
-    this.log("Speak your conscience.");
     this.state.phaseEndsAtMs = this.schedule(this.config.discussionMs);
   }
 

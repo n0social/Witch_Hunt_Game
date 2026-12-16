@@ -463,10 +463,12 @@ body {
   margin: 0 0 0.35rem;
   padding: 0 0 0.35rem;
   border-bottom: 1px solid var(--border);
+  text-align: center;
 }
 
 .chat-line--status {
   color: #d8ccb8;
+  text-align: center;
 }
 
 .chat-line--player {
