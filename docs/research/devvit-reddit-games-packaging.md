@@ -239,3 +239,54 @@ From Devvit Web launch notes: **single request/response**, **no user-defined Web
 ## Bottom line for Witch Hunt
 
 Shipping **inside Reddit** means packaging as a **Devvit Web app**, accepting **Reddit-hosted traffic**, and **replacing WebSockets** with platform primitives. The **droplet + WSS** stack remains valid for **Facebook and open web**, but is **not** something you can embed unchanged in a Devvit iframe. Plan either a **substantial port** of the realtime layer to Devvit or a **different Reddit product shape** (async edition); do not assume the current `push-production.sh` path alone satisfies Reddit play.
+
+---
+
+## 10. Ease of updating after upload (iteration model)
+
+This answers: *once a Devvit package exists, how painful is day‑to‑day change?*
+
+### Three speeds (not one pipeline)
+
+| Mode | Command | Who sees it | Review? | Typical loop |
+| --- | --- | --- | --- | --- |
+| **Playtest** | `devvit playtest r/YourSub` | You + mods on that sub | **No** | Save → rebuild → new prerelease (`0.0.1.6`) installs on the playtest sub; closest to “hot” iteration ([playtest](https://developers.reddit.com/docs/quickstart)) |
+| **Private upload** | `devvit upload` | Your developer account | **No** | Same bits as playtest, version bumps to stable patch (`0.0.2`); still not player-facing until installed |
+| **Published** | `devvit publish` | Installs that update to this version | **Yes** | Reddit reviews **every** version you want live; aim **1–2 business days** for small updates; new apps / fetch / payments slower ([launch guide](https://developers.reddit.com/docs/guides/launch/launch-guide)) |
+
+**During early build:** almost all work should stay in **playtest**—functionally similar to `push-production.sh` cadence, but Reddit-hosted. You are **not** blocked by review while iterating.
+
+**After players depend on a published version:** updates are **not** seamless like droplet deploy. Reddit explicitly recommends **batching** publishes (e.g. weekly). Each publish is a gate—not continuous delivery.
+
+### What updates smoothly vs what does not
+
+| Change type | In playtest | After publish |
+| --- | --- | --- |
+| Client UI, assets, SFX | Re-upload / playtest refresh | New publish + review + subs install/update version |
+| Server `/api` + Redis schema | Same | Same; **plan Redis migrations** (version keys, TTL) because old posts may still exist |
+| `devvit.json` permissions (http, realtime) | May need re-upload validation | Often **longer review** |
+| Shared game rules (`@witch-hunt/shared`) | Bump dependency, rebuild bundle | Same publish cycle |
+
+**Installations:** Approved versions on a subreddit update when moderators/devs move the install to a newer **approved** build. Public Limited allowlists affect who can install unlisted versions ([launch guide](https://developers.reddit.com/docs/guides/launch/launch-guide)).
+
+### Making the *port* easy to maintain (Witch Hunt at “barely working”)
+
+Because the product is early, structure matters more than polish:
+
+1. **One rules engine** — keep `@witch-hunt/shared` as the only source of phase logic; Devvit `src/server` calls the same engine the droplet uses (different **I/O adapter** only).
+2. **Transport adapter in client** — thin `MatchTransport` interface: `DropletWebSocket` vs `DevvitApiRealtime`; UI code stays shared.
+3. **Separate package** — e.g. `packages/devvit-app/` in the monorepo with workspace deps on `client` + `shared`, not a second copy of the game.
+4. **Defer first publish** until playtest covers one full 8p match on mobile expanded + web.
+
+That way, **most future work** is still “edit monorepo → playtest,” and publish is an occasional release step—not a rewrite per fix.
+
+### Seamless vs not — honest scorecard
+
+| Dimension | Ease (1–5) | Notes |
+| --- | --- | --- |
+| Day‑to‑day dev on Reddit infra | **5** | Playtest loop |
+| Parity with droplet deploy speed for **players** | **2** | Review + version installs |
+| Keeping Reddit + droplet in sync | **4** | If shared `shared` + transport adapter |
+| Large realtime refactors later | **3** | Redis/realtime quotas constrain design |
+
+**Verdict:** Uploading to Devvit does **not** trap you—**playtest** iteration is smooth. **Player-facing** updates are **moderately** painful (review batching). At your current maturity, starting the Devvit port **now** in parallel (playtest-only) is low risk and avoids a big-bang later; just don’t expect `git push → live on Reddit in 60s` until you accept the publish cadence.
