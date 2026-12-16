@@ -26,6 +26,28 @@ export type SeatPublic = {
   displayName: string | null;
 };
 
+export type LobbyOccupant = {
+  seatIndex: number;
+  userId: string;
+  displayName: string;
+};
+
+export async function readLobbyOccupants(postId: string): Promise<LobbyOccupant[]> {
+  const names = await redis.hGetAll(lobbyKey(postId));
+  const occupants: LobbyOccupant[] = [];
+  for (let i = 0; i < SEATS_MAX; i++) {
+    const userId = await redis.get(seatKey(postId, i));
+    if (!userId) continue;
+    const nameField = names[`seat:${i}:name`];
+    occupants.push({
+      seatIndex: i,
+      userId,
+      displayName: nameField ?? "Pilgrim",
+    });
+  }
+  return occupants;
+}
+
 export async function readLobbySeats(postId: string): Promise<SeatPublic[]> {
   const names = await redis.hGetAll(lobbyKey(postId));
   const seats: SeatPublic[] = [];
