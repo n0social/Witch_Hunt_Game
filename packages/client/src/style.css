@@ -479,20 +479,6 @@ body {
   pointer-events: none;
 }
 
-.intro-support-actions .kit-btn {
-  min-width: 0;
-}
-
-.intro-support-actions .kit-btn img,
-.intro-support-actions .kit-btn-label-bg {
-  width: min(86px, 22vw);
-  height: auto;
-}
-
-.intro-support-actions .kit-btn-label-text {
-  font-size: clamp(0.5rem, 1.8vw, 0.62rem);
-  letter-spacing: 0.08em;
-}
 
 .intro-support-text {
   margin: 0 0 0.42rem;
@@ -520,8 +506,14 @@ body {
 .intro-support-btn {
   pointer-events: auto;
   flex: 0 0 auto;
+  min-width: min(5.25rem, 21vw);
   min-height: var(--tap-min);
   text-decoration: none;
+  justify-content: center;
+}
+
+.intro-support-btn .lobby-action-text {
+  letter-spacing: 0.1em;
 }
 
 .chat-stack--shell:not(.chat-open) #shell-chat-panel {
