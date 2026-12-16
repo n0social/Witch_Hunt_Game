@@ -1,16 +1,27 @@
-import type { SeatPublic } from "../shared/api.js";
+import type { PublicSeat } from "@witch-hunt/shared";
 
 type SeatRingProps = {
-  seats: SeatPublic[];
+  seats: PublicSeat[];
   selfName: string | null;
   seatsMax: number;
 };
 
 export function SeatRing({ seats, selfName, seatsMax }: SeatRingProps) {
   const byIndex = new Map(seats.map((s) => [s.seatIndex, s]));
-  const tiles: SeatPublic[] = [];
+  const tiles: PublicSeat[] = [];
   for (let i = 0; i < seatsMax; i++) {
-    tiles.push(byIndex.get(i) ?? { seatIndex: i, displayName: null });
+    tiles.push(
+      byIndex.get(i) ?? {
+        seatIndex: i,
+        playerId: null,
+        displayName: null,
+        teenId: null,
+        alive: false,
+        castOutBeyondThreshold: false,
+        revealedRoleId: null,
+        ready: false,
+      }
+    );
   }
 
   return (

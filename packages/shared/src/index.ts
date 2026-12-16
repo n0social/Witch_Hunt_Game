@@ -17,3 +17,5 @@ export * from "./match/night-steps.js";
 export * from "./match/engine.js";
 export * from "./ability-ui.js";
 export * from "./security/ids.js";
+export * from "./transport/match-transport.js";
+export * from "./transport/devvit-envelope.js";

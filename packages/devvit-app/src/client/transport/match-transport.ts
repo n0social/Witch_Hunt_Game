@@ -1,20 +1,17 @@
 /**
- * Reddit Devvit match I/O — realtime fan-out with one-shot HTTP fallback.
- * Droplet client uses WebSocket; this adapter keeps UI logic swappable.
+ * Reddit Devvit match I/O — realtime fan-out with HTTP fallback.
+ * Droplet client uses WebSocket via @witch-hunt/shared MatchTransport in packages/client.
  */
 
 import { connectRealtime } from "@devvit/web/client";
+import type { MatchTransport, MatchActionResult } from "@witch-hunt/shared";
+import {
+  devvitPrivateToEnvelope,
+  devvitStateToPublicEnvelope,
+  type DevvitMatchPrivateSnapshot,
+  type DevvitMatchStateSnapshot,
+} from "@witch-hunt/shared";
 import type { InitResponse, JoinLobbyResponse, MatchStateResponse } from "../../shared/api.js";
-
-export type MatchTransport = {
-  init(): Promise<InitResponse>;
-  joinLobby(displayName: string): Promise<JoinLobbyResponse>;
-  fetchMatchState(): Promise<MatchStateResponse>;
-  subscribeMatchState(
-    postId: string,
-    onMessage: (state: MatchStateResponse) => void
-  ): () => void;
-};
 
 async function readJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -24,13 +21,34 @@ async function readJson<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function createDevvitMatchTransport(): MatchTransport {
+function toDevvitSnapshot(state: MatchStateResponse): DevvitMatchStateSnapshot {
+  return state as DevvitMatchStateSnapshot;
+}
+
+export function createDevvitMatchTransport(): MatchTransport & {
+  init(): Promise<InitResponse>;
+} {
+  let cachedInit: InitResponse | null = null;
+
   return {
     async init() {
-      return readJson(await fetch("/api/init"));
+      if (cachedInit) return cachedInit;
+      const init = await readJson<InitResponse>(await fetch("/api/init"));
+      cachedInit = init;
+      return init;
+    },
+    async initSession() {
+      const init = await this.init();
+      return {
+        matchId: init.postId,
+        postId: init.postId,
+        displayName: init.displayName,
+        seatsFilled: init.seatsFilled,
+        seatsMax: init.seatsMax,
+      };
     },
     async joinLobby(displayName: string) {
-      return readJson(
+      await readJson<JoinLobbyResponse>(
         await fetch("/api/lobby/join", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -38,21 +56,43 @@ export function createDevvitMatchTransport(): MatchTransport {
         })
       );
     },
-    async fetchMatchState() {
-      return readJson(await fetch("/api/match/state"));
+    async fetchPublicState() {
+      const state = await readJson<MatchStateResponse>(await fetch("/api/match/state"));
+      return devvitStateToPublicEnvelope(toDevvitSnapshot(state));
     },
-    subscribeMatchState(postId, onMessage) {
+    async fetchPrivateState() {
+      try {
+        const priv = await readJson<DevvitMatchPrivateSnapshot>(
+          await fetch("/api/match/private")
+        );
+        return devvitPrivateToEnvelope(priv);
+      } catch {
+        return null;
+      }
+    },
+    subscribePublicState(postId, onState) {
       const connection = connectRealtime<MatchStateResponse>({
         channel: postId,
         onMessage: (msg) => {
           if (msg && typeof msg === "object" && msg.type === "match_state") {
-            onMessage(msg);
+            onState(devvitStateToPublicEnvelope(toDevvitSnapshot(msg)));
           }
         },
       });
       return () => {
         void connection.disconnect();
       };
+    },
+    async sendReady(): Promise<MatchActionResult> {
+      try {
+        await readJson(await fetch("/api/match/ready", { method: "POST" }));
+        return { ok: true };
+      } catch {
+        return { ok: false, reason: "disconnected" };
+      }
+    },
+    sendClientMessage() {
+      return { ok: false, reason: "not_supported" };
     },
   };
 }

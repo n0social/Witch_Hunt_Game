@@ -32,6 +32,7 @@ import {
   validateChatText,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
+import { createWebSocketMatchTransport } from "./transport/ws-match-transport.js";
 
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
@@ -226,7 +227,81 @@ const voteTallyList = document.getElementById("vote-tally-list")!;
 
 let publicState: PublicEnvelope | null = null;
 let privateState: PrivateEnvelope | null = null;
-let socket: WebSocket | undefined;
+const matchTransport = createWebSocketMatchTransport({
+  resolveWsUrl: (params) => {
+    const q = new URLSearchParams();
+    if (!params.lobbyId) throw new Error("lobbyId missing");
+    q.set("lobbyId", params.lobbyId);
+    if (params.playerToken) q.set("playerToken", params.playerToken);
+    else if (params.embedDev && params.legacyMatchId)
+      q.set("playerId", params.playerId ?? activePlayerId);
+    const explicit = import.meta.env.VITE_WS_URL as string | undefined;
+    if (explicit) return `${explicit}?${q.toString()}`;
+    return `${wsOrigin()}/ws?${q.toString()}`;
+  },
+});
+matchTransport.setListeners?.({
+  onServerMessage: (msg) => handleMatchServerMessage(msg),
+  onDisconnect: () => {
+    appendLog("Disconnected from server");
+  },
+});
+
+function getMatchSocket(): WebSocket | undefined {
+  return matchTransport.getSocket();
+}
+
+function handleMatchServerMessage(msg: ServerMessage): void {
+  if (msg.type === "state_snapshot") {
+    publicState = msg;
+    preloadSpritesForSnapshot(msg.seats);
+    syncCantorFromSnapshot(msg);
+    updateMatchGraveyardShell();
+    render();
+    if (msg.phase === "ended") {
+      scheduleReturnToLobbyBrowserAfterMatchEnd();
+    }
+  } else if (msg.type === "private_state") {
+    privateState = msg;
+    syncPlayerJournalFromPrivate(msg);
+    updateMatchGraveyardShell();
+    render();
+  } else if (msg.type === "cantor_line") {
+    appendLog(msg.text);
+  } else if (msg.type === "phase_tick") {
+    if (publicState && publicState.phase === msg.phase) {
+      if (msg.endsAtMs !== null && publicState.phase === "day") {
+        if (publicState.day.subphase === "vote") {
+          publicState.day.voteEndsAtMs = msg.endsAtMs;
+        } else if (publicState.day.subphase === "hag_cast") {
+          publicState.day.hagCastEndsAtMs = msg.endsAtMs;
+        } else {
+          publicState.day.discussionEndsAtMs = msg.endsAtMs;
+        }
+      }
+      updateCountdown();
+      updatePhaseBanner();
+    }
+  } else if (
+    msg.type === "chat_line" &&
+    (msg.channel === "lobby" || msg.channel === "coven")
+  ) {
+    appendChatLine("match", msg);
+  } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
+    appendChatLine("graveyard", msg);
+  } else if (msg.type === "error") {
+    if (msg.code === "moderated_chat") {
+      showChatBlockedFeedback();
+    } else if (
+      msg.code === "night_chat_muted" ||
+      msg.code === "night_coven_listen_only"
+    ) {
+      appendLog(msg.message);
+    } else {
+      appendLog(`Error: ${msg.message}`);
+    }
+  }
+}
 let activeSessionToken: string | null = null;
 let universalChatSocket: WebSocket | undefined;
 let universalChatConnectInFlight: Promise<void> | null = null;
@@ -347,8 +422,8 @@ function sendUniversalProfileUpdate(name: string): boolean {
 }
 
 function sendMatchProfileUpdate(name: string): void {
-  if (socket?.readyState === WebSocket.OPEN && publicState?.phase === "lobby") {
-    socket.send(JSON.stringify({ type: "profile_update", displayName: name }));
+  if (getMatchSocket()?.readyState === WebSocket.OPEN && publicState?.phase === "lobby") {
+    matchTransport.sendPayload({ type: "profile_update", displayName: name });
   }
 }
 
@@ -415,17 +490,6 @@ function wsOrigin(): string {
   }
   const proto = location.protocol === "https:" ? "wss" : "ws";
   return `${proto}://${location.host}`;
-}
-
-function buildWsUrl(): string {
-  const explicit = import.meta.env.VITE_WS_URL as string | undefined;
-  const q = new URLSearchParams();
-  if (!activeLobbyId) throw new Error("lobbyId missing");
-  q.set("lobbyId", activeLobbyId);
-  if (activePlayerToken) q.set("playerToken", activePlayerToken);
-  else if (embedDev && legacyMatchId) q.set("playerId", activePlayerId);
-  if (explicit) return `${explicit}?${q.toString()}`;
-  return `${wsOrigin()}/ws?${q.toString()}`;
 }
 
 function buildUniversalChatUrl(sessionToken: string): string {
@@ -874,9 +938,9 @@ function sendChat(text: string): void {
     universalChatSocket.send(payload);
   } else if (
     (chatChannel === "lobby" || chatChannel === "graveyard") &&
-    socket?.readyState === WebSocket.OPEN
+    getMatchSocket()?.readyState === WebSocket.OPEN
   ) {
-    socket.send(payload);
+    matchTransport.sendPayload(JSON.parse(payload) as object);
   }
 }
 
@@ -1037,10 +1101,9 @@ async function releaseLobbySeat(): Promise<void> {
   const token = activePlayerToken;
   const pid = activePlayerId;
   if (!lobbyId || !pid) return;
-  if (socket?.readyState === WebSocket.OPEN) {
-    send({ type: "leave_match" });
-    socket.close();
-    socket = undefined;
+  if (getMatchSocket()?.readyState === WebSocket.OPEN) {
+    matchTransport.sendPayload({ type: "leave_match" });
+    matchTransport.disconnect?.();
     clearLocalLobbySession();
     return;
   }
@@ -1067,9 +1130,7 @@ async function leaveMatchToLobbyBrowser(): Promise<void> {
 }
 
 function connect(): void {
-  if (socket && socket.readyState !== WebSocket.CLOSED) {
-    socket.close();
-  }
+  matchTransport.disconnect?.();
   if (!activeLobbyId) {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
@@ -1085,72 +1146,14 @@ function connect(): void {
   }
 
   showMatchShell();
-  socket = new WebSocket(buildWsUrl());
-  socket.addEventListener("open", () => {
-    phaseBannerText.textContent = "Lobby";
-    updateChatStatus("Waiting for players…");
-    readyBtn.hidden = true;
-    send({
-      type: "join",
-      matchId: activeLobbyId,
-      playerToken: activePlayerToken ?? activePlayerId,
-      displayName: activeDisplayName,
-    });
-  });
-  socket.addEventListener("message", (ev) => {
-    const msg = JSON.parse(ev.data as string) as ServerMessage;
-    if (msg.type === "state_snapshot") {
-      publicState = msg;
-      preloadSpritesForSnapshot(msg.seats);
-      syncCantorFromSnapshot(msg);
-      updateMatchGraveyardShell();
-      render();
-      if (msg.phase === "ended") {
-        scheduleReturnToLobbyBrowserAfterMatchEnd();
-      }
-    } else if (msg.type === "private_state") {
-      privateState = msg;
-      syncPlayerJournalFromPrivate(msg);
-      updateMatchGraveyardShell();
-      render();
-    } else if (msg.type === "cantor_line") {
-      appendLog(msg.text);
-    } else if (msg.type === "phase_tick") {
-      if (publicState && publicState.phase === msg.phase) {
-        if (msg.endsAtMs !== null && publicState.phase === "day") {
-          if (publicState.day.subphase === "vote") {
-            publicState.day.voteEndsAtMs = msg.endsAtMs;
-          } else if (publicState.day.subphase === "hag_cast") {
-            publicState.day.hagCastEndsAtMs = msg.endsAtMs;
-          } else {
-            publicState.day.discussionEndsAtMs = msg.endsAtMs;
-          }
-        }
-        updateCountdown();
-        updatePhaseBanner();
-      }
-    } else if (
-      msg.type === "chat_line" &&
-      (msg.channel === "lobby" || msg.channel === "coven")
-    ) {
-      appendChatLine("match", msg);
-    } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
-      appendChatLine("graveyard", msg);
-    } else if (msg.type === "error") {
-      if (msg.code === "moderated_chat") {
-        showChatBlockedFeedback();
-      } else if (
-        msg.code === "night_chat_muted" ||
-        msg.code === "night_coven_listen_only"
-      ) {
-        appendLog(msg.message);
-      } else {
-        appendLog(`Error: ${msg.message}`);
-      }
-    }
-  });
-  socket.addEventListener("close", () => {
-    appendLog("Disconnected from server");
+  phaseBannerText.textContent = "Lobby";
+  updateChatStatus("Waiting for players…");
+  readyBtn.hidden = true;
+  matchTransport.connectMatch?.({
+    matchId: activeLobbyId,
+    playerToken: activePlayerToken,
+    displayName: activeDisplayName,
+    playerId: activePlayerId,
   });
 }
 
@@ -1358,14 +1361,13 @@ matchChatToggle.addEventListener("click", () => {
 });
 
 function send(msg: object): void {
-  if (socket?.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify(msg));
-  }
+  matchTransport.sendPayload(msg);
 }
 
 readyBtn.addEventListener("click", () => {
-  send({ type: "ready" });
-  readyBtn.disabled = true;
+  void Promise.resolve(matchTransport.sendReady()).then((res) => {
+    if (res.ok) readyBtn.disabled = true;
+  });
 });
 
 
