@@ -34,6 +34,7 @@ Options: `--margin N`, `-o assets/teens`, `--no-previews`, `--grid-json bounds.j
 | Pattern | Example |
 | --- | --- |
 | `{teenId}_seat{NN}_day.png` | `t01_seat01_day.png` — day circle sprite |
+| `{teenId}_portrait.png` | `t01_portrait.png` — **circle portrait slot** (top-left); falls back to day sprite until file exists |
 
 `NN` = zero-padded `seatIndex` `01`–`08`.
 

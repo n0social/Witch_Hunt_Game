@@ -341,6 +341,11 @@ export function teenSpriteKey(teenId: TeenId, seatIndex: number): string {
   return `assets/teens/${teenId.toLowerCase()}_seat${seatSuffix(seatIndex)}_day.png`;
 }
 
+/** Circle portrait slot — drop `assets/teens/t01_portrait.png` etc. when art is ready. */
+export function teenPortraitKey(teenId: TeenId): string {
+  return `assets/teens/${teenId.toLowerCase()}_portrait.png`;
+}
+
 export function teenSilhouetteKey(teenId: TeenId, seatIndex: number): string {
   return `assets/teens/${teenId.toLowerCase()}_seat${seatSuffix(seatIndex)}_silhouette.png`;
 }

@@ -707,11 +707,10 @@ body {
 .app.shell-match {
   display: grid;
   grid-template-columns: 1fr var(--rail-width);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     "banner banner"
-    "stage rail"
-    "hud rail";
+    "stage rail";
   min-height: 100vh;
   position: relative;
 }
@@ -722,8 +721,7 @@ body {
     grid-template-areas:
       "banner"
       "stage"
-      "rail"
-      "hud";
+      "rail";
   }
 
   .match-rail {
@@ -856,31 +854,42 @@ body {
   margin-top: auto;
 }
 
-.hud-minimal {
-  grid-area: hud;
-  padding: 0.75rem 1rem;
-  background: rgba(30, 24, 36, 0.85);
+.match-rail-meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.match-rail-actions {
+  flex-shrink: 0;
+  margin: 0.35rem 0 0;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--border);
 }
 
-.cantor-hud {
-  margin-bottom: 0.65rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+.chat-line--sanctum {
+  color: var(--accent);
+  list-style: none;
+  margin-left: 0;
+  padding-left: 0;
 }
 
-.cantor-hud-label {
-  margin: 0 0 0.35rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-dim);
+.portrait-teen-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 50%;
+  display: block;
 }
 
-.cantor-scroll--hud {
-  max-height: 4.5rem;
-  font-size: 0.82rem;
-  line-height: 1.35;
+.intro-portrait-fill.is-night-silhouette .portrait-teen-img {
+  filter: brightness(0.35);
+}
+
+.intro-portrait-fill.is-ghost .portrait-teen-img {
+  filter: grayscale(1) brightness(0.6);
 }
 
 .hud h1 {

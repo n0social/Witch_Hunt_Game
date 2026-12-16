@@ -12,6 +12,7 @@ import {
   stageBackgroundCoverRect,
   displaySeatIndex,
   stageSeatPixel,
+  teenPortraitKey,
   teenSpriteKey,
   teenSilhouetteKey,
   validateDisplayName,
@@ -92,10 +93,8 @@ const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
 const phaseBannerText = document.getElementById("phase-banner-text")!;
 const countdownEl = document.getElementById("countdown")!;
-const phaseLabel = document.getElementById("phase-label")!;
 const roleHint = document.getElementById("role-hint")!;
 const readyBtn = document.getElementById("ready-btn") as HTMLButtonElement;
-const cantorLog = document.getElementById("cantor-log")!;
 const nightActions = document.getElementById("night-actions")!;
 const canvas = document.getElementById("room") as HTMLCanvasElement;
 const shellIntro = document.getElementById("shell-intro")!;
@@ -648,13 +647,13 @@ function connect(): void {
   if (!activeLobbyId) {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = "Select a lobby from Play to join";
+    roleHint.textContent = "";
     return;
   }
   if (!activePlayerToken && !(embedDev && legacyMatchId)) {
     showLobbyShell();
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = "Select a lobby and tap Play";
+    roleHint.textContent = "";
     selectedLobbyId = activeLobbyId;
     return;
   }
@@ -663,7 +662,7 @@ function connect(): void {
   socket = new WebSocket(buildWsUrl());
   socket.addEventListener("open", () => {
     phaseBannerText.textContent = "Lobby";
-    phaseLabel.textContent = "Waiting for players…";
+    roleHint.textContent = "Waiting for players…";
     readyBtn.hidden = true;
     send({
       type: "join",
@@ -933,25 +932,37 @@ readyBtn.addEventListener("click", () => {
 });
 
 
+/** Phase narration + errors — same feed as player chat in-match (v1 unified window). */
 function appendLog(text: string, scroll = true): void {
   const li = document.createElement("li");
+  li.className = "chat-line chat-line--sanctum";
   li.textContent = text;
-  cantorLog.appendChild(li);
+  matchChatLog.appendChild(li);
   if (scroll) {
-    cantorLog.scrollTop = cantorLog.scrollHeight;
+    matchChatLog.scrollTop = matchChatLog.scrollHeight;
   }
 }
 
 function renderRole(): void {
+  const parts: string[] = [];
+  if (publicState && publicState.phase !== "lobby") {
+    parts.push(`Round ${publicState.round}`);
+    if (publicState.winner) {
+      parts.push(`Winner: ${publicState.winner.winner}`);
+    }
+  }
   if (!privateState?.roleId) {
-    roleHint.textContent = publicState?.lobby.semiOpenHint ?? "";
+    const hint = publicState?.lobby.semiOpenHint ?? "";
+    if (hint) parts.push(hint);
+    roleHint.textContent = parts.join(" · ");
     return;
   }
-  roleHint.textContent = `Your role: ${privateState.roleId} (${privateState.faction}) · ${privateState.teenId}`;
+  parts.push(`Your role: ${privateState.roleId} (${privateState.faction}) · ${privateState.teenId}`);
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
-    roleHint.textContent += ` · Seer saw seat ${t.targetSeatIndex}: ${t.faction}`;
+    parts.push(`Seer saw seat ${t.targetSeatIndex}: ${t.faction}`);
   }
+  roleHint.textContent = parts.join(" · ");
 }
 
 function nightActionTitle(roleId: string, stepId: string | null): string {
@@ -1260,12 +1271,6 @@ function renderCircle(): void {
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         ctx.fillRect(drawX, drawY, sw, sh);
       }
-      if (isMe) {
-        ctx.strokeStyle = "#c9a86c";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(drawX - 2, drawY - 2, sw + 4, sh + 4);
-        ctx.lineWidth = 1;
-      }
     } else {
       let fill = TEEN_COLORS[teenId] ?? "#888";
       if (!seat.alive) fill = "#444";
@@ -1274,14 +1279,6 @@ function renderCircle(): void {
       ctx.arc(x, y - spriteH * 0.45, 22, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
-      if (isMe) {
-        ctx.strokeStyle = "#c9a86c";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y - spriteH * 0.45, 26, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.lineWidth = 1;
-      }
       ctx.fillStyle = seat.alive ? "#eee" : "#666";
       ctx.font = "10px monospace";
       ctx.textAlign = "center";
@@ -1334,17 +1331,52 @@ function portraitClassesForPhase(): string[] {
 }
 
 function applyPortraitFill(el: HTMLElement): void {
-  const teenId = (privateState?.teenId ??
-    publicState?.seats[privateState?.seatIndex ?? 0]?.teenId ??
-    "T01") as TeenId;
+  const seatIdx = privateState?.seatIndex;
+  const me =
+    seatIdx !== null && seatIdx !== undefined
+      ? publicState?.seats[seatIdx]
+      : undefined;
+  const teenId = (privateState?.teenId ?? me?.teenId ?? null) as TeenId | null;
+  const img = el.querySelector<HTMLImageElement>(".portrait-teen-img");
+
   el.className = "intro-portrait-fill";
   for (const c of portraitClassesForPhase()) {
     el.classList.add(c);
   }
-  if (!el.classList.contains("is-ghost") && !el.classList.contains("is-role") && !el.classList.contains("is-night-silhouette")) {
+
+  if (!teenId || !img) {
+    el.style.background = "#2a2233";
+    if (img) {
+      img.removeAttribute("src");
+      img.hidden = true;
+    }
+    return;
+  }
+
+  img.hidden = false;
+  const displaySeat =
+    seatIdx !== null && seatIdx !== undefined
+      ? displaySeatIndex(seatIdx)
+      : 1;
+  const portraitPath = `/${teenPortraitKey(teenId)}`;
+  const fallbackPath = `/${teenSpriteKey(teenId, displaySeat)}`;
+  img.onerror = () => {
+    if (img.dataset.fallbackApplied === "1") return;
+    img.dataset.fallbackApplied = "1";
+    img.src = fallbackPath;
+  };
+  img.dataset.fallbackApplied = "0";
+  img.src = portraitPath;
+  img.alt = TEEN_DISPLAY_NAMES[teenId] ?? teenId;
+
+  if (
+    !el.classList.contains("is-ghost") &&
+    !el.classList.contains("is-role") &&
+    !el.classList.contains("is-night-silhouette")
+  ) {
     el.style.background = TEEN_COLORS[teenId] ?? "#6b8cce";
   } else {
-    el.style.background = "";
+    el.style.background = "#1a1420";
   }
 }
 
@@ -1364,7 +1396,7 @@ function renderWaitingLobby(): void {
   matchStage.classList.add("match-stage--dimmed");
   lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
   phaseBannerText.textContent = "Waiting for players";
-  phaseLabel.textContent =
+  roleHint.textContent =
     fillCount < required
       ? `${required - fillCount} more to start`
       : "Assigning the WITCH!";
@@ -1381,9 +1413,6 @@ function render(): void {
     renderPortraitSlots();
     return;
   }
-  phaseLabel.textContent = `Round ${publicState.round}${
-    publicState.winner ? ` · Winner: ${publicState.winner.winner}` : ""
-  }`;
   readyBtn.hidden = true;
   renderRole();
   renderNight();
@@ -1467,7 +1496,10 @@ function runVoteUiPreview(): boolean {
   activeDisplayName = "Preview";
   showShell("match");
   matchChatStack.classList.remove("chat-collapsed");
+  clearMatchChatLog();
+  lastCantorLen = 0;
   render();
+  syncCantorFromSnapshot(publicState);
   return true;
 }
 

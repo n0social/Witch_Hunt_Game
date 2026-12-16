@@ -29,8 +29,8 @@
             width="64"
             height="64"
           />
-          <div id="intro-portrait-fill" class="intro-portrait-fill" title="Teen sprite (day)">
-            <!-- teen tint placeholder; role art at night when awake -->
+          <div id="intro-portrait-fill" class="intro-portrait-fill" title="Your teen portrait">
+            <img class="portrait-teen-img pixel-art" alt="" decoding="async" />
           </div>
         </div>
 
@@ -203,7 +203,7 @@
       <div class="match-stage">
         <canvas id="room" width="1024" height="576" aria-label="Sanctum circle"></canvas>
 
-        <aside class="intro-portrait match-self-portrait" aria-hidden="true">
+        <aside class="intro-portrait match-self-portrait" aria-label="Your character">
           <img
             class="pixel-art intro-portrait-frame"
             src="/ui-kit/portrait-frame-circle.png"
@@ -211,7 +211,9 @@
             width="64"
             height="64"
           />
-          <div id="match-portrait-fill" class="intro-portrait-fill"></div>
+          <div id="match-portrait-fill" class="intro-portrait-fill">
+            <img class="portrait-teen-img pixel-art" alt="" decoding="async" />
+          </div>
         </aside>
       </div>
 
@@ -231,10 +233,13 @@
               </span>
             </header>
             <ol id="match-chat-log" class="chat-scroll pixel-text match-chat-scroll"></ol>
+            <p id="role-hint" class="match-rail-meta muted pixel-text"></p>
+            <section id="night-actions" class="action-panel match-rail-actions" hidden></section>
             <label class="chat-compose">
               <span class="visually-hidden">Message</span>
               <input id="match-chat-input" type="text" placeholder="Say something…" />
             </label>
+            <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
           </div>
 
           <div class="panel-rail vote-rail" id="vote-rail" hidden>
@@ -272,16 +277,6 @@
         </section>
       </aside>
 
-      <aside class="hud panel hud-minimal">
-        <section class="cantor-hud" aria-label="Cantor">
-          <h2 class="cantor-hud-label pixel-text">Cantor</h2>
-          <ol id="cantor-log" class="cantor-scroll cantor-scroll--hud"></ol>
-        </section>
-        <p id="phase-label" class="muted phase-meta"></p>
-        <p id="role-hint" class="muted"></p>
-        <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
-        <section id="night-actions" class="action-panel" hidden></section>
-      </aside>
     </div>
 
     <dialog
