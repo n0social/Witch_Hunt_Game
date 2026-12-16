@@ -1048,7 +1048,7 @@ export class MatchEngine {
         }
       }
     }
-    this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
+    this.state.phaseEndsAtMs = this.schedule(this.config.hagCastMs);
   }
 
   submitHagCastOut(playerId: string, targetSeatIndex: number | null): string | null {

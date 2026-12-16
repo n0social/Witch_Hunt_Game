@@ -155,7 +155,7 @@ describe("MatchRoom day/night timers", () => {
       room.engine.resolveDayVote();
       if (!room.engine.state.hagCastOpen) return;
 
-      vi.advanceTimersByTime(46_000);
+      vi.advanceTimersByTime(16_000);
       expect(room.engine.state.hagCastOpen).toBe(false);
       expect(room.engine.state.phase).toBe("night");
     } finally {

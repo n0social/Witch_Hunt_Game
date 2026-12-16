@@ -54,6 +54,8 @@ export type DeckVersion = "v1" | "v2" | "v3";
 export type MatchConfig = {
   discussionMs: number;
   voteMs: number;
+  /** Village Hag cast-out subphase after circle vote (same calendar day). */
+  hagCastMs: number;
   /** Duration of the whole night phase (one timer for all night actions). */
   nightStepMs: number;
   /** Instant timers for unit tests */
@@ -67,6 +69,7 @@ export type MatchConfig = {
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   discussionMs: 30_000,
   voteMs: 45_000,
+  hagCastMs: 15_000,
   nightStepMs: 45_000,
   instantTimers: false,
   deckVersion: "v3",
