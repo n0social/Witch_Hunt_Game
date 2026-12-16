@@ -137,7 +137,13 @@ function tryNightAction(bot: BotConn, rng: () => number): void {
           action: { kind: "target", seatIndex: pickRandom(priv.night.legalTargets, rng) },
         };
       }
-    } else if (priv.roleId === "seer") {
+    } else if (priv.roleId === "seer" || priv.roleId === "confessor") {
+      action = {
+        type: "night_action",
+        stepId,
+        action: { kind: "target", seatIndex: pickRandom(priv.night.legalTargets, rng) },
+      };
+    } else if (priv.roleId === "constable") {
       action = {
         type: "night_action",
         stepId,
@@ -175,6 +181,20 @@ function tryDayVote(bot: BotConn): void {
   send(bot.ws, { type: "day_vote", targetSeatIndex: target });
 }
 
+function tryWitchHunterShot(bot: BotConn, rng: () => number): void {
+  const pub = bot.public;
+  const priv = bot.private;
+  if (!pub || !priv?.witchHunter?.canTakeShot || priv.roleId !== "witchfinder") return;
+  const seat = pub.seats.find((s) => s.playerId === bot.playerId);
+  if (!seat?.alive) return;
+  const living = pub.seats.filter((s) => s.alive && s.seatIndex !== seat.seatIndex);
+  if (!living.length) return;
+  send(bot.ws, {
+    type: "witch_hunter_vote",
+    targetSeatIndex: pickRandom(living, rng).seatIndex,
+  });
+}
+
 function handleServerMsg(
   bot: BotConn,
   msg: ServerMessage,
@@ -200,10 +220,12 @@ function handleServerMsg(
     }
     tryNightAction(bot, rng);
     tryDayVote(bot);
+    tryWitchHunterShot(bot, rng);
   } else if (msg.type === "private_state") {
     bot.private = msg;
     tryNightAction(bot, rng);
     tryDayVote(bot);
+    tryWitchHunterShot(bot, rng);
   }
 }
 
@@ -271,13 +293,25 @@ function waitFor(
   });
 }
 
-async function main(): Promise<WsEightBotReport> {
+export type RunEightBotOptions = {
+  /** Disconnect and leave_match this player after intro day (stress depart) */
+  midGameLeavePlayerId?: string;
+  /** Test in-match chat moderation */
+  testModeratedChat?: boolean;
+  timeoutMs?: number;
+};
+
+export async function runEightBotMatch(
+  options: RunEightBotOptions = {}
+): Promise<WsEightBotReport> {
   const started = Date.now();
-  const deadline = started + TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+  const deadline = started + timeoutMs;
   const errors: string[] = [];
   const mechanics: string[] = [];
   const events: FlowEvent[] = [];
   const rng = Math.random;
+  let midLeaveDone = false;
 
   const roster: { playerId: string; displayName: string }[] = [
     { playerId: "agent-sky", displayName: "Agent" },
@@ -331,6 +365,32 @@ async function main(): Promise<WsEightBotReport> {
     mechanics.push("Round 1 intro day (discussion, no vote UI) observed on WS.");
   } catch {
     errors.push("never reached intro day (day/discussion) after deal");
+  }
+
+  if (options.testModeratedChat) {
+    send(bots[0]!.ws, { type: "chat", text: "hello circle" });
+    send(bots[0]!.ws, { type: "chat", text: "n1gg4" });
+    await new Promise((r) => setTimeout(r, 400));
+    if (errors.some((e) => e.includes("moderated_chat"))) {
+      mechanics.push("Chat moderation rejected blocked message.");
+    } else {
+      errors.push("expected moderated_chat error for profanity test");
+    }
+  }
+
+  if (options.midGameLeavePlayerId) {
+    setTimeout(() => {
+      const b = bots.find((x) => x.playerId === options.midGameLeavePlayerId);
+      if (!b || midLeaveDone) return;
+      const snap = b.public;
+      if (!snap || snap.phase === "ended" || snap.phase === "lobby") return;
+      midLeaveDone = true;
+      send(b.ws, { type: "leave_match" });
+      b.ws.close();
+      mechanics.push(
+        `Mid-game leave: ${b.playerId} during ${snap.phase} round ${snap.round}`
+      );
+    }, 12_000);
   }
 
   let timedOut = false;
@@ -395,6 +455,10 @@ async function main(): Promise<WsEightBotReport> {
   mkdirSync(dirname(OUT_PATH), { recursive: true });
   writeFileSync(OUT_PATH, JSON.stringify(report, null, 2));
   return report;
+}
+
+async function main(): Promise<WsEightBotReport> {
+  return runEightBotMatch({ testModeratedChat: process.env.TEST_CHAT_MOD === "1" });
 }
 
 main()

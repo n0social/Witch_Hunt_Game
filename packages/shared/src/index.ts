@@ -3,6 +3,8 @@ export * from "./auth/session-claims.js";
 export * from "./constants.js";
 export * from "./display-name.js";
 export * from "./moderation/display-name.js";
+export * from "./moderation/chat-text.js";
+export * from "./moderation/blocklist.js";
 export * from "./win.js";
 export * from "./seer-hints.js";
 export * from "./role-briefing.js";

@@ -10,6 +10,7 @@ import {
   legalTargetsForRole,
   factionOf,
   validateDisplayName,
+  validateChatText,
   dayVoteProgress,
 } from "@witch-hunt/shared";
 import WebSocket from "ws";
@@ -156,8 +157,19 @@ export class MatchRoom {
         break;
       }
       case "chat": {
-        const text = msg.text.trim().slice(0, 500);
-        if (text) this.broadcastChatLine(playerId, text);
+        const parsed = validateChatText(msg.text);
+        if (!parsed.ok) {
+          this.sendTo(playerId, {
+            type: "error",
+            code: parsed.code === "moderated" ? "moderated_chat" : "invalid_chat",
+            message:
+              parsed.code === "moderated"
+                ? "Message blocked by sanctum moderation."
+                : "Message is empty or too long.",
+          });
+          break;
+        }
+        this.broadcastChatLine(playerId, parsed.text);
         break;
       }
       case "profile_update": {

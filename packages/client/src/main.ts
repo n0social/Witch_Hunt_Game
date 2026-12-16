@@ -19,6 +19,7 @@ import {
   teenSpriteKey,
   teenSilhouetteKey,
   validateDisplayName,
+  validateChatText,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
 
@@ -592,15 +593,35 @@ function ensureUniversalChat(): void {
     const msg = JSON.parse(ev.data as string) as ServerMessage;
     if (msg.type === "chat_line" && msg.channel === "universal") {
       appendChatLine("shell", msg);
+    } else if (msg.type === "error" && msg.code === "moderated_chat") {
+      showChatBlockedFeedback();
     }
   });
 }
 
+function showChatBlockedFeedback(): void {
+  const message = "Message blocked — keep the circle civil.";
+  if (currentShell === "match") {
+    appendLog(message);
+    return;
+  }
+  const li = document.createElement("li");
+  li.className = "chat-line chat-line--sanctum pixel-text";
+  li.textContent = message;
+  shellChatLog.appendChild(li);
+  shellChatLog.scrollTop = shellChatLog.scrollHeight;
+}
+
 function sendChat(text: string): void {
-  const trimmed = text.trim();
-  if (!trimmed) return;
+  const parsed = validateChatText(text);
+  if (!parsed.ok) {
+    if (parsed.code === "moderated") {
+      showChatBlockedFeedback();
+    }
+    return;
+  }
   if (chatChannel === "universal" && !hasValidDisplayName()) return;
-  const payload = JSON.stringify({ type: "chat", text: trimmed });
+  const payload = JSON.stringify({ type: "chat", text: parsed.text });
   if (chatChannel === "universal" && universalChatSocket?.readyState === WebSocket.OPEN) {
     universalChatSocket.send(payload);
   } else if (
@@ -818,7 +839,11 @@ function connect(): void {
     } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
       appendChatLine("graveyard", msg);
     } else if (msg.type === "error") {
-      appendLog(`Error: ${msg.message}`);
+      if (msg.code === "moderated_chat") {
+        showChatBlockedFeedback();
+      } else {
+        appendLog(`Error: ${msg.message}`);
+      }
     }
   });
   socket.addEventListener("close", () => {

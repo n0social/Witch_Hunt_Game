@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sim:bots": "npx tsx packages/shared/src/match/run-bot-report.ts",
-    "sim:ws-bots": "npx tsx packages/server/src/sim/ws-eight-bot-run.ts"
+    "sim:ws-bots": "npx tsx packages/server/src/sim/ws-eight-bot-run.ts",
+    "sim:soak": "npx tsx packages/server/src/sim/multi-match-soak.ts"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

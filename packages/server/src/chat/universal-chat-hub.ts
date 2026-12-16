@@ -1,12 +1,11 @@
 import type WebSocket from "ws";
 import {
   validateDisplayName,
+  validateChatText,
   type ChatLineMessage,
   type ClientMessage,
   type ServerMessage,
 } from "@witch-hunt/shared";
-
-const MAX_TEXT = 500;
 const HISTORY_CAP = 80;
 
 type UniversalPeer = {
@@ -83,13 +82,26 @@ export class UniversalChatHub {
       }
       return;
     }
-    const text = msg.text.trim().slice(0, MAX_TEXT);
-    if (!text) return;
+    const parsed = validateChatText(msg.text);
+    if (!parsed.ok) {
+      const err: ServerMessage = {
+        type: "error",
+        code: parsed.code === "moderated" ? "moderated_chat" : "invalid_chat",
+        message:
+          parsed.code === "moderated"
+            ? "Message blocked by sanctum moderation."
+            : "Message is empty or too long.",
+      };
+      if (peer.ws.readyState === peer.ws.OPEN) {
+        peer.ws.send(JSON.stringify(err));
+      }
+      return;
+    }
     const line: ChatLineMessage = {
       type: "chat_line",
       channel: "universal",
       senderName: peer.displayName,
-      text,
+      text: parsed.text,
       atMs: Date.now(),
     };
     this.history.push(line);
