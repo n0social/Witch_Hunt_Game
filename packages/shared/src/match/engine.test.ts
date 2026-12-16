@@ -279,6 +279,21 @@ describe("Dev mechanics", () => {
     expect(journal[0]).toContain("Your role is the Minister");
     expect(skySeat!.roleId).toBe("constable");
   });
+
+  it("devEliminateSeat clears alive for canvas death test", () => {
+    const engine = new MatchEngine("m-dev-kill", {
+      instantTimers: true,
+      devMechanics: true,
+      skipAutoDealOnFull: true,
+    });
+    for (let i = 0; i < LOBBY_SIZE; i++) {
+      engine.join(i === 0 ? "sky" : `bot-${i}`, `P${i}`);
+    }
+    engine.devStartMatchWithBots();
+    const skySeat = engine.state.seats.find((s) => s.playerId === "sky")!;
+    expect(engine.devEliminateSeat("sky")).toBeNull();
+    expect(skySeat.alive).toBe(false);
+  });
 });
 
 describe("Day vote", () => {

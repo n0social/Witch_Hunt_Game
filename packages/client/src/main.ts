@@ -196,6 +196,7 @@ const devBtnAdvance = document.getElementById("dev-btn-advance") as HTMLButtonEl
 const devBtnPause = document.getElementById("dev-btn-pause") as HTMLButtonElement;
 const devRoleSelect = document.getElementById("dev-role-select") as HTMLSelectElement;
 const devBtnReset = document.getElementById("dev-btn-reset") as HTMLButtonElement;
+const devBtnKillSeat = document.getElementById("dev-btn-kill-seat") as HTMLButtonElement;
 
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
 const voteProgress = document.getElementById("vote-progress")!;
@@ -1128,6 +1129,7 @@ devRoleSelect.addEventListener("change", () => {
   send({ type: "dev_set_role", roleId });
 });
 devBtnReset.addEventListener("click", () => send({ type: "dev_reset_lobby" }));
+devBtnKillSeat.addEventListener("click", () => send({ type: "dev_kill_seat" }));
 
 lobbyCreateBtn.addEventListener("click", async () => {
   if (!devMode) return;
@@ -1892,6 +1894,7 @@ function renderCircle(): void {
     } else if (!seat?.playerId) {
       continue;
     }
+    if (!seat.alive) continue;
     const engineSeat = seat.seatIndex ?? i;
     const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h, iw, ih);
     const teenId = (seat.teenId ?? "T01") as TeenId;
@@ -1910,19 +1913,14 @@ function renderCircle(): void {
       const drawY = y - sh;
       spriteTopY = drawY;
       ctx.drawImage(sprite, drawX, drawY, sw, sh);
-      if (!seat.alive) {
-        ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillRect(drawX, drawY, sw, sh);
-      }
     } else {
       let fill = TEEN_COLORS[teenId] ?? "#888";
-      if (!seat.alive) fill = "#444";
-      else if (isNight && !isMe) fill = "#1a1a1a";
+      if (isNight && !isMe) fill = "#1a1a1a";
       ctx.beginPath();
       ctx.arc(x, y - spriteH * 0.45, 22, 0, Math.PI * 2);
       ctx.fillStyle = fill;
       ctx.fill();
-      ctx.fillStyle = seat.alive ? "#eee" : "#666";
+      ctx.fillStyle = "#eee";
       ctx.font = "10px monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -1933,7 +1931,7 @@ function renderCircle(): void {
       (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
     if (nametag) {
       const tagY = spriteTopY - 6;
-      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, tagY, seat.alive);
+      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, tagY, true);
     }
   }
 

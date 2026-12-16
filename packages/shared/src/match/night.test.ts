@@ -68,13 +68,26 @@ describe("resolveCovenKillTarget", () => {
 });
 
 describe("resolveNight", () => {
-  it("mad prophet solo kill can hit a witch and bypasses herbalist salve on coven", () => {
+  it("mad prophet solo kill respects herbalist salve on the same target", () => {
     const seats = mockSeats();
     seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
     const actions = emptyNightActions();
     actions.herbalistTarget = 4;
     actions.covenVotes.set(4, 4);
     actions.covenVotes.set(7, 4);
+    actions.madProphetTarget = 4;
+    const res = resolveNight(seats, actions, true);
+    expect(res.ritualFailed).toBe(true);
+    expect(res.killedSeatIndices).toHaveLength(0);
+  });
+
+  it("mad prophet can kill when salve protects a different seat", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 0;
+    actions.covenVotes.set(4, 0);
+    actions.covenVotes.set(7, 0);
     actions.madProphetTarget = 4;
     const res = resolveNight(seats, actions, true);
     expect(res.ritualFailed).toBe(true);

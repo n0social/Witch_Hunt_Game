@@ -296,6 +296,7 @@ export class MatchRoom {
       case "dev_toggle_timer_pause":
       case "dev_cycle_role":
       case "dev_set_role":
+      case "dev_kill_seat":
       case "dev_reset_lobby": {
         if (!this.engine.config.devMechanics) break;
         if (msg.type === "dev_start_match") {
@@ -318,6 +319,15 @@ export class MatchRoom {
           this.engine.devSetPlayerRole(playerId, msg.roleId);
         } else if (msg.type === "dev_reset_lobby") {
           this.engine.devResetToLobby();
+        } else if (msg.type === "dev_kill_seat") {
+          const err = this.engine.devEliminateSeat(playerId, msg.seatIndex);
+          if (err) {
+            this.sendTo(playerId, {
+              type: "error",
+              code: err,
+              message: "Dev kill failed",
+            });
+          }
         }
         this.broadcast();
         break;

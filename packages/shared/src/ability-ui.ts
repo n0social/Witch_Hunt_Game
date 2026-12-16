@@ -129,7 +129,7 @@ const ABILITY_COPY: Partial<
   mad_prophet: {
     label: "Wild stroke",
     description:
-      "Strike one living player on your own — witch or pilgrim — outside the coven kill vote.",
+      "Strike one living player on your own — witch or pilgrim — outside the coven kill vote. Herbalist salve blocks your strike on a salved seat.",
     nightLabel: "Wild stroke",
   },
 };

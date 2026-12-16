@@ -456,6 +456,23 @@ export class MatchEngine {
     return this.devSetPlayerRole(playerId, next);
   }
 
+  /** Dev only — eliminate a seat to test death visuals (default: caller's seat). */
+  devEliminateSeat(playerId: string, seatIndex?: number): string | null {
+    if (!this.config.devMechanics) return "not_dev";
+    if (this.state.phase === "ended") return "wrong_phase";
+    const actor = this.seatByPlayer(playerId);
+    if (!actor) return "not_seated";
+    const idx = seatIndex ?? actor.seatIndex;
+    const target = this.state.seats[idx];
+    if (!target?.playerId || !target.alive) return "illegal_target";
+    const name = this.seatDisplayName(idx);
+    this.eliminateSeat(
+      idx,
+      `[Dev] ${name} is removed from the circle — testing death.`
+    );
+    return null;
+  }
+
   private runDeal(rng?: () => number): void {
     this.state.phase = "deal";
     dealRandomizedPlacement(this.state.seats, rng, this.config.deckVersion);

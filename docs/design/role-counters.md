@@ -452,7 +452,7 @@ Abilities per [roles.md](../roles.md) / [gameplay.md](../gameplay.md). Tiers ref
 | Threat / action | Effect | Tier |
 | --- | --- | --- |
 | Pilgrim lives | Extra kill outside coven tally | **Shipped** *(Strong)* |
-| Herbalist salve | Blocks coven kill only; mad prophet kill still lands | **Shipped** |
+| Herbalist salve | Blocks coven kill and mad prophet strike on the salved seat | **Shipped** |
 | Cast-out immune | Cannot target (same as other kills) | **Shipped** |
 
 | Source | Effect | Tier |

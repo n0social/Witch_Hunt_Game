@@ -95,9 +95,7 @@ export function legalTargetsForRole(
   }
   if (
     roleId === "witch" ||
-    (factionOf(roleId) === "coven" &&
-      roleId !== "pretender" &&
-      roleId !== "mad_prophet")
+    (factionOf(roleId) === "coven" && roleId !== "pretender")
   ) {
     return legalCovenKillTargets(seats);
   }
@@ -180,7 +178,13 @@ export function resolveNight(
     seats[actions.madProphetTarget]?.alive &&
     !isUntouchableTonight(seats[actions.madProphetTarget])
   ) {
-    killed.add(actions.madProphetTarget);
+    const salved =
+      !actions.herbalistPassed &&
+      actions.herbalistTarget !== null &&
+      actions.herbalistTarget === actions.madProphetTarget;
+    if (!salved) {
+      killed.add(actions.madProphetTarget);
+    }
   }
 
   return {
