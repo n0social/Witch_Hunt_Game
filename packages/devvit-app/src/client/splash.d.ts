@@ -1,1 +1,0 @@
-import "./witch-hunt.css";
