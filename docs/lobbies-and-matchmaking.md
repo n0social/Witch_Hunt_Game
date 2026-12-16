@@ -80,6 +80,8 @@ Implementation anchor: `packages/server/src/index.ts` (`getOrCreateRoom`, `defau
 
 Semi-open hint in public snapshot: fixed deck description (`SEMI_OPEN_LOBBY_HINT` in shared constants) — not per-seat roles.
 
+**After match (`phase === ended`):** Client disconnects from the finished lobby WebSocket, clears `lobbyId` / `playerToken` from the URL, and returns to **`#shell-lobby`** (lobby browser via `GET /api/lobbies`) so the player can pick or create another open lobby. Display name is kept for the next join.
+
 ---
 
 ## Ready gate & start
