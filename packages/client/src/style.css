@@ -10,8 +10,8 @@
   --danger: #c45c5c;
   --tap-min: 48px;
   --rail-bg: rgba(10, 8, 14, 0.28);
-  --rail-width: min(248px, 34vw);
-  --chat-stack-width: min(220px, 32vw);
+  --rail-width: min(300px, 40vw);
+  --chat-stack-width: var(--rail-width);
   --text-shadow-ui: 0 1px 0 #1a1210, 1px 0 0 #1a1210;
 }
 
@@ -507,6 +507,44 @@ body {
 
 .chat-stack--shell:not(.chat-open) #shell-chat-panel {
   display: none !important;
+}
+
+.chat-stack--shell.chat-open .chat-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: min(52vh, 420px);
+}
+
+.chat-stack--shell.chat-open .chat-scroll {
+  flex: 1 1 auto;
+  min-height: min(36vh, 320px);
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+}
+
+.match-dev-toolbar {
+  position: fixed;
+  z-index: 40;
+  top: max(0.35rem, env(safe-area-inset-top, 0));
+  left: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: min(100vw - 0.75rem, 36rem);
+}
+
+.match-dev-toolbar .dev-chip {
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--border);
+  background: rgba(12, 10, 18, 0.92);
+  color: #f0e6dc;
+  cursor: pointer;
+}
+
+.match-dev-toolbar .dev-chip--on {
+  background: #3d2a52;
 }
 
 .chat-stack--in-rail {

@@ -1,4 +1,6 @@
 import {
+  isDevBotPlayerId,
+  isDevMechanicsLobby,
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
   type ClientMessage,
@@ -48,7 +50,12 @@ export class MatchRoom {
     const deckEnv = process.env.WITCH_HUNT_DECK_VERSION;
     const deckVersion =
       deckEnv === "v1" || deckEnv === "v2" || deckEnv === "v3" ? deckEnv : "v3";
-    this.engine = new MatchEngine(matchId, { deckVersion });
+    const devMechanics = isDevMechanicsLobby(matchId);
+    this.engine = new MatchEngine(matchId, {
+      deckVersion,
+      skipAutoDealOnFull: devMechanics,
+      devMechanics,
+    });
     this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
   }
 
@@ -250,6 +257,33 @@ export class MatchRoom {
         }
         break;
       }
+      case "dev_start_match":
+      case "dev_advance_phase":
+      case "dev_toggle_timer_pause":
+      case "dev_cycle_role":
+      case "dev_reset_lobby": {
+        if (!this.engine.config.devMechanics) break;
+        if (msg.type === "dev_start_match") {
+          this.engine.devStartMatchWithBots();
+        } else if (msg.type === "dev_advance_phase") {
+          this.engine.devAdvancePhase();
+          while (
+            this.engine.state.phase === "night" &&
+            this.engine.currentNightStep() &&
+            !this.hasEligiblePlayer(this.engine.currentNightStep()!.step)
+          ) {
+            this.engine.advanceNightStep();
+          }
+        } else if (msg.type === "dev_toggle_timer_pause") {
+          this.engine.devTogglePhaseTimerPause();
+        } else if (msg.type === "dev_cycle_role") {
+          this.engine.devCyclePlayerRole(playerId);
+        } else if (msg.type === "dev_reset_lobby") {
+          this.engine.devResetToLobby();
+        }
+        this.broadcast();
+        break;
+      }
       default:
         this.sendTo(playerId, { type: "error", code: "unknown", message: "Unknown message type" });
     }
@@ -300,7 +334,7 @@ export class MatchRoom {
     let changed = false;
     for (const seat of this.engine.state.seats) {
       const pid = seat.playerId;
-      if (!pid) continue;
+      if (!pid || isDevBotPlayerId(pid)) continue;
       if (this.connections.has(pid)) {
         this.lobbyGhostSince.delete(pid);
         continue;
@@ -323,6 +357,8 @@ export class MatchRoom {
 
   private onTimerTick(): void {
     this.purgeLobbyGhostSeats();
+
+    if (this.engine.state.phaseTimerPaused) return;
 
     const ends = this.engine.state.phaseEndsAtMs;
     if (ends === null || Date.now() < ends) return;
@@ -433,8 +469,17 @@ export class MatchRoom {
           covenKillActive: phase === "night" && kind === "coven_kill",
           covenVotesSubmitted: prog.submitted,
           covenVotesEligible: prog.eligible,
+          stepEndsAtMs: phase === "night" ? st.phaseEndsAtMs : null,
         };
       })(),
+      ...(this.engine.config.devMechanics
+        ? {
+            dev: {
+              toolsEnabled: true,
+              timerPaused: st.phaseTimerPaused,
+            },
+          }
+        : {}),
     };
   }
 

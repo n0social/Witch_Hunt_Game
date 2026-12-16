@@ -1,4 +1,13 @@
-import { LOBBY_SIZE, ROLE_DISPLAY, TEEN_DISPLAY_NAMES, type TeenId } from "../constants.js";
+import {
+  ALL_TEEN_IDS,
+  DEV_ROLE_PREVIEW_CYCLE,
+  LOBBY_SIZE,
+  ROLE_DISPLAY,
+  TEEN_DISPLAY_NAMES,
+  isDevBotPlayerId,
+  type RoleId,
+  type TeenId,
+} from "../constants.js";
 import { checkWin, factionOf } from "../win.js";
 import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { legalHagCastTargets, tallyDayVotes } from "./day.js";
@@ -74,6 +83,8 @@ export type MatchEngineState = {
   hagCastConsumed: boolean;
   /** Sister of Salves — one shield per match (pass does not consume) */
   herbalistSalveUsed: boolean;
+  /** Dev lobby — phase timers do not tick down while true */
+  phaseTimerPaused: boolean;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -93,6 +104,7 @@ function emptySeats(): InternalSeat[] {
 export class MatchEngine {
   readonly state: MatchEngineState;
   readonly config: MatchConfig;
+  private pausedPhaseRemainingMs: number | null = null;
 
   constructor(matchId: string, config: Partial<MatchConfig> = {}) {
     this.config = { ...DEFAULT_MATCH_CONFIG, ...config };
@@ -129,6 +141,7 @@ export class MatchEngine {
       hagCastTarget: undefined,
       hagCastConsumed: false,
       herbalistSalveUsed: false,
+      phaseTimerPaused: false,
     };
   }
 
@@ -197,7 +210,10 @@ export class MatchEngine {
     seat.displayName = displayName;
     seat.ready = false;
     const seatIndex = seat.seatIndex;
-    if (this.state.seats.every((s) => s.playerId !== null)) {
+    if (
+      !this.config.skipAutoDealOnFull &&
+      this.state.seats.every((s) => s.playerId !== null)
+    ) {
       this.runDeal();
     }
     return seatIndex;
@@ -263,6 +279,131 @@ export class MatchEngine {
   /** Force deal for tests */
   forceDeal(rng?: () => number): void {
     this.runDeal(rng);
+  }
+
+  devResetToLobby(): void {
+    this.state.phase = "lobby";
+    this.state.round = 0;
+    this.state.seats = emptySeats();
+    this.state.cantorLog = [];
+    this.state.winner = null;
+    this.state.nightStepIndex = -1;
+    this.state.nightSteps = [];
+    this.state.nightActions = emptyNightActions();
+    this.state.pendingSeerResults = new Map();
+    this.state.seerHintRotations = new Map();
+    this.state.pendingMinisterNotes = new Map();
+    this.state.pendingConfessorResults = new Map();
+    this.state.confessorHintRotations = new Map();
+    this.state.pendingConfessorReveals = new Map();
+    this.state.playerJournal = new Map();
+    this.state.witchHunterVoteUsed = false;
+    this.state.dayVotes = new Map();
+    this.state.dayVoteLocked = new Set();
+    this.state.lastVoteTally = null;
+    this.state.phaseEndsAtMs = null;
+    this.state.dayVoteOpen = false;
+    this.state.lastNightRitualFailed = false;
+    this.state.covenKillVoteLocked = new Set();
+    this.state.introDayActive = false;
+    this.state.voteDayNumber = 0;
+    this.state.nightNumber = 0;
+    this.state.pendingMinisterBurn = null;
+    this.state.hagCastOpen = false;
+    this.state.hagCastTarget = undefined;
+    this.state.hagCastConsumed = false;
+    this.state.herbalistSalveUsed = false;
+    this.state.phaseTimerPaused = false;
+    this.pausedPhaseRemainingMs = null;
+    this.log("Dev lobby reset — take a seat to begin.");
+  }
+
+  /** Fill empty seats with bots and deal (dev mechanics lobby). */
+  devStartMatchWithBots(): void {
+    if (this.state.phase !== "lobby") return;
+    for (const seat of this.state.seats) {
+      if (!seat.playerId) {
+        seat.playerId = `dev-bot-${seat.seatIndex}`;
+        seat.displayName = `Bot ${seat.seatIndex + 1}`;
+        seat.ready = true;
+      }
+    }
+    this.runDeal();
+  }
+
+  devTogglePhaseTimerPause(): boolean {
+    const st = this.state;
+    if (st.phaseTimerPaused) {
+      st.phaseTimerPaused = false;
+      if (this.pausedPhaseRemainingMs !== null) {
+        st.phaseEndsAtMs = this.schedule(this.pausedPhaseRemainingMs);
+        this.pausedPhaseRemainingMs = null;
+      }
+      return false;
+    }
+    if (st.phaseEndsAtMs !== null) {
+      this.pausedPhaseRemainingMs = Math.max(0, st.phaseEndsAtMs - Date.now());
+      st.phaseEndsAtMs = null;
+    }
+    st.phaseTimerPaused = true;
+    return true;
+  }
+
+  /** Advance one timer tick (day/night), or reset from ended, or start match from lobby. */
+  devAdvancePhase(): void {
+    if (this.state.phase === "ended") {
+      this.devResetToLobby();
+      return;
+    }
+    if (this.state.phase === "lobby") {
+      this.devStartMatchWithBots();
+      return;
+    }
+    if (this.state.phase === "night") {
+      this.advanceNightStep();
+      return;
+    }
+    if (this.state.phase === "day") {
+      if (this.state.introDayActive) {
+        this.endIntroDay();
+      } else if (this.state.dayVoteOpen) {
+        this.resolveDayVote();
+      } else if (this.state.hagCastOpen) {
+        if (this.state.hagCastTarget === undefined) {
+          this.state.hagCastTarget = null;
+        }
+        this.resolveHagCastOut();
+      }
+      return;
+    }
+    if (this.state.phase === "dawn") {
+      this.beginDay();
+    }
+  }
+
+  devCyclePlayerRole(playerId: string): RoleId | null {
+    const seat = this.seatByPlayer(playerId);
+    if (!seat || isDevBotPlayerId(playerId)) return null;
+    if (this.state.phase === "lobby") {
+      this.devStartMatchWithBots();
+    }
+    const seated = this.seatByPlayer(playerId);
+    if (!seated) return null;
+    if (!seated.roleId) {
+      seated.roleId = DEV_ROLE_PREVIEW_CYCLE[0]!;
+    } else {
+      const idx = DEV_ROLE_PREVIEW_CYCLE.indexOf(seated.roleId);
+      const next = DEV_ROLE_PREVIEW_CYCLE[(idx + 1) % DEV_ROLE_PREVIEW_CYCLE.length]!;
+      seated.roleId = next;
+    }
+    seated.alive = true;
+    if (!seated.teenId) {
+      seated.teenId = ALL_TEEN_IDS[seated.seatIndex % ALL_TEEN_IDS.length]!;
+    }
+    for (const line of roleJournalLinesOnDeal(seated.roleId)) {
+      this.pushPlayerJournal(seated.seatIndex, line);
+    }
+    return seated.roleId;
   }
 
   private runDeal(rng?: () => number): void {

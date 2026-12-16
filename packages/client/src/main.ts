@@ -189,6 +189,12 @@ const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
 const lobbyWaitingRoster = document.getElementById("lobby-waiting-roster")!;
 const matchStage = document.querySelector(".match-stage") as HTMLElement;
+const matchDevToolbar = document.getElementById("match-dev-toolbar")!;
+const devBtnStart = document.getElementById("dev-btn-start") as HTMLButtonElement;
+const devBtnAdvance = document.getElementById("dev-btn-advance") as HTMLButtonElement;
+const devBtnPause = document.getElementById("dev-btn-pause") as HTMLButtonElement;
+const devBtnRole = document.getElementById("dev-btn-role") as HTMLButtonElement;
+const devBtnReset = document.getElementById("dev-btn-reset") as HTMLButtonElement;
 
 const voteSeatGrid = document.getElementById("vote-seat-grid")!;
 const voteProgress = document.getElementById("vote-progress")!;
@@ -415,9 +421,13 @@ function phaseEndsAtMs(): number | null {
   if (publicState.phase === "day") {
     return (
       publicState.day.voteEndsAtMs ??
+      publicState.day.hagCastEndsAtMs ??
       publicState.day.discussionEndsAtMs ??
       null
     );
+  }
+  if (publicState.phase === "night") {
+    return publicState.night.stepEndsAtMs ?? null;
   }
   return null;
 }
@@ -1025,6 +1035,12 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
 if (devMode) {
   lobbyCreateBtn.hidden = false;
 }
+
+devBtnStart.addEventListener("click", () => send({ type: "dev_start_match" }));
+devBtnAdvance.addEventListener("click", () => send({ type: "dev_advance_phase" }));
+devBtnPause.addEventListener("click", () => send({ type: "dev_toggle_timer_pause" }));
+devBtnRole.addEventListener("click", () => send({ type: "dev_cycle_role" }));
+devBtnReset.addEventListener("click", () => send({ type: "dev_reset_lobby" }));
 
 lobbyCreateBtn.addEventListener("click", async () => {
   if (!devMode) return;
@@ -1760,6 +1776,16 @@ function updatePhaseBanner(): void {
   phaseBannerText.textContent = bannerForPhase();
 }
 
+function renderDevToolbar(): void {
+  const dev = publicState?.dev;
+  const show = Boolean(dev?.toolsEnabled);
+  matchDevToolbar.hidden = !show;
+  if (!show) return;
+  const paused = dev!.timerPaused;
+  devBtnPause.textContent = paused ? "Resume" : "Pause";
+  devBtnPause.classList.toggle("dev-chip--on", paused);
+}
+
 function renderWaitingLobby(): void {
   if (!publicState || publicState.phase !== "lobby") {
     lobbyWaitingPanel.hidden = true;
@@ -1768,10 +1794,11 @@ function renderWaitingLobby(): void {
     return;
   }
   const { fillCount, required } = publicState.lobby;
+  const devLobby = Boolean(publicState.dev?.toolsEnabled);
   lobbyWaitingPanel.hidden = false;
   matchStage.classList.add("match-stage--dimmed");
   lobbyWaitingCount.textContent = `${fillCount} / ${required}`;
-  phaseBannerText.textContent = "WAITING";
+  phaseBannerText.textContent = devLobby ? "DEV LOBBY" : "WAITING";
   lobbyWaitingRoster.innerHTML = "";
   for (const seat of publicState.seats) {
     if (!seat.playerId) continue;
@@ -1785,9 +1812,11 @@ function renderWaitingLobby(): void {
     lobbyWaitingRoster.appendChild(li);
   }
   updateChatStatus(
-    fillCount < required
-      ? `${required - fillCount} more to start`
-      : "Assigning the WITCH!"
+    devLobby
+      ? "Use Start (dev bar) — no need for 8 players"
+      : fillCount < required
+        ? `${required - fillCount} more to start`
+        : "Assigning the WITCH!"
   );
 }
 
@@ -1795,6 +1824,7 @@ function render(): void {
   if (!publicState) return;
   updatePhaseBanner();
   startCountdown();
+  renderDevToolbar();
   renderWaitingLobby();
   if (publicState.phase === "lobby") {
     readyBtn.hidden = true;
@@ -1874,6 +1904,7 @@ function runVoteUiPreview(): boolean {
       covenKillActive: false,
       covenVotesSubmitted: 0,
       covenVotesEligible: 0,
+      stepEndsAtMs: null,
     },
   };
   privateState = {

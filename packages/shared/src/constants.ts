@@ -4,6 +4,17 @@ export const LOBBY_SIZE = 8;
 
 export type Faction = "pilgrim" | "coven" | "neutral";
 
+/** Fixed lobby for mechanics testing — always listed as "[Lobby dev]". */
+export const DEV_MECHANICS_LOBBY_ID = "00000000-0000-4000-b000-00000000dev0";
+
+export function isDevMechanicsLobby(lobbyId: string): boolean {
+  return lobbyId === DEV_MECHANICS_LOBBY_ID;
+}
+
+export function isDevBotPlayerId(playerId: string): boolean {
+  return playerId.startsWith("dev-bot-");
+}
+
 export type RoleId =
   | "wayfarer"
   | "doubter"
@@ -29,6 +40,32 @@ export type RoleId =
   | "village_hag"
   | "lone_heretic"
   | "rival";
+
+/** Cycle order for the dev lobby "Role" button (after match has started). */
+export const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
+  "wayfarer",
+  "doubter",
+  "herbalist",
+  "seer",
+  "bulwark",
+  "constable",
+  "village_hag",
+  "witchfinder",
+  "elder",
+  "binder",
+  "confessor",
+  "two_witness",
+  "nymph",
+  "pretender",
+  "witch",
+  "hex_thief",
+  "matriarch",
+  "black_scribe",
+  "false_witness",
+  "mad_prophet",
+  "mourning_witch",
+  "mesmerist",
+] as const;
 
 export type TeenId =
   | "T01"

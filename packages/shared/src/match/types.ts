@@ -52,6 +52,9 @@ export type MatchConfig = {
   /** Instant timers for unit tests */
   instantTimers: boolean;
   deckVersion: DeckVersion;
+  /** Do not auto-deal when 8/8 (dev mechanics lobby). */
+  skipAutoDealOnFull?: boolean;
+  devMechanics?: boolean;
 };
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {

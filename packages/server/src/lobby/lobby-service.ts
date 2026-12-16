@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { JOIN_TOKEN_TTL_SEC, LOBBY_SIZE, type JoinClaims } from "@witch-hunt/shared";
+import {
+  DEV_MECHANICS_LOBBY_ID,
+  JOIN_TOKEN_TTL_SEC,
+  LOBBY_SIZE,
+  isDevMechanicsLobby,
+  type JoinClaims,
+} from "@witch-hunt/shared";
 import { signJoinToken } from "../auth/join-token.js";
 import { MatchRoom, type MatchRoomAuth } from "../match-room.js";
 import type { RoomRegistry } from "../registry/room-registry.js";
@@ -54,6 +60,10 @@ export class LobbyService {
     return { lobbyId };
   }
 
+  ensureDevMechanicsLobby(): void {
+    this.getOrCreateRoom(DEV_MECHANICS_LOBBY_ID);
+  }
+
   ensureLegacyDevLobby(): MatchRoom | null {
     if (!this.defaultLegacyMatchId) return null;
     return this.getOrCreateRoom(this.defaultLegacyMatchId);
@@ -80,6 +90,11 @@ export class LobbyService {
         };
       }
       return { ok: false, code: "not_found" };
+    }
+
+    if (isDevMechanicsLobby(lobbyId) && room.engine.state.phase !== "lobby") {
+      room.engine.devResetToLobby();
+      room.broadcast();
     }
 
     const id = playerId ?? randomUUID();

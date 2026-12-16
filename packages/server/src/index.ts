@@ -44,6 +44,7 @@ const matchmakingService = new MatchmakingService(lobbyService, sessionService);
 if (MATCH_ID_LEGACY) {
   lobbyService.ensureLegacyDevLobby();
 }
+lobbyService.ensureDevMechanicsLobby();
 
 const OPEN_LOBBY_POOL_SIZE = Math.min(
   64,
