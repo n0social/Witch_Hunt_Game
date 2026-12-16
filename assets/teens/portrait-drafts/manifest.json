@@ -1,0 +1,122 @@
+[
+  {
+    "teenId": "T01",
+    "name": "Marcus",
+    "sourceSprite": "t01_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t01_face_draft.png",
+    "runtimeTarget": "t01_portrait.png"
+  },
+  {
+    "teenId": "T02",
+    "name": "Courtney",
+    "sourceSprite": "t02_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t02_face_draft.png",
+    "runtimeTarget": "t02_portrait.png"
+  },
+  {
+    "teenId": "T03",
+    "name": "Brian",
+    "sourceSprite": "t03_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t03_face_draft.png",
+    "runtimeTarget": "t03_portrait.png"
+  },
+  {
+    "teenId": "T04",
+    "name": "Keisha",
+    "sourceSprite": "t04_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t04_face_draft.png",
+    "runtimeTarget": "t04_portrait.png"
+  },
+  {
+    "teenId": "T05",
+    "name": "Priya",
+    "sourceSprite": "t05_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t05_face_draft.png",
+    "runtimeTarget": "t05_portrait.png"
+  },
+  {
+    "teenId": "T06",
+    "name": "Brett",
+    "sourceSprite": "t06_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t06_face_draft.png",
+    "runtimeTarget": "t06_portrait.png"
+  },
+  {
+    "teenId": "T07",
+    "name": "Marissa",
+    "sourceSprite": "t07_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t07_face_draft.png",
+    "runtimeTarget": "t07_portrait.png"
+  },
+  {
+    "teenId": "T08",
+    "name": "Miguel",
+    "sourceSprite": "t08_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t08_face_draft.png",
+    "runtimeTarget": "t08_portrait.png"
+  },
+  {
+    "teenId": "T09",
+    "name": "Aisha",
+    "sourceSprite": "t09_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t09_face_draft.png",
+    "runtimeTarget": "t09_portrait.png"
+  },
+  {
+    "teenId": "T10",
+    "name": "David",
+    "sourceSprite": "t10_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t10_face_draft.png",
+    "runtimeTarget": "t10_portrait.png"
+  },
+  {
+    "teenId": "T11",
+    "name": "Stephanie",
+    "sourceSprite": "t11_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t11_face_draft.png",
+    "runtimeTarget": "t11_portrait.png"
+  },
+  {
+    "teenId": "T12",
+    "name": "Derek",
+    "sourceSprite": "t12_seat04_day.png",
+    "seatIndex": "4",
+    "cushion": "N",
+    "facing": "S (toward hub)",
+    "draftPortrait": "portrait-drafts/t12_face_draft.png",
+    "runtimeTarget": "t12_portrait.png"
+  }
+]
