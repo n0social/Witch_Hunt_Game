@@ -22,21 +22,17 @@ export type RoleId =
   | "seer"
   | "witch"
   | "nymph"
-  | "hex_thief"
   | "bulwark"
   | "matriarch"
-  | "black_scribe"
   | "false_witness"
   | "mad_prophet"
   | "mourning_witch"
-  | "mesmerist"
   | "witchfinder"
   | "elder"
   | "binder"
   | "confessor"
   | "constable"
   | "two_witness"
-  | "pretender"
   | "village_hag"
   | "lone_heretic"
   | "rival";
@@ -56,16 +52,17 @@ export const DEV_ROLE_PREVIEW_CYCLE: readonly RoleId[] = [
   "confessor",
   "two_witness",
   "nymph",
-  "pretender",
   "witch",
-  "hex_thief",
   "matriarch",
-  "black_scribe",
   "false_witness",
   "mad_prophet",
   "mourning_witch",
-  "mesmerist",
 ] as const;
+
+/** False Witness (+1): pilgrim masquerade; coven chat listen-only, no kill vote. */
+export function isCovenMasqueradeRole(roleId: RoleId): boolean {
+  return roleId === "false_witness";
+}
 
 export type TeenId =
   | "T01"
@@ -160,14 +157,10 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   confessor: "pilgrim",
   village_hag: "pilgrim",
   witch: "coven",
-  hex_thief: "coven",
   matriarch: "coven",
-  black_scribe: "coven",
   false_witness: "coven",
   mad_prophet: "coven",
   mourning_witch: "coven",
-  mesmerist: "coven",
-  pretender: "coven",
   lone_heretic: "neutral",
   rival: "neutral",
 };
@@ -179,14 +172,11 @@ export const ROLE_DISPLAY: Record<RoleId, string> = {
   seer: "Seer",
   witch: "Witch",
   nymph: "Nymph",
-  hex_thief: "Hex Snatcher",
   bulwark: "Bulwark",
   matriarch: "Coven Mother",
-  black_scribe: "Black Ledger Scribe",
   false_witness: "False Witness",
   mad_prophet: "Mad Prophet",
   mourning_witch: "Mourning Witch",
-  mesmerist: "Circle Mesmerist",
   witchfinder: "Witch Hunter",
   elder: "Elder",
   binder: "Stockade Binder",
@@ -194,7 +184,6 @@ export const ROLE_DISPLAY: Record<RoleId, string> = {
   constable: "Minister",
   village_hag: "Village Hag",
   two_witness: "Two-by-Two Witness",
-  pretender: "False Convert",
   lone_heretic: "Lone Heretic",
   rival: "Rival Cultist",
 };
@@ -222,12 +211,10 @@ export type NightStep = NightWakeRoleStep | NightCovenStep;
 /** Full documented order; filter by roles present in match deck. */
 export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [
   { kind: "role_wake", roleId: "nymph" },
-  { kind: "role_wake", roleId: "hex_thief" },
   { kind: "role_wake", roleId: "false_witness" },
   { kind: "role_wake", roleId: "herbalist" },
   { kind: "role_wake", roleId: "constable" },
   { kind: "role_wake", roleId: "bulwark" },
-  { kind: "role_wake", roleId: "black_scribe" },
   { kind: "coven_kill" },
   { kind: "role_wake", roleId: "rival" },
   { kind: "role_wake", roleId: "seer" },
@@ -239,7 +226,6 @@ export const NIGHT_ORDER_TEMPLATE: readonly NightStep[] = [
   { kind: "role_wake", roleId: "mourning_witch" },
   { kind: "role_wake", roleId: "two_witness" },
   { kind: "role_wake", roleId: "matriarch" },
-  { kind: "role_wake", roleId: "mesmerist" },
 ];
 
 export const SEMI_OPEN_LOBBY_HINT =

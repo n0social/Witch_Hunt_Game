@@ -88,13 +88,10 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 | `role_id` | Display title | Ability | Transform (you only) | Station |
 | --- | --- | --- | --- | --- |
 | `witch` | **Witch** | Join Coven kill vote | Hooded **Witch** night skin, green cuff | Cauldron |
-| `hex_thief` | **Hex Snatcher** | Block one night ability | Shadow from fingers | Floor crack |
 | `matriarch` | **Coven Mother** | Silence one player next day (named at dawn) | Crown + veil | Grimoire |
-| `black_scribe` | **Black Ledger Scribe** | Investigate one (private) | Floating script | Altar |
-| `false_witness` | **False Witness** | Smear one; investigators see fake **Witch** card | Smudged mask | Bookshelf |
+| `false_witness` | **False Witness** | Coven +1 masquerade: hear coven chat; no kill vote; blend on day vote | Pilgrim mask | Rug |
 | `mad_prophet` | **Mad Prophet** | Independent kill | Jagged aura | Cauldron |
 | `mourning_witch` | **Mourning Witch** | Kill non-Wayfarer only | Veil + thorns | Hearth |
-| `mesmerist` | **Circle Mesmerist** | Control one vote next day | Spiral eyes | Rug |
 
 **Coven kill UI:** Living **silhouettes** on the circle; co-conspirators listed by **name panel** only—not witch sprites on teammates.
 
@@ -102,7 +99,6 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 
 | `role_id` | Display title | Faction | Notes |
 | --- | --- | --- | --- |
-| `pretender` | **False Convert** | Coven (+1 specialty) | Hear coven chat; no witch identities; no kill vote |
 | `lone_heretic` | **Lone Heretic** | Neutral | Parity win |
 | `rival` | **Rival Cultist** | Third evil | Second kill faction |
 
@@ -117,9 +113,9 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Pilgrim — baseline | 2 | Wayfarer, Doubter |
 | Pilgrim — specialists | 5 | Sister of Salves, Bulwark, **Nymph**, Two-by-Two Witness, **Constable** |
 | Pilgrim — leaders (*pick 1 per game*) | 5 | **Seer**, Witch-Finder, **Elder**, Stockade Binder, Confessor |
-| Coven | 8 | Witch, Hex Snatcher, Coven Mother, Black Ledger Scribe, False Witness, Mad Prophet, Mourning Witch, Circle Mesmerist |
-| Optional neutrals | 3 | False Convert, Lone Heretic, Rival Cultist |
-| **Secret roles total** | **23** | All rows above |
+| Coven | 5 | Witch, Coven Mother, False Witness, Mad Prophet, Mourning Witch |
+| Optional neutrals | 2 | Lone Heretic, Rival Cultist |
+| **Secret roles total** | **20** | All rows above (+ Village Hag in pilgrim table) |
 | Teen avatars (cosmetic) | 12 | T01–T12 — not secret roles |
 | Host (non-card) | 1 | Cantor |
 

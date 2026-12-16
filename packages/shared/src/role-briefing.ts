@@ -1,5 +1,5 @@
 import type { RoleId } from "./constants.js";
-import { ROLE_DISPLAY } from "./constants.js";
+import { ROLE_DISPLAY, isCovenMasqueradeRole } from "./constants.js";
 import { factionOf } from "./win.js";
 
 /** Player-facing role card copy (match chat + private journal). */
@@ -38,10 +38,6 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     description: "Seduce one player at night; they cannot act or be killed until dawn.",
     votingNotes: [],
   },
-  hex_thief: {
-    description: "Block one night ability before it resolves.",
-    votingNotes: [],
-  },
   bulwark: {
     description: "Protect one seat at night; if they would die, you die in their stead.",
     votingNotes: [],
@@ -50,14 +46,13 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     description: "Silence one player for the next day — named when the sun rises.",
     votingNotes: [],
   },
-  black_scribe: {
-    description:
-      "Black Ledger Scribe: each night read one soul — a role hint, or gibberish ink if they are Coven.",
-    votingNotes: [],
-  },
   false_witness: {
-    description: "Smear one seat so investigators see a false witch card.",
-    votingNotes: [],
+    description:
+      "False Witness — Coven's +1 masquerade seat. You win when Coven wins; you do not see which players are the witches.",
+    votingNotes: [
+      "Night: read the witches' private coven chat; you cannot send or join the real kill vote.",
+      "Day: burn-vote with the circle to blend in (your alignment is Coven for win checks and Minister).",
+    ],
   },
   mad_prophet: {
     description:
@@ -69,10 +64,6 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
     votingNotes: [
       "Coven kill votes follow the same majority rules as other witches when you share the cauldron.",
     ],
-  },
-  mesmerist: {
-    description: "Steer one player's day vote from the shadows.",
-    votingNotes: [],
   },
   witchfinder: {
     description: "Witch Hunter: from the second vote day onward you may take one lone shot separate from the eight pile-on votes.",
@@ -113,14 +104,6 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   two_witness: {
     description: "Point at two seats at night; the sanctum nods if they share a faction.",
     votingNotes: [],
-  },
-  pretender: {
-    description:
-      "You are the False Convert — Coven's +1 specialty seat. You win when Coven wins; you do not see which players are the witches.",
-    votingNotes: [
-      "Night: read the witches' private coven chat; you cannot send or join the real kill vote.",
-      "Day: burn-vote with the circle to blend in (your alignment is Coven for win checks and Minister).",
-    ],
   },
   lone_heretic: {
     description: "Neutral omen-seeker with your own parity win.",
@@ -186,12 +169,12 @@ export function roleJournalLinesOnHagCastOpen(): string[] {
 }
 
 export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
-  if (roleId === "pretender") {
+  if (isCovenMasqueradeRole(roleId)) {
     return [
-      "False Convert — listen on coven chat; you cannot join the kill vote.",
+      "False Witness — listen on coven chat; you cannot join the kill vote.",
     ];
   }
-  if (roleId === "black_scribe" || roleId === "mad_prophet") {
+  if (roleId === "mad_prophet") {
     return [];
   }
   if (roleId === "witch") {
@@ -208,11 +191,6 @@ export function roleJournalLinesOnCovenKillStep(roleId: RoleId): string[] {
 /** One batch of owner reminders at night open (deal copy is not repeated here). */
 export function roleJournalLinesOnNightBegin(roleId: RoleId): string[] {
   const lines: string[] = [];
-  if (roleId === "black_scribe") {
-    lines.push(
-      "Ledger: tap one player for a hint (gibberish if they are Coven), then join the coven kill vote if you choose."
-    );
-  }
   if (roleId === "mad_prophet") {
     lines.push(
       "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."

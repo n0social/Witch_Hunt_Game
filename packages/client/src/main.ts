@@ -1449,11 +1449,11 @@ function renderNight(): void {
   const { roleId, night } = privateState;
   if (!roleId) return;
 
-  if (roleId === "pretender") {
+  if (roleId === "false_witness") {
     nightActions.hidden = false;
     const h = document.createElement("h3");
     h.className = "pixel-text";
-    h.textContent = "False Convert";
+    h.textContent = "False Witness";
     nightActions.appendChild(h);
     const p = document.createElement("p");
     p.className = "muted pixel-text";

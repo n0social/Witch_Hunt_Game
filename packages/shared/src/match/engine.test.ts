@@ -112,11 +112,11 @@ describe("MatchEngine lifecycle", () => {
   });
 });
 
-describe("False Convert (pretender)", () => {
+describe("False Witness masquerade", () => {
   it("cannot submit a coven kill vote", () => {
     const engine = new MatchEngine("m-fc", { instantTimers: true });
     fillLobby(engine);
-    engine.devSetPlayerRole("p0", "pretender");
+    engine.devSetPlayerRole("p0", "false_witness");
     skipIntroDay(engine);
     const legal = legalCovenKillTargets(engine.state.seats);
     expect(legal.length).toBeGreaterThan(0);

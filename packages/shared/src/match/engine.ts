@@ -5,6 +5,7 @@ import {
   ROLE_DISPLAY,
   TEEN_DISPLAY_NAMES,
   isDevBotPlayerId,
+  isCovenMasqueradeRole,
   type RoleId,
   type TeenId,
 } from "../constants.js";
@@ -65,8 +66,6 @@ export type MatchEngineState = {
     number,
     { confessorSeatIndex: number; teenId: TeenId }
   >;
-  pendingScribeResults: Map<number, { targetSeatIndex: number; hint: string }>;
-  scribeHintRotations: Map<number, SeerHintRotation>;
   playerJournal: Map<number, string[]>;
   witchHunterVoteUsed: boolean;
   dayVotes: Map<number, number | null>;
@@ -138,8 +137,6 @@ export class MatchEngine {
       pendingConfessorResults: new Map(),
       confessorHintRotations: new Map(),
       pendingConfessorReveals: new Map(),
-      pendingScribeResults: new Map(),
-      scribeHintRotations: new Map(),
       playerJournal: new Map(),
       witchHunterVoteUsed: false,
       dayVotes: new Map(),
@@ -615,20 +612,6 @@ export class MatchEngine {
       }
       return null;
     }
-    if (key === "black_scribe") {
-      if (seat.roleId !== "black_scribe") return "not_eligible";
-      if (this.state.nightActions.scribePassed || this.state.nightActions.scribeTarget !== null) {
-        return "vote_locked";
-      }
-      if (action.kind === "pass") {
-        this.state.nightActions.scribePassed = true;
-      } else {
-        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "black_scribe");
-        if (!legal.includes(action.seatIndex)) return "illegal_target";
-        this.state.nightActions.scribeTarget = action.seatIndex;
-      }
-      return null;
-    }
     if (key === "mad_prophet") {
       if (seat.roleId !== "mad_prophet") return "not_eligible";
       if (
@@ -722,7 +705,6 @@ export class MatchEngine {
     this.state.pendingSeerResults = new Map();
     this.state.pendingConfessorResults = new Map();
     this.state.pendingConfessorReveals = new Map();
-    this.state.pendingScribeResults = new Map();
     if (!this.state.nightActions.seerPassed && this.state.nightActions.seerTarget !== null) {
       const seerSeat = this.state.seats.find((s) => s.alive && s.roleId === "seer");
       const target = this.state.seats[this.state.nightActions.seerTarget];
@@ -775,32 +757,6 @@ export class MatchEngine {
         );
       }
     }
-    if (
-      !this.state.nightActions.scribePassed &&
-      this.state.nightActions.scribeTarget !== null
-    ) {
-      const scribeSeat = this.state.seats.find((s) => s.alive && s.roleId === "black_scribe");
-      const targetIdx = this.state.nightActions.scribeTarget;
-      const target = this.state.seats[targetIdx];
-      if (scribeSeat && target?.alive && target.roleId) {
-        const rot = this.state.scribeHintRotations.get(scribeSeat.seatIndex) ?? new Map();
-        const { hint, rotation } = nextInvestigationHint(
-          "black_scribe",
-          target.roleId,
-          rot
-        );
-        this.state.scribeHintRotations.set(scribeSeat.seatIndex, rotation);
-        this.state.pendingScribeResults.set(scribeSeat.seatIndex, {
-          targetSeatIndex: targetIdx,
-          hint,
-        });
-        this.pushPlayerJournal(
-          scribeSeat.seatIndex,
-          `Ledger on ${this.seatDisplayName(targetIdx)}: ${hint}`
-        );
-      }
-    }
-
     this.state.phase = "dawn";
     this.state.phaseEndsAtMs = null;
 
@@ -1051,7 +1007,7 @@ export class MatchEngine {
   covenAllyIndices(forSeatIndex: number): number[] {
     const seat = this.state.seats[forSeatIndex];
     if (!seat?.roleId || factionOf(seat.roleId) !== "coven") return [];
-    if (seat.roleId === "pretender") return [];
+    if (seat.roleId && isCovenMasqueradeRole(seat.roleId)) return [];
     return this.state.seats
       .filter(
         (s) =>

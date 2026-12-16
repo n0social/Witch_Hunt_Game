@@ -36,7 +36,7 @@ describe("resolveCovenKillTarget", () => {
     expect(resolveCovenKillTarget(seats, votes)).toBe(0);
   });
 
-  it("ignores Mad Prophet and False Convert votes", () => {
+  it("ignores Mad Prophet and False Witness votes", () => {
     const seats = mockSeats();
     seats[2] = { ...seats[2]!, roleId: "mad_prophet" };
     const votes = new Map<number, number | null>();
@@ -46,9 +46,9 @@ describe("resolveCovenKillTarget", () => {
     expect(resolveCovenKillTarget(seats, votes)).toBe(1);
   });
 
-  it("ignores False Convert votes; majority is among kill voters only", () => {
+  it("ignores masquerade votes; majority is among kill voters only", () => {
     const seats = mockSeats();
-    seats[3] = { ...seats[3]!, roleId: "pretender" };
+    seats[3] = { ...seats[3]!, roleId: "false_witness" };
     const votes = new Map<number, number | null>();
     votes.set(3, 0);
     votes.set(4, 1);

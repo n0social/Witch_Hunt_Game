@@ -60,17 +60,17 @@ describe("dealRandomizedPlacement", () => {
 });
 
 describe("buildV2RoleDeck", () => {
-  it("deals 2 witches, village hag, 2 specialties, 2 pilgrims, 1 pretender", () => {
+  it("deals 2 witches, village hag, 2 specialties, 2 pilgrims, 1 false witness", () => {
     const roles = buildV2RoleDeck(() => 0.42);
     expect(roles).toHaveLength(8);
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     expect(roles.filter((r) => r === "village_hag").length).toBe(1);
-    expect(roles.filter((r) => r === "pretender").length).toBe(1);
+    expect(roles.filter((r) => r === "false_witness").length).toBe(1);
     expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
     const specialtyCount = roles.filter(
       (r) =>
         r !== "witch" &&
-        r !== "pretender" &&
+        r !== "false_witness" &&
         r !== "wayfarer" &&
         r !== "doubter" &&
         r !== "village_hag"
@@ -80,19 +80,19 @@ describe("buildV2RoleDeck", () => {
 });
 
 describe("buildV3RoleDeck", () => {
-  it("with False Convert as +1, deals 2 good specialties and no coven adept", () => {
-    let sawPretender = false;
+  it("with False Witness as +1, deals 2 good specialties and no coven adept", () => {
+    let sawWitness = false;
     for (let trial = 0; trial < 400; trial++) {
       const roles = buildV3RoleDeck(() => Math.random());
-      if (!roles.includes("pretender")) continue;
-      sawPretender = true;
+      if (!roles.includes("false_witness")) continue;
+      sawWitness = true;
       expect(roles.filter((r) => V2_GOOD_SPECIALTY_POOL.includes(r))).toHaveLength(2);
       expect(roles.filter((r) => V3_BAD_SPECIALTY_POOL.includes(r))).toHaveLength(0);
-      expect(roles.filter((r) => r === "pretender").length).toBe(1);
+      expect(roles.filter((r) => r === "false_witness").length).toBe(1);
       expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(1);
       break;
     }
-    expect(sawPretender).toBe(true);
+    expect(sawWitness).toBe(true);
   });
 
   it("deals 2 witches, minister, hag, 1 good + 1 bad specialty, 2 pilgrims", () => {

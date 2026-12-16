@@ -50,7 +50,7 @@ describe("playerDeparted", () => {
     expect(engine.state.seats.filter((s) => s.playerId).length).toBe(1);
   });
 
-  it("v3 deal includes witch×2 and one coven +1 (adept or False Convert)", () => {
+  it("v3 deal includes witch×2 and one coven +1 (adept or False Witness)", () => {
     const engine = new MatchEngine("m-v3-deal", {
       instantTimers: true,
       deckVersion: "v3",
@@ -60,7 +60,7 @@ describe("playerDeparted", () => {
     expect(roles.filter((r) => r === "witch").length).toBe(2);
     const plusOne =
       roles.filter((r) => r && V3_BAD_SPECIALTY_POOL.includes(r)).length +
-      roles.filter((r) => r === "pretender").length;
+      roles.filter((r) => r === "false_witness").length;
     expect(plusOne).toBe(1);
   });
 

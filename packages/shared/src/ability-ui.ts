@@ -1,5 +1,5 @@
 import type { RoleId } from "./constants.js";
-import { ROLE_FACTION } from "./constants.js";
+import { ROLE_FACTION, isCovenMasqueradeRole } from "./constants.js";
 import { legalHagCastTargets } from "./match/day.js";
 import { nightActionStepId } from "./match/night-steps.js";
 import type { NightActionRecord } from "./match/night.js";
@@ -121,11 +121,6 @@ const ABILITY_COPY: Partial<
     description: "Question one soul (each night you may act once).",
     nightLabel: "Question",
   },
-  black_scribe: {
-    label: "Read ledger",
-    description: "Read one soul — role hint, or gibberish if they are Coven.",
-    nightLabel: "Read ledger",
-  },
   mad_prophet: {
     label: "Wild stroke",
     description:
@@ -223,26 +218,6 @@ export function buildVoteAbilityPanelState(
 
   if (eng.phase === "night") {
     if (
-      roleId === "black_scribe" &&
-      !na.scribePassed &&
-      na.scribeTarget === null
-    ) {
-      const legal = legalTargetsForRole(eng.seats, seatIndex, "black_scribe");
-      panelVisible = true;
-      ability.showButton = true;
-      ability.label = copy!.nightLabel ?? copy!.label;
-      ability.description = copy!.description;
-      ability.exhausted = false;
-      ability.submitted = false;
-      ability.available = legal.length > 0;
-      ability.legalTargets = legal;
-      ability.canPass = true;
-      ability.passLabel = "Pass";
-      ability.submit = {
-        kind: "night_action",
-        stepId: nightActionStepId(r, "black_scribe"),
-      };
-    } else if (
       roleId === "mad_prophet" &&
       !na.madProphetPassed &&
       na.madProphetTarget === null
@@ -265,7 +240,7 @@ export function buildVoteAbilityPanelState(
     } else {
     const covenKillVoter =
       ROLE_FACTION[roleId] === "coven" &&
-      roleId !== "pretender" &&
+      !isCovenMasqueradeRole(roleId) &&
       roleId !== "mad_prophet";
     if (covenKillVoter) {
       covenKillWindowOpen = !covenKillVoteLocked;

@@ -74,25 +74,15 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
     "They lean close — and show their own face.",
     "Confession door ajar; secrets trade both ways.",
   ],
-  hex_thief: [
-    "A hand closes over someone else's prayer — stolen mid-breath.",
-    "Shadow-hooks from the knuckles; another's working goes slack.",
-    "They snatch at charms like purse-strings; the night skips a beat.",
-  ],
   matriarch: [
     "A veil speaks before they do — silence rides their blessing.",
     "Regal patience with thorns beneath; your voice would kneel.",
     "The ring stills when their glance lands — mother of quiet.",
   ],
-  black_scribe: [
-    "Ink runs backward from their fingertips; secrets already filed.",
-    "A ledger only they can read; your name is scored in it.",
-    "Floating script curls behind their eyes — archivist of guilt.",
-  ],
   false_witness: [
-    "Their testimony wears a mask — smudged at the edges.",
-    "They point with a borrowed outrage; the story is costume.",
-    "Bookshelf shadow; oaths bend when they swear them.",
+    "Coven-shaped dreams that aren't quite yours.",
+    "A pilgrim mask with wax at the edges.",
+    "They almost smell like the cauldron.",
   ],
   mad_prophet: [
     "Prophecy with teeth — not the choir you expect.",
@@ -103,16 +93,6 @@ const ROLE_HINT_CYCLES: Partial<Record<RoleId, readonly [string, string, string]
     "Grief like barbed wire; they spare only the simplest heart.",
     "Veil and thorn — mercy for road dust, none for brocade.",
     "Hearth-smoke mourns through them; wrath with a filter.",
-  ],
-  mesmerist: [
-    "Spiral patience; tomorrow's tally may not be yours.",
-    "Rug-deep gaze; strings tied to the ballot.",
-    "Eyes that count twice — perfume and puppet-thread.",
-  ],
-  pretender: [
-    "Coven-shaped dreams that aren't quite yours.",
-    "A pilgrim mask with wax at the edges.",
-    "They almost smell like the cauldron.",
   ],
   lone_heretic: [
     "A third creed stitched in private — neither pew nor inner ring.",
@@ -141,9 +121,6 @@ export function shouldGarbleInvestigationTarget(
   targetRoleId: RoleId
 ): boolean {
   const targetFaction = factionOf(targetRoleId);
-  if (investigatorRoleId === "black_scribe") {
-    return targetFaction === "coven";
-  }
   if (
     investigatorRoleId === "seer" ||
     investigatorRoleId === "confessor" ||

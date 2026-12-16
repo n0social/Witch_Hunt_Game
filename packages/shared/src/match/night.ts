@@ -1,4 +1,4 @@
-import type { RoleId } from "../constants.js";
+import { isCovenMasqueradeRole, type RoleId } from "../constants.js";
 import { factionOf } from "../win.js";
 import type { InternalSeat } from "./types.js";
 import type { NightResolution } from "./types.js";
@@ -10,8 +10,6 @@ export type NightActionRecord = {
   seerPassed: boolean;
   confessorTarget: number | null;
   confessorPassed: boolean;
-  scribeTarget: number | null;
-  scribePassed: boolean;
   madProphetTarget: number | null;
   madProphetPassed: boolean;
   ministerTarget: number | null;
@@ -27,8 +25,6 @@ export function emptyNightActions(): NightActionRecord {
     seerPassed: false,
     confessorTarget: null,
     confessorPassed: false,
-    scribeTarget: null,
-    scribePassed: false,
     madProphetTarget: null,
     madProphetPassed: false,
     ministerTarget: null,
@@ -52,13 +48,10 @@ export function seatIsLivingCoven(seat: InternalSeat): boolean {
   return Boolean(seat.alive && seat.roleId && factionOf(seat.roleId) === "coven");
 }
 
-/** Coven kill tally — False Convert listens only and is not counted toward majority. */
+/** Coven kill tally — False Witness masquerade listens only; not counted toward majority. */
 export function seatParticipatesInCovenKillVote(seat: InternalSeat): boolean {
-  return (
-    seatIsLivingCoven(seat) &&
-    seat.roleId !== "pretender" &&
-    seat.roleId !== "mad_prophet"
-  );
+  if (!seatIsLivingCoven(seat) || !seat.roleId) return false;
+  return !isCovenMasqueradeRole(seat.roleId) && seat.roleId !== "mad_prophet";
 }
 
 /** Mad Prophet — solo kill; any living seat except self (witch or pilgrim). */
@@ -83,8 +76,7 @@ export function legalTargetsForRole(
   if (
     roleId === "herbalist" ||
     roleId === "seer" ||
-    roleId === "confessor" ||
-    roleId === "black_scribe"
+    roleId === "confessor"
   ) {
     return seats
       .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
@@ -95,7 +87,7 @@ export function legalTargetsForRole(
   }
   if (
     roleId === "witch" ||
-    (factionOf(roleId) === "coven" && roleId !== "pretender")
+    (factionOf(roleId) === "coven" && !isCovenMasqueradeRole(roleId))
   ) {
     return legalCovenKillTargets(seats);
   }

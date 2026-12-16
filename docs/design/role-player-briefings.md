@@ -13,7 +13,7 @@ Per-seat copy delivered in the **private match journal** (match chat, italic gol
 | `witchfinder` | Witch Hunter | Lone shot from vote day 2+. | Separate shot UI vs pile-on vote |
 | `elder` | Elder | Day vote counts **2**. | Reminder each vote day |
 | `confessor` | Confessor | Optional night question → hint + target sees your teen face. | — |
-| `pretender` | False Convert | Pilgrim masquerade. | No real coven kill tally (Phase B blind slot) |
+| `false_witness` | False Witness | Coven +1 masquerade; coven chat listen-only. | No coven kill vote |
 
 See `rolePlayerBrief()` for the full roster including planned roles.
 

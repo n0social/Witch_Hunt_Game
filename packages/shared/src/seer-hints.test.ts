@@ -27,13 +27,4 @@ describe("nextInvestigationHint", () => {
     expect(hint).not.toContain("░");
   });
 
-  it("garbles coven targets for Black Ledger Scribe", () => {
-    const { hint } = nextInvestigationHint("black_scribe", "witch", new Map());
-    expect(hint).toMatch(/░|⌇|∿|static|cauldron/i);
-  });
-
-  it("reads pilgrim targets for Black Ledger Scribe", () => {
-    const { hint } = nextInvestigationHint("black_scribe", "constable", new Map());
-    expect(hint).toMatch(/Minister|law/i);
-  });
 });
