@@ -1,4 +1,4 @@
-/** Pre-match shell music — intro / name / lobby only. */
+/** Shell + in-match background music (same theme). */
 
 import { LOBBY_THEME_VOLUME } from "./audio-volumes.js";
 
@@ -60,21 +60,16 @@ async function playLobbyMusic(): Promise<void> {
   }
 }
 
-let preMatchView: PreMatchShell | null = null;
+let musicShell: PreMatchShell | "match" | null = null;
 
 export function resumeLobbyMusicForPreMatch(): Promise<void> {
-  if (!preMatchView) return Promise.resolve();
+  if (!musicShell) return Promise.resolve();
   return playLobbyMusic();
 }
 
-/** Match uses a different soundtrack later — stop lobby loop. */
+/** Keep the theme playing through intro, lobby, and in-match. */
 export function syncLobbyMusicForShell(view: PreMatchShell | "match"): void {
-  if (view === "match") {
-    preMatchView = null;
-    pauseLobbyMusic();
-    return;
-  }
-  preMatchView = view;
+  musicShell = view;
   if (lobbyMusicUnlocked) {
     void playLobbyMusic();
   }

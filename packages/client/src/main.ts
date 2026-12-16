@@ -13,7 +13,7 @@ import {
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
-import { installShellButtonClickSounds } from "./menu-sfx.js";
+import { installShellButtonClickSounds, playMenuClick } from "./menu-sfx.js";
 import { mountSecondaryTabBlocker, startSingleTabGuard } from "./single-tab-guard.js";
 import {
   DISPLAY_NAME_MAX,
@@ -1324,8 +1324,14 @@ introQuitBtn.addEventListener("click", () => {
   }
 });
 
-shellChatToggle.addEventListener("click", () => toggleShellChat());
-shellChatClose.addEventListener("click", () => toggleShellChat(false));
+shellChatToggle.addEventListener("click", () => {
+  playMenuClick();
+  toggleShellChat();
+});
+shellChatClose.addEventListener("click", () => {
+  playMenuClick();
+  toggleShellChat(false);
+});
 
 shellChatInput.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter") {
@@ -1341,7 +1347,10 @@ matchChatInput.addEventListener("keydown", (ev) => {
   }
 });
 
-matchChatToggle.addEventListener("click", () => toggleMatchChat());
+matchChatToggle.addEventListener("click", () => {
+  playMenuClick();
+  toggleMatchChat();
+});
 
 function send(msg: object): void {
   if (socket?.readyState === WebSocket.OPEN) {
@@ -1828,12 +1837,17 @@ function renderVoteAbilityPanel(): void {
     } else if (canCircleVote) {
       btn.classList.add("vote-tile--vote-target");
       btn.disabled = false;
-      btn.onclick = () =>
+      btn.onclick = () => {
+        playMenuClick();
         send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
+      };
     } else if (abilityTarget) {
       btn.classList.add("vote-tile--ability-target");
       btn.disabled = false;
-      btn.onclick = () => dispatchAbilityTarget(seat.seatIndex);
+      btn.onclick = () => {
+        playMenuClick();
+        dispatchAbilityTarget(seat.seatIndex);
+      };
     } else if (covenKillPick && !seat.alive) {
       btn.classList.add("vote-tile--empty");
       btn.disabled = true;

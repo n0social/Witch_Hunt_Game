@@ -1,6 +1,6 @@
-/** Master volume knobs — lobby vs in-match (match tracks not wired yet). */
+/** Master volume knobs for shipped audio. */
 
-/** Intro / name / lobby loop */
+/** Intro / name / lobby / in-match loop */
 export const LOBBY_THEME_VOLUME = 0.3;
 
 /** Menu button “dud” — audible, not sharp */
