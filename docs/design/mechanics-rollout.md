@@ -29,7 +29,7 @@ Sky’s design notes broken into shippable slices. **Current code branch:** `cur
 | Item | Spec | Status |
 | --- | --- | --- |
 | Ability button schedule | Per-role table: when button shows, action, chat copy, one-shot vs repeat; witches = coven kill vote only | [ability-button-schedule.md](./ability-button-schedule.md) |
-| Unified ability chrome | Button beside vote rail (day + night); press → owner journal ability name + description | Not started |
+| Unified ability chrome | Ability button above portrait grid; arm + portrait vs vote tap; `ability_arm` → journal | Shipped (v1 roles in `ability-ui.ts`) |
 | Village Hag one-shot | One cast-out per match; pass does not consume | Shipped (`hagCastConsumed`) |
 
 ### Deck v2 (target composition)

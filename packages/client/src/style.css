@@ -1207,6 +1207,42 @@ button:disabled {
   border-color: var(--accent-dim);
 }
 
+.vote-ability-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.ability-btn {
+  flex: 1 1 auto;
+  min-height: 2rem;
+  font-size: 0.75rem;
+}
+
+.ability-btn--armed {
+  filter: brightness(1.15);
+  outline: 2px solid #c9a227;
+}
+
+.ability-btn--spent {
+  opacity: 0.45;
+}
+
+.ability-pass-btn {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+}
+
+.vote-tile--greyed .vote-tile-face {
+  filter: grayscale(0.85) brightness(0.55);
+  opacity: 0.65;
+}
+
+.vote-tile--ability-target:not(:disabled):not(.vote-tile--empty):hover {
+  outline: 2px solid #c9a227;
+}
+
 .vote-tile--chosen {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(201, 168, 108, 0.45);

@@ -155,13 +155,12 @@ const matchChatInput = document.getElementById("match-chat-input") as HTMLInputE
 const matchChatChannel = document.getElementById("match-chat-channel")!;
 const matchChatStatus = document.getElementById("match-chat-status")!;
 const voteRail = document.getElementById("vote-rail")!;
-const hagCastRail = document.getElementById("hag-cast-rail")!;
-const hagCastGrid = document.getElementById("hag-cast-grid")!;
-const hagCastPassBtn = document.getElementById("hag-cast-pass-btn") as HTMLButtonElement;
-const hagCastStatus = document.getElementById("hag-cast-status")!;
-const witchHunterRail = document.getElementById("witch-hunter-rail")!;
-const witchHunterGrid = document.getElementById("witch-hunter-grid")!;
-const witchHunterStatus = document.getElementById("witch-hunter-status")!;
+const voteRailTitle = document.getElementById("vote-rail-title")!;
+const abilityBtn = document.getElementById("ability-btn") as HTMLButtonElement;
+const abilityPassBtn = document.getElementById("ability-pass-btn") as HTMLButtonElement;
+
+let abilityArmed = false;
+let abilityArmContextKey = "";
 
 const lobbyList = document.getElementById("lobby-list")!;
 const lobbyListMsg = document.getElementById("lobby-list-msg")!;
@@ -833,9 +832,7 @@ function connect(): void {
       updateChatStatus();
       updateMatchGraveyardShell();
       renderNight();
-      renderDayVote();
-      renderWitchHunterShot();
-      renderHagCastOut();
+      renderVoteAbilityPanel();
     } else if (msg.type === "cantor_line") {
       appendLog(msg.text);
     } else if (msg.type === "phase_tick") {
@@ -1227,182 +1224,45 @@ function updateChatStatus(lobbyHint?: string): void {
   chatStatusRole.className = "chat-line chat-line--status pixel-text";
 }
 
-function nightActionTitle(roleId: string, stepId: string | null): string {
-  if (stepId?.includes("coven_kill") || stepId?.includes("kill")) {
-    return "Coven kill vote";
-  }
-  switch (roleId) {
-    case "herbalist":
-      return "Heal a pilgrim";
-    case "seer":
-      return "Inspect a soul";
-    case "witch":
-      return "Coven action";
-    case "constable":
-      return "Accuse a witch";
-    case "confessor":
-      return "Confess toward one soul";
-    case "bulwark":
-      return "Shield a seat";
-    default:
-      return "Night action";
-  }
-}
-
 function renderNight(): void {
   nightActions.innerHTML = "";
   nightActions.hidden = true;
   if (!amAliveInMatch()) return;
-  if (!publicState || publicState.phase !== "night" || !privateState?.night.stepId) return;
+  if (!publicState || publicState.phase !== "night" || !privateState) return;
 
   const { roleId, night } = privateState;
   if (!roleId) return;
 
-  const covenKillUi =
-    roleId === "witch" &&
-    publicState.night?.covenKillActive &&
-    night.legalTargets.length > 0;
-
-  if (night.legalTargets.length === 0 && !night.canPass && !covenKillUi) {
-    if (night.covenAllySeatIndices.length) {
-      nightActions.hidden = false;
-      const h = document.createElement("h3");
-      h.className = "pixel-text";
-      h.textContent = "Coven meet";
-      nightActions.appendChild(h);
-      const p = document.createElement("p");
-      p.className = "muted pixel-text";
-      const names = night.covenAllySeatIndices.map((i) => seatLabel(i)).join(", ");
-      p.textContent = `Allies: ${names}`;
-      nightActions.appendChild(p);
-    }
-    return;
+  if (night.covenAllySeatIndices.length && night.legalTargets.length === 0) {
+    nightActions.hidden = false;
+    const h = document.createElement("h3");
+    h.className = "pixel-text";
+    h.textContent = "Coven";
+    nightActions.appendChild(h);
+    const p = document.createElement("p");
+    p.className = "muted pixel-text";
+    const names = night.covenAllySeatIndices.map((i) => seatLabel(i)).join(", ");
+    p.textContent = `Allies: ${names}`;
+    nightActions.appendChild(p);
   }
 
-  nightActions.hidden = false;
-
-  if (covenKillUi) {
-    const title = document.createElement("h3");
-    title.className = "vote-burn-title pixel-text";
-    title.textContent = "COVEN KILL VOTE";
-    nightActions.appendChild(title);
-
-    const layout = document.createElement("div");
-    layout.className = "vote-burn-layout";
-
-    const grid = document.createElement("div");
-    grid.className = "vote-seat-grid";
-    const voteLocked = night.covenKillVoteLocked;
-    const myVote = night.myCovenKillTarget;
-
-    for (const seatIndex of night.legalTargets) {
-      const seat = publicState.seats[seatIndex];
-      if (!seat?.alive || !seat.teenId) continue;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "vote-tile";
-      const displaySeat = displaySeatIndex(seatIndex);
-      const teenId = seat.teenId as TeenId;
-      const img = document.createElement("img");
-      img.className = "pixel-art vote-tile-face";
-      img.alt = seatLabel(seatIndex);
-      img.src = `/${teenSpriteKey(teenId, displaySeat)}`;
-      btn.appendChild(img);
-      if (voteLocked && myVote === seatIndex) {
-        btn.classList.add("vote-tile--mine");
-        btn.setAttribute("aria-pressed", "true");
-      }
-      if (voteLocked) {
-        btn.disabled = true;
-      } else {
-        btn.onclick = () =>
-          send({
-            type: "night_action",
-            stepId: night.stepId!,
-            action: { kind: "target", seatIndex },
-          });
-      }
-      grid.appendChild(btn);
-    }
-    layout.appendChild(grid);
-
-    const prog = document.createElement("div");
-    prog.className = "vote-progress pixel-text";
-    const submitted = publicState.night?.covenVotesSubmitted ?? 0;
-    const eligible = publicState.night?.covenVotesEligible ?? 0;
-    prog.innerHTML = `<span class="vote-progress-count">${submitted}</span><span class="vote-progress-meta">/ <span>${eligible}</span> Coven voted</span>`;
-    layout.appendChild(prog);
-    nightActions.appendChild(layout);
-
-    const status = document.createElement("p");
-    status.className = "vote-status muted pixel-text";
-    status.textContent = voteLocked
-      ? myVote !== null
-        ? `Your mark: ${seatLabel(myVote)}`
-        : "Vote locked."
-      : "Tap a face — witches must agree on one victim.";
-    nightActions.appendChild(status);
-  } else {
-    const title = document.createElement("h3");
-    title.className = "pixel-text";
-    title.textContent = nightActionTitle(roleId, night.stepId);
-    nightActions.appendChild(title);
-
-    const grid = document.createElement("div");
-    grid.className = "action-grid";
-
-    if (night.ministerNote) {
-      const note = document.createElement("p");
-      note.className = "muted pixel-text";
-      note.textContent = night.ministerNote;
-      nightActions.appendChild(note);
-    }
-
-    if (night.canPass) {
-      const pass = document.createElement("button");
-      pass.type = "button";
-      pass.textContent = roleId === "herbalist" ? "Skip heal" : "Pass";
-      pass.onclick = () =>
-        send({ type: "night_action", stepId: night.stepId!, action: { kind: "pass" } });
-      grid.appendChild(pass);
-    }
-
-    const verb =
-      roleId === "herbalist"
-        ? "Heal"
-        : roleId === "seer"
-          ? "Inspect"
-          : roleId === "constable"
-            ? "Accuse"
-            : roleId === "confessor"
-              ? "Question"
-              : "Target";
-
-    for (const seatIndex of night.legalTargets) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const seat = publicState.seats[seatIndex];
-      const teen = seat?.teenId ?? "";
-      const name = seatLabel(seatIndex);
-      btn.innerHTML = `<span>${verb} ${name}</span><span class="seat-teen">${teen}</span>`;
-      btn.onclick = () =>
-        send({
-          type: "night_action",
-          stepId: night.stepId!,
-          action: { kind: "target", seatIndex },
-        });
-      grid.appendChild(btn);
-    }
-    nightActions.appendChild(grid);
+  if (night.ministerNote) {
+    nightActions.hidden = false;
+    const note = document.createElement("p");
+    note.className = "muted pixel-text";
+    note.textContent = night.ministerNote;
+    nightActions.appendChild(note);
   }
 
   if (night.seerResult) {
+    nightActions.hidden = false;
     const reveal = document.createElement("p");
     reveal.className = "muted pixel-text";
     reveal.textContent = `Vision (${seatLabel(night.seerResult.targetSeatIndex)}): ${night.seerResult.hint}`;
     nightActions.appendChild(reveal);
   }
   if (privateState.confessor?.hintResult) {
+    nightActions.hidden = false;
     const c = privateState.confessor.hintResult;
     const reveal = document.createElement("p");
     reveal.className = "muted pixel-text";
@@ -1410,6 +1270,7 @@ function renderNight(): void {
     nightActions.appendChild(reveal);
   }
   if (privateState.confessor?.revealedConfessor) {
+    nightActions.hidden = false;
     const r = privateState.confessor.revealedConfessor;
     const teen = TEEN_DISPLAY_NAMES[r.teenId] ?? r.teenId;
     const reveal = document.createElement("p");
@@ -1419,91 +1280,112 @@ function renderNight(): void {
   }
 }
 
-function renderHagCastOut(): void {
-  hagCastGrid.innerHTML = "";
-  hagCastRail.hidden = true;
-  hagCastStatus.textContent = "";
-  hagCastPassBtn.hidden = true;
-  hagCastPassBtn.onclick = null;
-  if (!publicState || !privateState) return;
-
-  if (publicState.phase === "day" && publicState.day.subphase === "hag_cast") {
-    if (
-      privateState.villageHag?.canCastOut &&
-      !privateState.villageHag.castConsumed &&
-      privateState.roleId === "village_hag"
-    ) {
-      hagCastRail.hidden = false;
-      hagCastPassBtn.hidden = false;
-      hagCastStatus.textContent = "Choose who crosses the threshold until dawn.";
-      hagCastPassBtn.onclick = () => send({ type: "hag_cast_out", targetSeatIndex: null });
-      for (const idx of privateState.villageHag.legalTargets) {
-        const seat = publicState.seats[idx];
-        if (!seat?.alive || !seat.teenId) continue;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "vote-tile";
-        const teenId = seat.teenId as TeenId;
-        const img = document.createElement("img");
-        img.className = "pixel-art vote-tile-face";
-        img.alt = seatLabel(idx);
-        img.src = `/${teenSpriteKey(teenId, displaySeatIndex(idx))}`;
-        btn.appendChild(img);
-        btn.onclick = () => send({ type: "hag_cast_out", targetSeatIndex: idx });
-        hagCastGrid.appendChild(btn);
-      }
-    } else {
-      hagCastRail.hidden = false;
-      hagCastStatus.textContent = "The Village Hag decides who crosses the threshold…";
-    }
+function syncAbilityArmContext(): void {
+  if (!privateState?.voteAbility) return;
+  const key = `${publicState?.phase ?? ""}:${publicState?.day?.subphase ?? ""}:${privateState.night?.stepId ?? ""}:${privateState.voteAbility.ability.submitted}`;
+  if (key !== abilityArmContextKey) {
+    abilityArmContextKey = key;
+    abilityArmed = false;
   }
 }
 
-function renderWitchHunterShot(): void {
-  witchHunterGrid.innerHTML = "";
-  witchHunterRail.hidden = true;
-  witchHunterStatus.textContent = "";
-  if (!amAliveInMatch() || !publicState || !privateState) return;
-  const open =
-    publicState.day?.witchHunterVoteOpen && privateState.witchHunter?.canTakeShot;
-  if (!open) return;
-  witchHunterRail.hidden = false;
-  witchHunterStatus.textContent =
-    "Tap one face — wrong accusation costs your life.";
-  const meIdx = privateState.seatIndex;
-  const seats = [...publicState.seats].sort((a, b) => a.seatIndex - b.seatIndex);
-  for (const seat of seats) {
-    if (!seat.alive || !seat.teenId || !seat.playerId) continue;
-    if (seat.seatIndex === meIdx) continue;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "vote-tile";
-    const teenId = seat.teenId as TeenId;
-    const img = document.createElement("img");
-    img.className = "pixel-art vote-tile-face";
-    img.alt = seatLabel(seat.seatIndex);
-    img.src = `/${teenSpriteKey(teenId, displaySeatIndex(seat.seatIndex))}`;
-    btn.appendChild(img);
-    btn.onclick = () =>
-      send({ type: "witch_hunter_vote", targetSeatIndex: seat.seatIndex });
-    witchHunterGrid.appendChild(btn);
+function dispatchAbilityTarget(targetSeatIndex: number): void {
+  const submit = privateState?.voteAbility.ability.submit;
+  if (!submit) return;
+  abilityArmed = false;
+  if (submit.kind === "night_action") {
+    send({
+      type: "night_action",
+      stepId: submit.stepId,
+      action: { kind: "target", seatIndex: targetSeatIndex },
+    });
+  } else if (submit.kind === "witch_hunter_vote") {
+    send({ type: "witch_hunter_vote", targetSeatIndex });
+  } else if (submit.kind === "hag_cast_out") {
+    send({ type: "hag_cast_out", targetSeatIndex });
   }
 }
 
-function renderDayVote(): void {
+function dispatchAbilityPass(): void {
+  const ab = privateState?.voteAbility.ability;
+  if (!ab?.canPass || !ab.submit) return;
+  abilityArmed = false;
+  if (ab.submit.kind === "night_action") {
+    send({
+      type: "night_action",
+      stepId: ab.submit.stepId,
+      action: { kind: "pass" },
+    });
+  } else if (ab.submit.kind === "hag_cast_out") {
+    send({ type: "hag_cast_out", targetSeatIndex: null });
+  }
+}
+
+function renderVoteAbilityPanel(): void {
   voteSeatGrid.innerHTML = "";
   voteRail.hidden = true;
-  if (!amAliveInMatch()) return;
+  abilityBtn.hidden = true;
+  abilityPassBtn.hidden = true;
+  abilityBtn.onclick = null;
+  abilityPassBtn.onclick = null;
   voteTallyPanel.hidden = true;
   voteTallyList.innerHTML = "";
   voteStatus.textContent = "";
 
-  if (!publicState || publicState.phase !== "day" || publicState.day.subphase !== "vote") {
-    return;
+  if (!amAliveInMatch() || !publicState || !privateState?.voteAbility) return;
+  syncAbilityArmContext();
+
+  const panel = privateState.voteAbility;
+  if (!panel.panelVisible) return;
+
+  voteRail.hidden = false;
+  const { circleVote, ability } = panel;
+  const meIdx = privateState.seatIndex;
+
+  if (publicState.phase === "night") {
+    voteRailTitle.textContent = "SANCTUM — NIGHT";
+  } else if (publicState.day.subphase === "hag_cast") {
+    voteRailTitle.textContent = "VILLAGE HAG";
+  } else if (publicState.day.subphase === "vote") {
+    voteRailTitle.textContent = "VOTE THE WITCH!";
+  } else {
+    voteRailTitle.textContent = "CIRCLE";
   }
 
-  const tally = publicState.day.lastVoteTally;
-  if (tally && Object.keys(tally).length > 0) {
+  if (ability.showButton) {
+    abilityBtn.hidden = false;
+    abilityBtn.textContent = ability.label;
+    abilityBtn.title = ability.description;
+    const spent = ability.exhausted || ability.submitted;
+    abilityBtn.disabled = spent || (!ability.available && !abilityArmed);
+    abilityBtn.classList.toggle("ability-btn--armed", abilityArmed && ability.available);
+    abilityBtn.classList.toggle("ability-btn--spent", spent);
+    abilityBtn.setAttribute("aria-pressed", String(abilityArmed && ability.available));
+    if (ability.available) {
+      abilityBtn.onclick = () => {
+        if (abilityArmed) {
+          abilityArmed = false;
+        } else {
+          abilityArmed = true;
+          send({ type: "ability_arm" });
+        }
+        renderVoteAbilityPanel();
+      };
+    }
+    if (ability.canPass && ability.available && abilityArmed) {
+      abilityPassBtn.hidden = false;
+      abilityPassBtn.textContent = ability.passLabel ?? "Pass";
+      abilityPassBtn.onclick = () => dispatchAbilityPass();
+    }
+  }
+
+  const tally = publicState.day?.lastVoteTally;
+  if (
+    publicState.phase === "day" &&
+    publicState.day.subphase === "vote" &&
+    tally &&
+    Object.keys(tally).length > 0
+  ) {
     voteTallyPanel.hidden = false;
     for (const [seatStr, count] of Object.entries(tally)) {
       const idx = Number(seatStr);
@@ -1513,34 +1395,46 @@ function renderDayVote(): void {
     }
   }
 
-  const voteTotal = publicState.lobby.required;
-  const { votesSubmitted } = publicState.day;
-  voteProgressCount.textContent = String(votesSubmitted);
-  voteProgressTotal.textContent = String(voteTotal);
-  voteProgress.setAttribute(
-    "aria-label",
-    `${votesSubmitted} of ${voteTotal} voted`
-  );
-
-  const meIdx = privateState?.seatIndex;
-  const me = meIdx !== null && meIdx !== undefined ? publicState.seats[meIdx] : null;
-  const voteLocked = privateState?.day.voteLocked ?? false;
-  const myVote = privateState?.day.myVoteTarget;
-
-  voteRail.hidden = false;
-
-  if (!me?.alive) {
-    voteStatus.textContent = "You cannot vote.";
-    voteSeatGrid.setAttribute("aria-disabled", "true");
-  } else if (voteLocked) {
-    voteStatus.textContent =
-      myVote !== undefined && myVote !== null
-        ? `Your vote: ${seatLabel(myVote)}`
-        : "Vote locked in.";
-    voteSeatGrid.setAttribute("aria-disabled", "true");
+  if (publicState.phase === "day" && publicState.day.subphase === "vote") {
+    const voteTotal = publicState.lobby.required;
+    const votesSubmitted = publicState.day.votesSubmitted ?? 0;
+    voteProgressCount.textContent = String(votesSubmitted);
+    voteProgressTotal.textContent = String(voteTotal);
+    voteProgress.setAttribute(
+      "aria-label",
+      `${votesSubmitted} of ${voteTotal} voted`
+    );
+  } else if (
+    publicState.phase === "night" &&
+    privateState.roleId === "witch" &&
+    publicState.night?.covenKillActive
+  ) {
+    voteProgressCount.textContent = String(publicState.night.covenVotesSubmitted);
+    voteProgressTotal.textContent = String(publicState.night.covenVotesEligible);
   } else {
-    voteStatus.textContent = "Tap a face to cast your vote.";
-    voteSeatGrid.removeAttribute("aria-disabled");
+    voteProgressCount.textContent = "—";
+    voteProgressTotal.textContent = "—";
+  }
+
+  if (!privateState.alive) {
+    voteStatus.textContent = "You cannot act.";
+  } else if (abilityArmed && ability.available) {
+    voteStatus.textContent = `Ability armed — tap a portrait to use ${ability.label}.`;
+  } else if (circleVote.active && !circleVote.locked) {
+    voteStatus.textContent = "Tap a portrait to vote. Arm Ability first to use your power.";
+  } else if (circleVote.active && circleVote.locked) {
+    voteStatus.textContent =
+      circleVote.myTarget !== null
+        ? `Your vote: ${seatLabel(circleVote.myTarget)}`
+        : "Vote locked.";
+  } else if (ability.submitted && ability.myTarget !== null) {
+    voteStatus.textContent = `Your ${ability.label}: ${seatLabel(ability.myTarget)}`;
+  } else if (panel.portraitsGreyed) {
+    voteStatus.textContent = "No ability tonight — portraits rest.";
+  } else if (publicState.day.subphase === "hag_cast") {
+    voteStatus.textContent = "Arm Cast-out, then tap a portrait (or Pass).";
+  } else {
+    voteStatus.textContent = "";
   }
 
   const seats = [...publicState.seats].sort((a, b) => a.seatIndex - b.seatIndex);
@@ -1548,13 +1442,6 @@ function renderDayVote(): void {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "vote-tile";
-    const canTarget =
-      seat.alive &&
-      seat.playerId &&
-      seat.teenId &&
-      seat.seatIndex !== meIdx &&
-      !voteLocked &&
-      !!me?.alive;
 
     const displaySeat = displaySeatIndex(seat.seatIndex);
     const teenId = seat.teenId as TeenId | null;
@@ -1567,23 +1454,49 @@ function renderDayVote(): void {
       btn.appendChild(img);
     }
 
+    const abilityTarget =
+      abilityArmed &&
+      ability.available &&
+      ability.legalTargets.includes(seat.seatIndex);
+    const voteTarget =
+      !abilityArmed &&
+      circleVote.active &&
+      !circleVote.locked &&
+      circleVote.legalTargets.includes(seat.seatIndex);
+
+    const greyPortrait =
+      panel.portraitsGreyed && !abilityTarget && seat.seatIndex !== meIdx;
+
     if (!seat.alive || !seat.playerId || !seat.teenId) {
       btn.classList.add("vote-tile--empty");
       btn.disabled = true;
-      btn.setAttribute("aria-hidden", "true");
     } else if (seat.seatIndex === meIdx) {
       btn.classList.add("vote-tile--self");
       btn.disabled = true;
-      btn.title = "That's you";
-    } else if (voteLocked && myVote === seat.seatIndex) {
+    } else if (greyPortrait) {
+      btn.classList.add("vote-tile--greyed");
+      btn.disabled = true;
+    } else if (
+      ability.submitted &&
+      ability.myTarget === seat.seatIndex
+    ) {
       btn.classList.add("vote-tile--chosen");
       btn.disabled = true;
-    } else if (!canTarget) {
+    } else if (
+      circleVote.locked &&
+      circleVote.myTarget === seat.seatIndex
+    ) {
+      btn.classList.add("vote-tile--chosen");
       btn.disabled = true;
-    } else {
-      btn.onclick = () => {
+    } else if (abilityTarget) {
+      btn.classList.add("vote-tile--ability-target");
+      btn.onclick = () => dispatchAbilityTarget(seat.seatIndex);
+    } else if (voteTarget) {
+      btn.onclick = () =>
         send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
-      };
+    } else {
+      btn.classList.add("vote-tile--greyed");
+      btn.disabled = true;
     }
 
     voteSeatGrid.appendChild(btn);
@@ -1849,9 +1762,7 @@ function render(): void {
   readyBtn.hidden = true;
   updateChatStatus();
   renderNight();
-  renderDayVote();
-  renderWitchHunterShot();
-  renderHagCastOut();
+  renderVoteAbilityPanel();
   renderCircle();
   renderPortraitSlots();
 }
@@ -1952,6 +1863,29 @@ function runVoteUiPreview(): boolean {
     },
     playerJournal: [],
     confessor: { hintResult: null, revealedConfessor: null },
+    voteAbility: {
+      panelVisible: true,
+      portraitsGreyed: false,
+      circleVote: {
+        active: true,
+        locked: false,
+        myTarget: null,
+        legalTargets: [1, 2, 3, 4, 5, 6, 7],
+      },
+      ability: {
+        showButton: false,
+        label: "Ability",
+        description: "",
+        available: false,
+        exhausted: true,
+        submitted: false,
+        legalTargets: [],
+        canPass: false,
+        passLabel: null,
+        submit: null,
+        myTarget: null,
+      },
+    },
   };
   activeDisplayName = "Preview";
   showShell("match");

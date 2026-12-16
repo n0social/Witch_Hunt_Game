@@ -249,29 +249,33 @@
             <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
           </div>
 
-          <div class="panel-rail hag-cast-rail" id="hag-cast-rail" hidden>
-            <h2 class="vote-burn-title pixel-text">VILLAGE HAG — CAST BEYOND</h2>
-            <p class="vote-status muted pixel-text">After the circle vote — one exile until dawn (or pass).</p>
-            <div id="hag-cast-grid" class="vote-seat-grid" role="group" aria-label="Village Hag cast-out"></div>
-            <button id="hag-cast-pass-btn" type="button" class="kit-btn btn-secondary pixel-text">Pass (no exile)</button>
-            <p id="hag-cast-status" class="vote-status muted pixel-text"></p>
-          </div>
-
-          <div class="panel-rail witch-hunter-rail" id="witch-hunter-rail" hidden>
-            <h2 class="vote-burn-title pixel-text">WITCH HUNTER'S SHOT</h2>
-            <p class="vote-status muted pixel-text">Round 2+ only — separate from the circle vote.</p>
-            <div id="witch-hunter-grid" class="vote-seat-grid" role="group" aria-label="Witch Hunter accusation"></div>
-            <p id="witch-hunter-status" class="vote-status muted pixel-text"></p>
-          </div>
-
           <div class="panel-rail vote-rail" id="vote-rail" hidden>
-            <h2 class="vote-burn-title pixel-text">VOTE TO BURN THE WITCH!</h2>
+            <h2 class="vote-burn-title pixel-text" id="vote-rail-title">CIRCLE</h2>
+            <div class="vote-ability-row">
+              <button
+                id="ability-btn"
+                type="button"
+                class="kit-btn ability-btn pixel-text"
+                hidden
+                aria-pressed="false"
+              >
+                Ability
+              </button>
+              <button
+                id="ability-pass-btn"
+                type="button"
+                class="kit-btn btn-secondary ability-pass-btn pixel-text"
+                hidden
+              >
+                Pass
+              </button>
+            </div>
             <div class="vote-burn-layout">
               <div
                 id="vote-seat-grid"
                 class="vote-seat-grid"
                 role="group"
-                aria-label="Choose who to vote out"
+                aria-label="Living teens — tap to vote; arm Ability first to target an ability"
               ></div>
               <div
                 id="vote-progress"

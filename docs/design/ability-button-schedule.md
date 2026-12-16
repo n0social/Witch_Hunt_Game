@@ -88,7 +88,7 @@ One row per `role_id` with a **player-triggered** ability. Column **Ability butt
 
 | Gap | Severity | Detail |
 | --- | --- | --- |
-| Unified **ability button** chrome | UX | Night actions use `#night-actions`; Witch Hunter uses `#witch-hunter-rail`; Hag uses `#hag-cast-rail`. No shared “Ability” component beside vote rail. |
+| Unified **ability button** chrome | UX | **Shipped (v1):** `#ability-btn` above portrait grid in `#vote-rail`; arm → portrait targets ability; direct portrait = circle vote. Night hints stay in `#night-actions`. Legacy hag/witch-hunter rails removed. |
 | **Village Hag one-shot** | Rules | **Shipped:** `hagCastConsumed` after first non-pass cast; `hag_cast` skipped when consumed. Pass does not consume. |
 | **Night 1 coven kill** | Rules drift | [rules.md](../rules.md) / [automated-cantor.md](../automated-cantor.md): first night meet, **no kill**. `buildNightStepsForDeck` always emits `coven_kill`; `resolveNight(..., true)` always allows kill; no `coven_meet` step. |
 | **Unimplemented wakes** | Mechanics | `V1_IMPLEMENTED_ROLE_WAKES` = herbalist, seer, constable, confessor only. Pool roles (bulwark, elder night inspect, nymph, two_witness, binder) and all coven adepts except witch kill are doc-only. |

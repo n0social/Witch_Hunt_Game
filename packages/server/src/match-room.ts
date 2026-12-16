@@ -166,6 +166,15 @@ export class MatchRoom {
         }
         break;
       }
+      case "ability_arm": {
+        const err = this.engine.logAbilityArm(playerId);
+        if (err) {
+          this.sendTo(playerId, { type: "error", code: err, message: err });
+        } else {
+          this.sendTo(playerId, this.buildPrivate(playerId));
+        }
+        break;
+      }
       case "chat": {
         const parsed = validateChatText(msg.text);
         if (!parsed.ok) {
@@ -411,6 +420,33 @@ export class MatchRoom {
         ? (engSt.nightActions.covenVotes.get(seat.seatIndex) ?? null)
         : null;
 
+    const voteAbility =
+      seat !== undefined
+        ? this.engine.abilityPanelStateForSeat(seat.seatIndex)
+        : {
+            panelVisible: false,
+            portraitsGreyed: false,
+            circleVote: {
+              active: false,
+              locked: true,
+              myTarget: null,
+              legalTargets: [],
+            },
+            ability: {
+              showButton: false,
+              label: "Ability",
+              description: "",
+              available: false,
+              exhausted: true,
+              submitted: false,
+              legalTargets: [],
+              canPass: false,
+              passLabel: null,
+              submit: null,
+              myTarget: null,
+            },
+          };
+
     return {
       type: "private_state",
       seatIndex: seat?.seatIndex ?? null,
@@ -463,6 +499,7 @@ export class MatchRoom {
             ? engSt.hagCastTarget
             : null,
       },
+      voteAbility,
       playerJournal: seat
         ? this.engine.playerJournalForSeat(seat.seatIndex)
         : [],

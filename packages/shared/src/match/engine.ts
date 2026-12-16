@@ -4,6 +4,10 @@ import { dealRandomizedPlacement, rolesInDeck } from "./deal.js";
 import { legalHagCastTargets, tallyDayVotes } from "./day.js";
 import { nextSeerHint, type SeerHintRotation } from "../seer-hints.js";
 import {
+  abilityJournalLineOnArm,
+  buildVoteAbilityPanelState,
+} from "../ability-ui.js";
+import {
   roleJournalLinesOnCovenKillStep,
   roleJournalLinesOnDayVoteOpen,
   roleJournalLinesOnDeal,
@@ -756,6 +760,66 @@ export class MatchEngine {
 
   currentNightStepKind(): import("../constants.js").NightStep["kind"] | null {
     return this.currentNightStep()?.step.kind ?? null;
+  }
+
+  abilityPanelStateForSeat(seatIndex: number): ReturnType<typeof buildVoteAbilityPanelState> {
+    const seat = this.state.seats[seatIndex];
+    const cur = this.currentNightStep();
+    const step = cur?.step ?? null;
+    const nightStepKind = step?.kind ?? null;
+    const nightStepRoleId =
+      step?.kind === "role_wake" ? step.roleId : null;
+    let nightLegal: number[] = [];
+    let nightCanPass = false;
+    if (seat?.alive && seat.roleId && cur) {
+      if (step?.kind === "role_wake" && step.roleId === seat.roleId) {
+        nightLegal = legalTargetsForRole(
+          this.state.seats,
+          seat.seatIndex,
+          seat.roleId
+        );
+        nightCanPass = step.roleId !== "constable";
+      } else if (step?.kind === "coven_kill" && seat.roleId === "witch") {
+        nightLegal = legalTargetsForRole(
+          this.state.seats,
+          seat.seatIndex,
+          "witch"
+        );
+      }
+    }
+    const covenLocked = this.state.covenKillVoteLocked.has(seatIndex);
+    const myCoven =
+      covenLocked
+        ? (this.state.nightActions.covenVotes.get(seatIndex) ?? null)
+        : null;
+    return buildVoteAbilityPanelState(
+      this.state,
+      seatIndex,
+      seat?.roleId ?? null,
+      seat?.alive ?? false,
+      cur?.id ?? null,
+      nightStepKind,
+      nightStepRoleId,
+      nightLegal,
+      nightCanPass,
+      covenLocked,
+      myCoven
+    );
+  }
+
+  logAbilityArm(playerId: string): string | null {
+    const seat = this.seatByPlayer(playerId);
+    if (!seat?.alive || !seat.roleId) return "not_eligible";
+    const panel = this.abilityPanelStateForSeat(seat.seatIndex);
+    if (!panel.ability.showButton || !panel.ability.available) {
+      return "wrong_phase";
+    }
+    const line = abilityJournalLineOnArm(
+      panel.ability.label,
+      panel.ability.description
+    );
+    this.pushPlayerJournal(seat.seatIndex, line);
+    return null;
   }
 
   isPlayerEligibleForCurrentNightStep(playerId: string): boolean {

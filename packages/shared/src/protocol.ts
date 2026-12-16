@@ -1,5 +1,6 @@
 import type { Faction, RoleId, TeenId } from "./constants.js";
 import type { WinResult } from "./win.js";
+import type { AbilityChromeState, CircleVoteChromeState } from "./ability-ui.js";
 import type { MatchPhase, PublicSeat } from "./match/types.js";
 
 /**
@@ -16,6 +17,7 @@ export type ClientMessage =
   | { type: "night_action"; stepId: string; action: NightActionPayload }
   | { type: "day_vote"; targetSeatIndex: number | null }
   | { type: "hag_cast_out"; targetSeatIndex: number | null }
+  | { type: "ability_arm" }
   | { type: "witch_hunter_vote"; targetSeatIndex: number }
   /** Server routes by connection: universal hub vs lobby match room */
   | { type: "chat"; text: string }
@@ -138,6 +140,12 @@ export type PrivateEnvelope = {
     castConsumed: boolean;
     legalTargets: number[];
     myCastTarget: number | null;
+  };
+  voteAbility: {
+    panelVisible: boolean;
+    portraitsGreyed: boolean;
+    circleVote: CircleVoteChromeState;
+    ability: AbilityChromeState;
   };
   /** Private match-chat lines for this seat only (role briefings, voting reminders). */
   playerJournal: string[];
