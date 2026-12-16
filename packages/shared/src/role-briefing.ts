@@ -30,9 +30,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   witch: {
     description: "You are Coven. After the first night you join a hidden kill vote — majority chooses one victim.",
-    votingNotes: [
-      "Coven kill: during the coven kill step, vote on the face grid with your sister witch(es). Majority picks the victim; this is not the day pile-on vote.",
-    ],
+    votingNotes: [],
   },
   nymph: {
     description: "Seduce one player at night; they cannot act or be killed until dawn.",

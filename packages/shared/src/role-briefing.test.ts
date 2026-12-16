@@ -9,7 +9,7 @@ describe("rolePlayerBrief", () => {
   it("includes voting notes for witch hunter and elder", () => {
     expect(rolePlayerBrief("witchfinder").votingNotes.length).toBeGreaterThan(0);
     expect(rolePlayerBrief("elder").votingNotes.length).toBeGreaterThan(0);
-    expect(rolePlayerBrief("witch").votingNotes.length).toBeGreaterThan(0);
+    expect(rolePlayerBrief("witch").votingNotes).toHaveLength(0);
   });
 });
 

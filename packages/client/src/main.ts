@@ -1205,9 +1205,14 @@ function shouldShowCantorLine(text: string): boolean {
 /** Phase narration + errors — same feed as player chat in-match (v1 unified window). */
 function appendLog(text: string, scroll = true): void {
   if (!shouldShowCantorLine(text)) return;
+  const trimmed = text.trim();
+  const last = matchChatLog.lastElementChild;
+  if (last?.classList.contains("chat-line--sanctum") && last.textContent === trimmed) {
+    return;
+  }
   const li = document.createElement("li");
   li.className = "chat-line chat-line--sanctum pixel-text";
-  li.textContent = text;
+  li.textContent = trimmed;
   matchChatLog.appendChild(li);
   if (scroll) {
     matchChatLog.scrollTop = matchChatLog.scrollHeight;
@@ -1216,9 +1221,14 @@ function appendLog(text: string, scroll = true): void {
 
 /** Role briefings + voting reminders — only you see these in the match chat. */
 function appendJournalLine(text: string, scroll = true): void {
+  const trimmed = text.trim();
+  const last = matchChatLog.lastElementChild;
+  if (last?.classList.contains("chat-line--journal") && last.textContent === trimmed) {
+    return;
+  }
   const li = document.createElement("li");
   li.className = "chat-line chat-line--journal pixel-text";
-  li.textContent = text;
+  li.textContent = trimmed;
   matchChatLog.appendChild(li);
   if (scroll) {
     matchChatLog.scrollTop = matchChatLog.scrollHeight;
@@ -1371,12 +1381,22 @@ function renderNight(): void {
   }
 }
 
+function isCovenKillVotingActive(): boolean {
+  return Boolean(
+    publicState?.phase === "night" &&
+      publicState.night.covenKillActive &&
+      privateState?.roleId === "witch" &&
+      privateState.voteAbility.ability.available &&
+      !privateState.voteAbility.ability.submitted,
+  );
+}
+
 function syncAbilityArmContext(): void {
   if (!privateState?.voteAbility) return;
   const key = `${publicState?.phase ?? ""}:${publicState?.day?.subphase ?? ""}:${privateState.night?.stepId ?? ""}:${privateState.voteAbility.ability.submitted}`;
   if (key !== abilityArmContextKey) {
     abilityArmContextKey = key;
-    abilityArmed = false;
+    abilityArmed = isCovenKillVotingActive();
   }
 }
 
@@ -1510,6 +1530,8 @@ function renderVoteAbilityPanel(): void {
 
   if (!privateState.alive) {
     voteStatus.textContent = "You cannot act.";
+  } else if (isCovenKillVotingActive()) {
+    voteStatus.textContent = "Tap a portrait to mark your coven kill vote.";
   } else if (abilityArmed && ability.available) {
     voteStatus.textContent = `Ability armed — tap a portrait to use ${ability.label}.`;
   } else if (circleVote.active && !circleVote.locked) {
@@ -1544,10 +1566,11 @@ function renderVoteAbilityPanel(): void {
       btn.appendChild(img);
     }
 
+    const covenKillPick = isCovenKillVotingActive();
     const abilityTarget =
-      abilityArmed &&
       ability.available &&
-      ability.legalTargets.includes(seat.seatIndex);
+      ability.legalTargets.includes(seat.seatIndex) &&
+      (abilityArmed || covenKillPick);
     const voteTarget =
       !abilityArmed &&
       circleVote.active &&

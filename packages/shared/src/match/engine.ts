@@ -725,6 +725,8 @@ export class MatchEngine {
     this.state.dayVoteOpen = true;
     this.state.voteDayNumber = this.state.voteDayNumber === 0 ? 2 : this.state.voteDayNumber + 1;
     this.log("VOTE THE WITCH!");
+    this.log("VOTE THE WITCH!");
+    this.log("VOTE THE WITCH!");
     this.briefDayVoteOpen();
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
   }

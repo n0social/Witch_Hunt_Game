@@ -248,16 +248,6 @@
                 class="chat-scroll pixel-text match-chat-scroll match-graveyard-scroll"
               ></ol>
             </div>
-            <label class="chat-compose pixel-text">
-              <span class="visually-hidden">Message</span>
-              <input
-                id="match-chat-input"
-                class="pixel-text"
-                type="text"
-                maxlength="500"
-                placeholder="Say something…"
-              />
-            </label>
             <button id="ready-btn" type="button" class="btn-primary" hidden>Ready</button>
           </div>
 
@@ -303,6 +293,17 @@
             </div>
             <p id="vote-status" class="vote-status muted pixel-text"></p>
           </div>
+
+          <label class="chat-compose match-rail-compose pixel-text" id="match-chat-compose">
+            <span class="visually-hidden">Message</span>
+            <input
+              id="match-chat-input"
+              class="pixel-text"
+              type="text"
+              maxlength="500"
+              placeholder="Say something…"
+            />
+          </label>
 
           <button id="match-chat-toggle" type="button" class="kit-btn chat-stack-toggle" title="Chat">
             <img class="pixel-art" src="/ui-kit/btn-chat.png" alt="Chat" width="86" height="30" />

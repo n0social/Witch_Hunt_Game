@@ -658,18 +658,8 @@ export class MatchRoom {
   broadcast(): void {
     const pub = this.buildPublic();
     for (const [playerId, conn] of this.connections) {
-      const messages: ServerMessage[] = [pub, this.buildPrivate(playerId)];
-      const lastLine = pub.cantorLog[pub.cantorLog.length - 1];
-      if (lastLine) {
-        messages.push({
-          type: "cantor_line",
-          text: lastLine,
-          phase: pub.phase,
-        });
-      }
-      for (const m of messages) {
-        conn.ws.send(JSON.stringify(m));
-      }
+      conn.ws.send(JSON.stringify(pub));
+      conn.ws.send(JSON.stringify(this.buildPrivate(playerId)));
     }
   }
 
