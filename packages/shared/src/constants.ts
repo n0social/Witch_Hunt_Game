@@ -146,6 +146,24 @@ export const ROLE_FACTION: Record<RoleId, Faction> = {
   mad_prophet: "coven",
 };
 
+/** In-game roles only — dev lobby “Play as” dropdown and server `dev_set_role` validation. */
+export const DEV_SELECTABLE_ROLE_IDS: readonly RoleId[] = [
+  "binder",
+  "confessor",
+  "constable",
+  "doubter",
+  "elder",
+  "false_witness",
+  "herbalist",
+  "mad_prophet",
+  "matriarch",
+  "seer",
+  "village_hag",
+  "wayfarer",
+  "witch",
+  "witchfinder",
+] as const;
+
 export const ROLE_DISPLAY: Record<RoleId, string> = {
   wayfarer: "Wayfarer",
   doubter: "Doubter",

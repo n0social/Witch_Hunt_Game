@@ -221,7 +221,6 @@ let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
 let lastPlayerJournalLen = 0;
 let lastPlayerJournalDigest = "";
-let devRoleSelectPopulated = false;
 let devRoleSelectSyncing = false;
 let matchEndReturnTimer: ReturnType<typeof setTimeout> | null = null;
 /** Avoid re-scheduling return while viewing the same finished match */
@@ -1106,20 +1105,21 @@ async function joinLobbyById(id: string, name: string): Promise<void> {
 
 if (devMode) {
   lobbyCreateBtn.hidden = false;
+  syncDevRoleSelectOptions();
 }
 
 devBtnStart.addEventListener("click", () => send({ type: "dev_start_match" }));
 devBtnAdvance.addEventListener("click", () => send({ type: "dev_advance_phase" }));
 devBtnPause.addEventListener("click", () => send({ type: "dev_toggle_timer_pause" }));
-function ensureDevRoleSelectOptions(): void {
-  if (devRoleSelectPopulated) return;
+function syncDevRoleSelectOptions(): void {
+  const placeholder = devRoleSelect.options[0];
+  devRoleSelect.replaceChildren(placeholder ?? new Option("— role —", ""));
   for (const { roleId, label } of devSelectableRoles()) {
     const opt = document.createElement("option");
     opt.value = roleId;
     opt.textContent = label;
     devRoleSelect.appendChild(opt);
   }
-  devRoleSelectPopulated = true;
 }
 
 devRoleSelect.addEventListener("change", () => {
@@ -1953,7 +1953,7 @@ function renderDevToolbar(): void {
   const show = Boolean(dev?.toolsEnabled);
   matchDevToolbar.hidden = !show;
   if (!show) return;
-  ensureDevRoleSelectOptions();
+  syncDevRoleSelectOptions();
   const paused = dev!.timerPaused;
   devBtnPause.textContent = paused ? "Resume" : "Pause";
   devBtnPause.classList.toggle("dev-chip--on", paused);

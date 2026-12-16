@@ -1,14 +1,19 @@
-import { ROLE_DISPLAY, type RoleId } from "./constants.js";
+import {
+  DEV_SELECTABLE_ROLE_IDS,
+  ROLE_DISPLAY,
+  type RoleId,
+} from "./constants.js";
 
 export type DevRoleOption = { roleId: RoleId; label: string };
 
-/** All roster roles for the dev lobby picker (sorted by display name). */
+/** In-game roster roles for the dev lobby picker (sorted by display name). */
 export function devSelectableRoles(): DevRoleOption[] {
-  return (Object.keys(ROLE_DISPLAY) as RoleId[])
-    .map((roleId) => ({ roleId, label: ROLE_DISPLAY[roleId] }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+  return DEV_SELECTABLE_ROLE_IDS.map((roleId) => ({
+    roleId,
+    label: ROLE_DISPLAY[roleId],
+  })).sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function isDevSelectableRole(roleId: string): roleId is RoleId {
-  return roleId in ROLE_DISPLAY;
+  return (DEV_SELECTABLE_ROLE_IDS as readonly string[]).includes(roleId);
 }
