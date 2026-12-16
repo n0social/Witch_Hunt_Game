@@ -183,7 +183,7 @@ let abilityArmContextKey = "";
 
 const lobbyList = document.getElementById("lobby-list")!;
 const lobbyListMsg = document.getElementById("lobby-list-msg")!;
-const lobbyPlayBtn = document.getElementById("lobby-play-btn") as HTMLButtonElement;
+const lobbyListHint = document.getElementById("lobby-list-hint")!;
 const lobbyCreateBtn = document.getElementById("lobby-create-btn") as HTMLButtonElement;
 const lobbyWaitingPanel = document.getElementById("lobby-waiting-panel")!;
 const lobbyWaitingCount = document.getElementById("lobby-waiting-count")!;
@@ -704,9 +704,24 @@ async function apiGet<T>(path: string): Promise<T> {
   return data;
 }
 
+async function tryJoinLobbyById(lobbyId: string): Promise<void> {
+  if (!hasValidDisplayName()) {
+    lobbyListMsg.textContent = "Set a display name first.";
+    showNameShell();
+    return;
+  }
+  lobbyListMsg.textContent = "Joining…";
+  try {
+    await joinLobbyById(lobbyId, activeDisplayName);
+  } catch (e) {
+    lobbyListMsg.textContent = String(e);
+  }
+}
+
 async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void> {
   const preferId = preferredLobbyId ?? selectedLobbyId;
   lobbyListMsg.textContent = "Loading lobbies…";
+  lobbyListHint.hidden = true;
   lobbyList.innerHTML = "";
   selectedLobbyId = null;
   try {
@@ -716,6 +731,7 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
       return;
     }
     lobbyListMsg.textContent = "";
+    lobbyListHint.hidden = false;
     for (const row of data.lobbies) {
       const li = document.createElement("li");
       const btn = document.createElement("button");
@@ -723,6 +739,7 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
       btn.className = "lobby-row";
       btn.setAttribute("role", "option");
       btn.dataset.lobbyId = row.lobbyId;
+      btn.title = `Join ${row.label}`;
       const bg = document.createElement("img");
       bg.className = "pixel-art lobby-row-bg";
       bg.src = "/ui-kit/title-plaque.png";
@@ -740,6 +757,7 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
         selectedLobbyId = row.lobbyId;
         lobbyList.querySelectorAll(".lobby-row").forEach((el) => el.classList.remove("selected"));
         btn.classList.add("selected");
+        void tryJoinLobbyById(row.lobbyId);
       });
       li.appendChild(btn);
       lobbyList.appendChild(li);
@@ -749,8 +767,12 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
           `.lobby-row[data-lobby-id="${CSS.escape(preferId)}"]`
         )
       : null;
-    const rowToSelect = preferred ?? lobbyList.querySelector<HTMLButtonElement>(".lobby-row");
-    rowToSelect?.click();
+    const rowToSelect =
+      preferred ?? lobbyList.querySelector<HTMLButtonElement>(".lobby-row");
+    if (rowToSelect?.dataset.lobbyId) {
+      selectedLobbyId = rowToSelect.dataset.lobbyId;
+      rowToSelect.classList.add("selected");
+    }
   } catch (e) {
     lobbyListMsg.textContent = String(e);
   }
@@ -1018,26 +1040,6 @@ shellBackBtn.addEventListener("click", () => {
       break;
     default:
       break;
-  }
-});
-
-lobbyPlayBtn.addEventListener("click", async () => {
-  const id = selectedLobbyId;
-  if (!id) {
-    lobbyListMsg.textContent = "Select a lobby first.";
-    return;
-  }
-  if (!hasValidDisplayName()) {
-    lobbyListMsg.textContent = "Set a display name first.";
-    showNameShell();
-    return;
-  }
-  const name = activeDisplayName;
-  lobbyListMsg.textContent = "Joining…";
-  try {
-    await joinLobbyById(id, name);
-  } catch (e) {
-    lobbyListMsg.textContent = String(e);
   }
 });
 

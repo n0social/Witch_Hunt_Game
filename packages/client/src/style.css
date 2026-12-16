@@ -361,6 +361,11 @@ body {
   }
 }
 
+.shell-lobby-chrome,
+.shell-name-chrome {
+  padding-bottom: max(7rem, calc(env(safe-area-inset-bottom, 0px) + 6.5rem));
+}
+
 .kit-btn--labelled {
   position: relative;
 }
@@ -517,18 +522,27 @@ body {
 }
 
 
+.chat-stack--shell {
+  gap: 0.55rem;
+}
+
 .chat-stack-toggle {
   align-self: flex-end;
-  min-width: min(140px, 40vw);
+  flex-shrink: 0;
+  min-width: min(132px, 36vw);
+  min-height: var(--tap-min);
 }
 
 .chat-stack-back {
   align-self: flex-end;
-  min-width: min(140px, 40vw);
+  flex-shrink: 0;
+  min-width: min(132px, 36vw);
+  min-height: var(--tap-min);
+  margin: 0;
 }
 
 .chat-stack-toggle img {
-  width: min(140px, 40vw);
+  width: min(132px, 36vw);
 }
 
 .panel-rail--compact {
@@ -706,7 +720,7 @@ body {
 }
 
 .lobby-list > li {
-  animation: lobby-row-float 3.85s ease-in-out infinite;
+  animation: lobby-row-float 4.6s ease-in-out infinite;
 }
 
 .lobby-list > li:nth-child(3n + 1) {
@@ -773,17 +787,23 @@ body {
   border-radius: 999px;
 }
 
+.lobby-list-hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d8cfc4;
+  text-align: center;
+}
+
 .lobby-list-msg {
   margin: 0.75rem 0 0;
   font-size: 0.8rem;
   text-align: center;
 }
 
-.lobby-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
+.lobby-create-dev {
+  margin-top: 0.25rem;
 }
 
 .kit-btn--compact {
@@ -1422,15 +1442,6 @@ button:disabled {
 
   .lobby-browser {
     max-width: 100%;
-  }
-
-  .lobby-actions {
-    width: 100%;
-    align-items: stretch;
-  }
-
-  .lobby-actions .kit-btn {
-    align-self: flex-end;
   }
 
   .match-float-phase {

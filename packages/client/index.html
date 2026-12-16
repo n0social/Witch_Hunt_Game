@@ -82,24 +82,20 @@
 
     <section id="shell-lobby" class="shell-lobby shell-intro" hidden aria-label="Choose a lobby">
       <div class="shell-lobby-chrome">
-        <div class="lobby-browser" role="listbox" aria-label="Open lobbies">
+        <div class="lobby-browser" role="listbox" aria-label="Open lobbies — tap to join">
+          <p id="lobby-list-hint" class="lobby-list-hint pixel-text">Tap a lobby to join</p>
           <ul id="lobby-list" class="lobby-list"></ul>
           <p id="lobby-list-msg" class="muted lobby-list-msg"></p>
         </div>
-        <nav class="lobby-actions" aria-label="Lobby actions">
-          <button
-            id="lobby-create-btn"
-            type="button"
-            class="kit-btn kit-btn--compact"
-            title="Create lobby (dev only)"
-            hidden
-          >
-            <span class="lobby-action-text">Create</span>
-          </button>
-          <button id="lobby-play-btn" type="button" class="kit-btn" title="Join selected lobby">
-            <img class="pixel-art" src="/ui-kit/btn-play.png" alt="Play" width="86" height="30" />
-          </button>
-        </nav>
+        <button
+          id="lobby-create-btn"
+          type="button"
+          class="kit-btn kit-btn--compact lobby-create-dev"
+          title="Create lobby (dev only)"
+          hidden
+        >
+          <span class="lobby-action-text">Create</span>
+        </button>
       </div>
     </section>
 
