@@ -1004,12 +1004,12 @@ export class MatchEngine {
     this.state.lastVoteTally = result.tally;
 
     if (result.executed === null) {
-      this.log("The circle could not agree; no one burns today.");
+      this.log("The vote could not agree; no one burns today.");
     } else {
       const name = this.seatDisplayName(result.executed);
       this.eliminateSeat(
         result.executed,
-        `The circle votes to burn ${name}.`
+        `The vote burns ${name}.`
       );
     }
 

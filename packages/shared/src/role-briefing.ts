@@ -213,5 +213,7 @@ export function roleJournalLinesOnNightBegin(
 }
 
 export function roleJournalLinesOnHagCastBlocked(): string[] {
-  return ["Circle vote ended — the Village Hag is choosing cast-out (or pass). You cannot vote until the next day."];
+  return [
+    "The vote has ended — the Village Hag is choosing cast-out (or pass). You cannot vote until the next day.",
+  ];
 }

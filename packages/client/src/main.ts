@@ -1687,7 +1687,7 @@ function renderVoteAbilityPanel(): void {
   ) {
     voteRail.hidden = true;
     voteStatus.textContent =
-      "Circle vote ended. Only the Village Hag acts — night follows after cast-out.";
+      "The vote has ended. Only the Village Hag acts — night follows after cast-out.";
     return;
   }
 
@@ -1786,7 +1786,7 @@ function renderVoteAbilityPanel(): void {
   } else if (circleVote.active && !circleVote.locked) {
     voteStatus.textContent =
       publicState.phase === "day" && publicState.day.subphase === "vote"
-        ? "Tap a portrait to cast your circle vote."
+        ? "Tap a portrait to cast your vote."
         : "Tap a portrait to vote.";
   } else if (circleVote.active && circleVote.locked) {
     voteStatus.textContent =
