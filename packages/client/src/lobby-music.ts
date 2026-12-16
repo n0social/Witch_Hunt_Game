@@ -1,7 +1,8 @@
 /** Pre-match shell music — intro / name / lobby only. */
 
+import { LOBBY_THEME_VOLUME } from "./audio-volumes.js";
+
 const LOBBY_THEME_SRC = "/audio/lobby-theme.mp3";
-const LOBBY_MUSIC_VOLUME = 0.42;
 const LOBBY_MUSIC_MUTE_KEY = "wh-lobby-music-muted";
 
 type PreMatchShell = "intro" | "name" | "lobby";
@@ -39,7 +40,7 @@ function lobbyAudioEl(): HTMLAudioElement {
   if (!lobbyAudio) {
     lobbyAudio = new Audio(LOBBY_THEME_SRC);
     lobbyAudio.loop = true;
-    lobbyAudio.volume = LOBBY_MUSIC_VOLUME;
+    lobbyAudio.volume = LOBBY_THEME_VOLUME;
     lobbyAudio.preload = "auto";
   }
   return lobbyAudio;

@@ -12,7 +12,7 @@ import {
   syncLobbyMusicForShell,
   unlockLobbyMusic,
 } from "./lobby-music.js";
-import { installPreMatchMenuClickSounds } from "./menu-sfx.js";
+import { installShellButtonClickSounds } from "./menu-sfx.js";
 import {
   DISPLAY_NAME_MAX,
   type Faction,
@@ -1890,7 +1890,7 @@ function runVoteUiPreview(): boolean {
   return true;
 }
 
-installPreMatchMenuClickSounds();
+installShellButtonClickSounds();
 
 if (playerToken && lobbyId) {
   connect();
