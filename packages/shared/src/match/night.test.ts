@@ -23,6 +23,7 @@ function mockSeats(): InternalSeat[] {
     alive: true,
     ready: true,
     revealedRoleId: null,
+    castOutImmune: false,
   }));
 }
 

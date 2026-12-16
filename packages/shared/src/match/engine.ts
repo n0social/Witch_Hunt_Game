@@ -54,6 +54,13 @@ export type MatchEngineState = {
   lastNightRitualFailed: boolean;
   /** Witches lock a kill vote once per coven_kill step */
   covenKillVoteLocked: Set<number>;
+  /** Intro discussion only — no vote, no deaths */
+  introDayActive: boolean;
+  /** Cantor calendar: first vote day is 2 (Day 1 = intro) */
+  voteDayNumber: number;
+  /** 1-based night index (Night 1 after intro) */
+  nightNumber: number;
+  pendingMinisterBurn: number | null;
 };
 
 function emptySeats(): InternalSeat[] {
@@ -66,6 +73,7 @@ function emptySeats(): InternalSeat[] {
     alive: false,
     ready: false,
     revealedRoleId: null,
+    castOutImmune: false,
   }));
 }
 
@@ -100,6 +108,10 @@ export class MatchEngine {
       dayVoteOpen: false,
       lastNightRitualFailed: false,
       covenKillVoteLocked: new Set(),
+      introDayActive: false,
+      voteDayNumber: 0,
+      nightNumber: 0,
+      pendingMinisterBurn: null,
     };
   }
 
@@ -243,12 +255,15 @@ export class MatchEngine {
     this.briefAllPlayersOnDeal();
     this.log("Everyone is seated.");
     this.state.round = 1;
+    this.state.voteDayNumber = 0;
+    this.state.nightNumber = 0;
     this.beginIntroDay();
   }
 
   /** Round 1 only — discussion, no vote; timer → night */
   private beginIntroDay(): void {
     this.state.phase = "day";
+    this.state.introDayActive = true;
     this.state.dayVotes = new Map();
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
@@ -257,8 +272,10 @@ export class MatchEngine {
   }
 
   beginNight(): void {
+    this.state.introDayActive = false;
     this.state.phase = "night";
     this.state.nightActions = emptyNightActions();
+    this.state.pendingMinisterBurn = null;
     this.state.covenKillVoteLocked = new Set();
     this.state.pendingMinisterNotes = new Map();
     this.state.nightStepIndex = -1;
@@ -266,11 +283,8 @@ export class MatchEngine {
       rolesInDeck(this.state.seats),
       this.state.round
     );
-    this.log(
-      this.state.round === 1
-        ? "Bow your heads. The sanctum keeps its secrets."
-        : "Bow your heads. The sanctum keeps its secrets."
-    );
+    this.state.nightNumber++;
+    this.log("Bow your heads. The sanctum keeps its secrets.");
     this.advanceNightStep();
   }
 
@@ -357,18 +371,8 @@ export class MatchEngine {
       const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "constable");
       if (!legal.includes(action.seatIndex)) return "illegal_target";
       const target = this.state.seats[action.seatIndex];
-      const targetName = this.seatDisplayName(action.seatIndex);
-      if (target?.alive && target.roleId === "witch") {
-        this.eliminateSeat(
-          action.seatIndex,
-          `The Minister's accusation finds ${targetName} guilty. The witch burns at the stake.`
-        );
-      } else {
-        this.state.pendingMinisterNotes.set(
-          seat.seatIndex,
-          `You accused ${targetName}, but the sanctum does not condemn them.`
-        );
-      }
+      if (target?.castOutImmune) return "illegal_target";
+      this.state.nightActions.ministerTarget = action.seatIndex;
       return null;
     }
     if (step.roleId === "confessor") {
@@ -386,14 +390,14 @@ export class MatchEngine {
 
   submitWitchHunterVote(playerId: string, targetSeatIndex: number): string | null {
     if (this.state.phase !== "day" || !this.state.dayVoteOpen) return "wrong_phase";
-    if (this.state.round < 2) return "wrong_phase";
+    if (this.state.voteDayNumber < 2) return "wrong_phase";
     if (this.state.witchHunterVoteUsed) return "already_used";
     const seat = this.seatByPlayer(playerId);
     if (!seat || !seat.alive || seat.roleId !== "witchfinder") return "not_eligible";
     const target = this.state.seats[targetSeatIndex];
-    if (!target?.alive) return "illegal_target";
+    if (!target?.alive || target.castOutImmune) return "illegal_target";
     this.state.witchHunterVoteUsed = true;
-  const hunterName = this.seatDisplayName(seat.seatIndex);
+    const hunterName = this.seatDisplayName(seat.seatIndex);
     const targetName = this.seatDisplayName(targetSeatIndex);
     if (target.roleId === "witch") {
       this.eliminateSeat(
@@ -425,8 +429,30 @@ export class MatchEngine {
   /** Advance when timers fire or all required actions received (simplified: manual advance in instant mode) */
   endNight(): void {
     if (this.state.phase === "ended") return;
-    const allowKill = this.state.round > 1;
-    const res = resolveNight(this.state.seats, this.state.nightActions, allowKill);
+    const res = resolveNight(this.state.seats, this.state.nightActions, true);
+    const ministerSeat = this.state.seats.find((s) => s.alive && s.roleId === "constable");
+    const ministerTargetIdx = this.state.nightActions.ministerTarget;
+    if (
+      ministerSeat &&
+      ministerTargetIdx !== null &&
+      this.state.nightActions.ministerTarget !== undefined
+    ) {
+      const target = this.state.seats[ministerTargetIdx];
+      const targetName = this.seatDisplayName(ministerTargetIdx);
+      if (target?.alive && target.castOutImmune) {
+        this.state.pendingMinisterNotes.set(
+          ministerSeat.seatIndex,
+          `You accused ${targetName}, but the Village Hag's threshold shields them tonight.`
+        );
+      } else if (target?.alive && target.roleId === "witch") {
+        this.state.pendingMinisterBurn = ministerTargetIdx;
+      } else if (target?.alive) {
+        this.state.pendingMinisterNotes.set(
+          ministerSeat.seatIndex,
+          `You accused ${targetName}, but the sanctum does not condemn them.`
+        );
+      }
+    }
     this.state.lastNightRitualFailed = res.ritualFailed;
     this.state.pendingSeerResults = new Map();
     this.state.pendingConfessorResults = new Map();
@@ -494,6 +520,26 @@ export class MatchEngine {
         s.revealedRoleId = s.roleId;
       }
     }
+    if (this.state.pendingMinisterBurn !== null) {
+      const idx = this.state.pendingMinisterBurn;
+      const name = this.seatDisplayName(idx);
+      this.log(`The Minister's accusation finds ${name} guilty. The witch burns at the stake.`);
+      const s = this.state.seats[idx];
+      if (s?.alive) {
+        s.alive = false;
+        s.revealedRoleId = s.roleId;
+      }
+      this.state.pendingMinisterBurn = null;
+    }
+
+    for (const s of this.state.seats) {
+      if (!s.alive || !s.castOutImmune) continue;
+      const name = this.seatDisplayName(s.seatIndex);
+      this.log(`The Village Hag's exile is fulfilled. ${name} does not return.`);
+      s.alive = false;
+      s.castOutImmune = false;
+      s.revealedRoleId = s.roleId;
+    }
 
     const win = this.checkWinInternal();
     if (win) {
@@ -512,10 +558,12 @@ export class MatchEngine {
   /** Post-night vote day — voting open immediately */
   beginDay(): void {
     this.state.phase = "day";
+    this.state.introDayActive = false;
     this.state.dayVotes = new Map();
     this.state.dayVoteLocked = new Set();
     this.state.lastVoteTally = null;
     this.state.dayVoteOpen = true;
+    this.state.voteDayNumber = this.state.voteDayNumber === 0 ? 2 : this.state.voteDayNumber + 1;
     this.log("VOTE THE WITCH!");
     this.briefDayVoteOpen();
     this.state.phaseEndsAtMs = this.schedule(this.config.voteMs);
@@ -530,11 +578,11 @@ export class MatchEngine {
   submitDayVote(playerId: string, targetSeatIndex: number | null): string | null {
     if (this.state.phase !== "day") return "wrong_phase";
     const seat = this.seatByPlayer(playerId);
-    if (!seat || !seat.alive) return "not_eligible";
+    if (!seat || !seat.alive || seat.castOutImmune) return "not_eligible";
     if (this.state.dayVoteLocked.has(seat.seatIndex)) return "vote_locked";
     if (targetSeatIndex !== null) {
       const target = this.state.seats[targetSeatIndex];
-      if (!target?.alive) return "illegal_target";
+      if (!target?.alive || target.castOutImmune) return "illegal_target";
     }
     this.state.dayVotes.set(seat.seatIndex, targetSeatIndex);
     this.state.dayVoteLocked.add(seat.seatIndex);
@@ -551,10 +599,11 @@ export class MatchEngine {
     } else {
       const s = this.state.seats[result.executed];
       const name = this.seatDisplayName(result.executed);
-      this.log(`The host has spoken. ${name} is cast out.`);
       if (s) {
-        s.alive = false;
-        s.revealedRoleId = s.roleId;
+        s.castOutImmune = true;
+        this.log(
+          `The Village Hag casts ${name} beyond the threshold. Until dawn, no blade or hex may touch them.`
+        );
       }
     }
 
@@ -597,6 +646,7 @@ export class MatchEngine {
       displayName: s.displayName,
       teenId: s.teenId,
       alive: s.alive,
+      castOutBeyondThreshold: s.castOutImmune,
       revealedRoleId: s.revealedRoleId,
       ready: s.ready,
     }));

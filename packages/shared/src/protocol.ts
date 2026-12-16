@@ -43,7 +43,14 @@ export type CovenKillVotePayload = NightActionPayload;
 export type ServerMessage =
   | { type: "error"; code: string; message: string }
   | { type: "cantor_line"; text: string; phase: MatchPhase }
-  | { type: "phase_tick"; phase: MatchPhase; round: number; endsAtMs: number | null }
+  | {
+      type: "phase_tick";
+      phase: MatchPhase;
+      round: number;
+      voteDayNumber: number;
+      nightNumber: number;
+      endsAtMs: number | null;
+    }
   | ChatLineMessage
   | PublicEnvelope
   | PrivateEnvelope;
@@ -54,6 +61,10 @@ export type PublicEnvelope = {
   matchId: string;
   phase: MatchPhase;
   round: number;
+  /** 0 during Day 1 intro; 2+ on vote days */
+  voteDayNumber: number;
+  /** Nights completed this match (1 = first coven kill night after intro) */
+  nightNumber: number;
   nightStepId: string | null;
   seats: PublicSeat[];
   cantorLog: string[];

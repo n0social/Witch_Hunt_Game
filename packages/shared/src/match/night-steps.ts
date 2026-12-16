@@ -14,7 +14,7 @@ const V1_IMPLEMENTED_ROLE_WAKES = new Set<RoleId>([
 
 export function buildNightStepsForDeck(
   rolesInDeck: Set<RoleId>,
-  round: number
+  _round: number
 ): NightStep[] {
   const steps: NightStep[] = [];
   for (const step of NIGHT_ORDER_TEMPLATE) {
@@ -27,11 +27,7 @@ export function buildNightStepsForDeck(
       }
     } else if (step.kind === "coven_kill") {
       if (rolesInDeck.has("witch")) {
-        if (round === 1) {
-          steps.push({ kind: "coven_meet" });
-        } else {
-          steps.push({ kind: "coven_kill" });
-        }
+        steps.push({ kind: "coven_kill" });
       }
     }
   }

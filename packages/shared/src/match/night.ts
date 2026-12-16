@@ -10,6 +10,7 @@ export type NightActionRecord = {
   seerPassed: boolean;
   confessorTarget: number | null;
   confessorPassed: boolean;
+  ministerTarget: number | null;
   /** seat index -> vote target for coven members */
   covenVotes: Map<number, number | null>;
 };
@@ -22,6 +23,7 @@ export function emptyNightActions(): NightActionRecord {
     seerPassed: false,
     confessorTarget: null,
     confessorPassed: false,
+    ministerTarget: null,
     covenVotes: new Map(),
   };
 }
@@ -35,17 +37,17 @@ export function legalTargetsForRole(
   if (!actor?.alive || !actor.roleId) return [];
   if (roleId === "herbalist" || roleId === "seer" || roleId === "confessor") {
     return seats
-      .filter((s) => s.alive && s.seatIndex !== actorSeatIndex)
+      .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);
   }
   if (roleId === "witch") {
     return seats
-      .filter((s) => s.alive && factionOf(s.roleId!) !== "coven")
+      .filter((s) => s.alive && !s.castOutImmune && factionOf(s.roleId!) !== "coven")
       .map((s) => s.seatIndex);
   }
   if (roleId === "constable") {
     return seats
-      .filter((s) => s.alive && s.seatIndex !== actorSeatIndex)
+      .filter((s) => s.alive && !s.castOutImmune && s.seatIndex !== actorSeatIndex)
       .map((s) => s.seatIndex);
   }
   return [];
@@ -85,6 +87,10 @@ export function resolveCovenKillTarget(
  * End-of-night resolution — protects before kills, then investigations stored for dawn private reveal.
  * docs/automated-cantor.md: blocks → protects → kills → investigates (v1: protect + kill + seer only)
  */
+function isUntouchableTonight(seat: InternalSeat | undefined): boolean {
+  return !!seat?.alive && seat.castOutImmune;
+}
+
 export function resolveNight(
   seats: InternalSeat[],
   actions: NightActionRecord,
@@ -104,8 +110,10 @@ export function resolveNight(
           : actions.herbalistTarget;
       if (protectedSeat === covenTarget) {
         ritualFailed = true;
-      } else if (seats[covenTarget]?.alive) {
+      } else if (seats[covenTarget]?.alive && !isUntouchableTonight(seats[covenTarget])) {
         killed.add(covenTarget);
+      } else if (isUntouchableTonight(seats[covenTarget ?? -1])) {
+        ritualFailed = true;
       }
     }
   }

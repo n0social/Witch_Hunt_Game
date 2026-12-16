@@ -12,6 +12,7 @@ function seat(i: number, roleId: InternalSeat["roleId"]): InternalSeat {
     alive: true,
     ready: true,
     revealedRoleId: null,
+    castOutImmune: false,
   };
 }
 

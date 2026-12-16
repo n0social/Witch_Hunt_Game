@@ -16,6 +16,8 @@ export type PublicSeat = {
   displayName: string | null;
   teenId: TeenId | null;
   alive: boolean;
+  /** Village Hag cast-out — untouchable until dawn; then leaves the circle */
+  castOutBeyondThreshold: boolean;
   /** Set when eliminated (unless mystery mode) */
   revealedRoleId: RoleId | null;
   ready: boolean;
@@ -30,6 +32,8 @@ export type InternalSeat = {
   alive: boolean;
   ready: boolean;
   revealedRoleId: RoleId | null;
+  /** Village Hag cast-out: alive but untouchable until next dawn, then eliminated */
+  castOutImmune: boolean;
 };
 
 export type NightResolution = {

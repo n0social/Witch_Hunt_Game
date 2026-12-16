@@ -1180,7 +1180,21 @@ function updateChatStatus(lobbyHint?: string): void {
     return;
   }
 
-  let roundLine = `Round ${publicState.round}`;
+  let roundLine: string;
+  if (publicState.phase === "day") {
+    const dayNum = publicState.voteDayNumber <= 1 ? 1 : publicState.voteDayNumber;
+    if (publicState.day.subphase === "discussion" && publicState.voteDayNumber === 0) {
+      roundLine = "Day 1 — Introduction";
+    } else if (publicState.day.subphase === "vote") {
+      roundLine = `Day ${dayNum} — Vote`;
+    } else {
+      roundLine = `Day ${dayNum}`;
+    }
+  } else if (publicState.phase === "night") {
+    roundLine = `Night ${publicState.nightNumber}`;
+  } else {
+    roundLine = `Round ${publicState.round}`;
+  }
   if (publicState.winner) {
     roundLine += ` — ${publicState.winner.winner} win`;
   }
@@ -1824,6 +1838,8 @@ function runVoteUiPreview(): boolean {
     matchId: "preview",
     phase: "day",
     round: 2,
+    voteDayNumber: 2,
+    nightNumber: 1,
     nightStepId: null,
     seats: previewTeens.map((teenId, seatIndex) => ({
       seatIndex,
@@ -1831,6 +1847,7 @@ function runVoteUiPreview(): boolean {
       displayName: TEEN_DISPLAY_NAMES[teenId],
       teenId,
       alive: true,
+      castOutBeyondThreshold: false,
       revealedRoleId: null,
       ready: true,
     })),

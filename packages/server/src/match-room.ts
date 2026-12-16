@@ -290,6 +290,8 @@ export class MatchRoom {
       matchId: st.matchId,
       phase,
       round: st.round,
+      voteDayNumber: st.voteDayNumber,
+      nightNumber: st.nightNumber,
       nightStepId: this.engine.currentNightStep()?.id ?? null,
       seats: this.engine.toPublicSeats(),
       cantorLog: [...st.cantorLog],
@@ -312,7 +314,7 @@ export class MatchRoom {
         witchHunterVoteOpen:
           phase === "day" &&
           st.dayVoteOpen &&
-          st.round >= 2 &&
+          st.voteDayNumber >= 2 &&
           !st.witchHunterVoteUsed &&
           st.seats.some((s) => s.alive && s.roleId === "witchfinder" && s.playerId),
       },

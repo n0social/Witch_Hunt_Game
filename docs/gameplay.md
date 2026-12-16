@@ -53,8 +53,10 @@ Details: [automated-cantor.md](./automated-cantor.md).
 1. **Lobby:** **8** players join and ready up (8/8)—**no** teen or role pick in v1.
 2. **Server** shows semi-open hints for the fixed **8-player** deck ([roles.md](./roles.md#default-deck-v1--8-players-only)).
 3. **Deal:** Server shuffles and assigns each seat a secret **`role_id`** and a random distinct **`teen_id`** (T01–T12); clients get private role payloads and public teen sprites on the circle ([rules.md](./rules.md#avatars-vs-secret-roles-v1-deal)).
-4. **Night 1** (automated): Coven meet in UI; no kill.
-5. **Dawn → Day → Night** loop until win.
+4. **Day 1** (automated): Introduction and discussion only — **no vote, no eliminations**.
+5. **Night 1:** Coven may **kill** (majority vote).
+6. **Day 2+:** Vote to cast out a suspect via the **Village Hag** (exile beyond the threshold until dawn — immune to pilgrim votes, coven kill, and specialty night actions that night).
+7. **Dawn → Day vote → Night** loop until win.
 
 ### v1 deck (8 players only)
 
@@ -65,7 +67,7 @@ Details: [automated-cantor.md](./automated-cantor.md).
 | Seer | 1 |
 | Witch | 2 |
 
-**Automated flow:** Night (ordered actions + Coven kill) → Dawn log → Day chat + vote. **No kill night 1**. Full role roster for future modes: [roles.md](./roles.md) · art direction: [design/references/roles.md](./design/references/roles.md).
+**Automated flow:** Day 1 intro → Night (ordered actions + Coven kill from Night 1 onward) → Dawn log → Day chat + Hag cast-out vote → next Night. Full role roster for future modes: [roles.md](./roles.md) · art direction: [design/references/roles.md](./design/references/roles.md).
 
 ---
 

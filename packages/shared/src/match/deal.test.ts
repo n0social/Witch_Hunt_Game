@@ -19,6 +19,7 @@ function stagingSeats(): InternalSeat[] {
     alive: false,
     ready: false,
     revealedRoleId: null,
+    castOutImmune: false,
   }));
 }
 

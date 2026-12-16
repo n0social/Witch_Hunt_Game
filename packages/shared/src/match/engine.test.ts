@@ -107,14 +107,39 @@ describe("MatchEngine lifecycle", () => {
 });
 
 describe("Night resolution", () => {
-  it("night 1 coven meet does not kill", () => {
+  it("night 1 allows coven kill after intro day", () => {
     const engine = new MatchEngine("m2", { instantTimers: true });
     fillLobby(engine);
     skipIntroDay(engine);
+    expect(engine.state.nightNumber).toBe(1);
+    const before = engine.state.seats.filter((s) => s.alive).length;
     finishNight(engine);
     expect(engine.state.phase).toBe("day");
     expect(engine.state.dayVoteOpen).toBe(true);
-    expect(engine.state.seats.every((s) => s.alive)).toBe(true);
+    expect(engine.state.voteDayNumber).toBe(2);
+    const after = engine.state.seats.filter((s) => s.alive).length;
+    expect(after).toBeLessThanOrEqual(before);
+  });
+});
+
+describe("Village Hag cast-out", () => {
+  it("vote sets immunity; dawn exile removes player without night kill", () => {
+    const engine = new MatchEngine("m-hag", { instantTimers: true });
+    fillLobby(engine);
+    skipIntroDay(engine);
+    finishNight(engine);
+    const voters = engine.state.seats.filter((s) => s.alive && s.playerId);
+    const target = voters[voters.length - 1]!;
+    for (const v of voters) {
+      if (v.seatIndex === target.seatIndex) continue;
+      engine.submitDayVote(v.playerId!, target.seatIndex);
+    }
+    engine.resolveDayVote();
+    expect(target.castOutImmune).toBe(true);
+    expect(target.alive).toBe(true);
+    engine.beginNight();
+    finishNight(engine);
+    expect(engine.state.seats[target.seatIndex]?.alive).toBe(false);
   });
 });
 

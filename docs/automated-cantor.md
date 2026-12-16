@@ -59,7 +59,7 @@ stateDiagram-v2
    - Sets **action window** for eligible living players (owner client only).
    - Accepts **target** or **pass** until deadline or submit.
    - Does **not** reveal who acted to other clients.
-3. **Coven block:** After individual pre-kill roles, Coven members get **kill vote UI** (private ally list; silhouettes for targets). First night: **meet only**, no kill.
+3. **Coven block:** After individual pre-kill roles, Coven members get **kill vote UI** (private ally list; silhouettes for targets). **Night 1 onward:** majority selects a victim (after Day 1 intro).
 4. **Resolve:** Server applies blocks → protects → kills → investigates in a fixed **resolution pass** (document edge cases in implementation; order matches [gameplay.md](./gameplay.md#night-sequence)).
 5. Transition to **Dawn** automatically.
 
@@ -72,8 +72,8 @@ stateDiagram-v2
 ### Day
 
 - **Chat** enabled for living players; ghosts read-only.
-- **Discussion timer** (configurable, e.g. 3–8 min).
-- **Vote phase:** Each living player submits one vote (Facebook-style tap/click on avatar or name list).
+- **Day 1 (intro only):** Discussion timer — **no vote**, no eliminations.
+- **Day 2+:** Discussion then **vote phase:** Each living player submits one vote (Facebook-style tap/click on avatar or name list).
 - **Tie policy (default):** Vendetta rule—if top votes tie, **no execution**; Cantor announces *“The host cannot agree; no one is cast out.”*
 - **Win check** → **Night**.
 
@@ -115,7 +115,8 @@ Rotate lines from pools; include mechanical outcome:
 | Dawn, death(s) | “When light returned, **[Name]** was gone.” |
 | Protection | “Something wicked walked the circle, but one fate was turned aside.” |
 | Day start | “Speak your conscience.” |
-| Execution | “The host has spoken. **[Name]** is cast out.” |
+| Cast out (Village Hag) | “The Village Hag casts **[Name]** beyond the threshold. Until dawn, no blade or hex may touch them.” |
+| Hag exile at dawn | “The Village Hag's exile is fulfilled. **[Name]** does not return.” |
 | No execution (tie) | “The circle could not agree.” |
 | Pilgrim win | “The witches are rooted out. The road is clear.” |
 | Coven win | “The hidden craft has the numbers. The sanctum belongs to them.” |
