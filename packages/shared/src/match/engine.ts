@@ -665,6 +665,40 @@ export class MatchEngine {
       }
       return null;
     }
+    if (key === "matriarch") {
+      if (seat.roleId !== "matriarch") return "not_eligible";
+      if (
+        this.state.nightActions.matriarchPassed ||
+        this.state.nightActions.matriarchTarget !== null
+      ) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.matriarchPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "matriarch");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.matriarchTarget = action.seatIndex;
+      }
+      return null;
+    }
+    if (key === "mad_prophet") {
+      if (seat.roleId !== "mad_prophet") return "not_eligible";
+      if (
+        this.state.nightActions.madProphetPassed ||
+        this.state.nightActions.madProphetTarget !== null
+      ) {
+        return "vote_locked";
+      }
+      if (action.kind === "pass") {
+        this.state.nightActions.madProphetPassed = true;
+      } else {
+        const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "mad_prophet");
+        if (!legal.includes(action.seatIndex)) return "illegal_target";
+        this.state.nightActions.madProphetTarget = action.seatIndex;
+      }
+      return null;
+    }
     return "wrong_step";
   }
 
@@ -874,6 +908,30 @@ export class MatchEngine {
         }
       }
     }
+    if (
+      !this.state.nightActions.matriarchPassed &&
+      this.state.nightActions.matriarchTarget !== null
+    ) {
+      const idx = this.state.nightActions.matriarchTarget;
+      const target = this.state.seats[idx];
+      if (target?.alive) {
+        target.voteSilenced = true;
+        const name = this.seatDisplayName(idx);
+        this.log(`${name} has been silenced.`);
+        const mother = this.state.seats.find((s) => s.alive && s.roleId === "matriarch");
+        if (mother) {
+          this.pushPlayerJournal(
+            mother.seatIndex,
+            `Coven Mother — Silence: ${name} cannot raise a hand in the circle vote today.`
+          );
+        }
+        this.pushPlayerJournal(
+          idx,
+          `The Coven Mother's veil falls on you — you may speak, but you cannot vote in today's circle.`
+        );
+      }
+    }
+
     for (const s of this.state.seats) {
       if (!s.alive || !s.castOutImmune) continue;
       const name = this.seatDisplayName(s.seatIndex);

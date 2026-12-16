@@ -88,9 +88,9 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 | `role_id` | Display title | Ability | Transform (you only) | Station |
 | --- | --- | --- | --- | --- |
 | `witch` | **Witch** | Join Coven kill vote | Hooded **Witch** night skin, green cuff | Cauldron |
-| `matriarch` | **Coven Mother** | Join Coven kill vote (same as Witch) | Crown + veil | Grimoire |
+| `matriarch` | **Coven Mother** | Silence one player next vote day; then join Coven kill vote | Crown + veil | Grimoire |
 | `false_witness` | **False Witness** | Coven +1 masquerade: hear coven chat; no kill vote; blend on day vote | Pilgrim mask | Rug |
-| `mad_prophet` | **Mad Prophet** | Coven +1; wins with coven (no solo kill in current build) | Jagged aura | Cauldron |
+| `mad_prophet` | **Mad Prophet** | Independent solo kill each night (outside coven majority) | Jagged aura | Cauldron |
 
 **Coven kill UI:** Living **silhouettes** on the circle; co-conspirators listed by **name panel** only—not witch sprites on teammates.
 

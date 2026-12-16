@@ -70,6 +70,34 @@ describe("resolveCovenKillTarget", () => {
 });
 
 describe("resolveNight", () => {
+  it("mad prophet solo kill respects herbalist salve on the same target", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 4;
+    actions.covenVotes.set(4, 4);
+    actions.covenVotes.set(7, 4);
+    actions.madProphetTarget = 4;
+    const res = resolveNight(seats, actions, true);
+    expect(res.ritualFailed).toBe(true);
+    expect(res.killedSeatIndices).toHaveLength(0);
+    expect(res.herbalistSalveUnusedOnTarget).toBeNull();
+  });
+
+  it("mad prophet and coven can each kill when salve is on a third seat", () => {
+    const seats = mockSeats();
+    seats[3] = { ...seats[3]!, roleId: "mad_prophet" };
+    const actions = emptyNightActions();
+    actions.herbalistTarget = 0;
+    actions.covenVotes.set(4, 1);
+    actions.covenVotes.set(7, 1);
+    actions.madProphetTarget = 4;
+    const res = resolveNight(seats, actions, true);
+    expect(res.ritualFailed).toBe(false);
+    expect(res.killedSeatIndices.sort()).toEqual([1, 4]);
+    expect(res.herbalistSalveUnusedOnTarget).toBe(0);
+  });
+
   it("marks salve wasted when coven did not aim at salved seat", () => {
     const seats = mockSeats();
     const actions = emptyNightActions();

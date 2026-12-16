@@ -127,6 +127,17 @@ const ABILITY_COPY: Partial<
     description: "Once per match on the first night: question one soul for a hint and your face reveal.",
     nightLabel: "Question",
   },
+  matriarch: {
+    label: "Silence",
+    description: "Choose one player — they cannot vote in tomorrow's circle (they may still speak).",
+    nightLabel: "Silence",
+  },
+  mad_prophet: {
+    label: "Wild stroke",
+    description:
+      "Strike one living player on your own — witch or pilgrim — outside the coven kill vote. Herbalist salve blocks your strike on a salved seat.",
+    nightLabel: "Wild stroke",
+  },
   binder: {
     label: "Iron cuffs",
     description:
@@ -227,7 +238,47 @@ export function buildVoteAbilityPanelState(
 
   if (eng.phase === "night") {
     const firstNight = eng.nightNumber === 1;
-    if (seatParticipatesInCovenKillVote(seat)) {
+    if (
+      roleId === "matriarch" &&
+      !na.matriarchPassed &&
+      na.matriarchTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "matriarch");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "matriarch"),
+      };
+    } else if (
+      roleId === "mad_prophet" &&
+      !na.madProphetPassed &&
+      na.madProphetTarget === null
+    ) {
+      const legal = legalTargetsForRole(eng.seats, seatIndex, "mad_prophet");
+      panelVisible = true;
+      ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
+      ability.exhausted = false;
+      ability.submitted = false;
+      ability.available = legal.length > 0;
+      ability.legalTargets = legal;
+      ability.canPass = true;
+      ability.passLabel = "Pass";
+      ability.submit = {
+        kind: "night_action",
+        stepId: nightActionStepId(r, "mad_prophet"),
+      };
+    } else if (seatParticipatesInCovenKillVote(seat)) {
       covenKillWindowOpen = !covenKillVoteLocked;
       panelVisible = !covenKillVoteLocked;
       const legal = legalCovenKillTargets(eng.seats);

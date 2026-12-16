@@ -36,7 +36,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   matriarch: {
     description:
-      "Coven Mother — you join the witches' shared kill vote each night (majority rules).",
+      "Coven Mother — silence one player each night for the next vote day; then join the shared witch kill vote.",
     votingNotes: [],
   },
   false_witness: {
@@ -49,7 +49,7 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   mad_prophet: {
     description:
-      "Mad Prophet — Coven +1. You win with the coven; each night only the witches' shared kill vote runs (you do not strike alone here).",
+      "Mad Prophet — Coven +1. Each night you may strike one living player on your own (not the shared kill vote). You lose if the pilgrims win.",
     votingNotes: [],
   },
   witchfinder: {
@@ -187,6 +187,16 @@ export function roleJournalLinesOnNightBegin(
   nightNumber: number
 ): string[] {
   const lines: string[] = [];
+  if (roleId === "mad_prophet") {
+    lines.push(
+      "Wild stroke: tap anyone living (witch or pilgrim) for your solo kill — separate from the coven majority vote."
+    );
+  }
+  if (roleId === "matriarch") {
+    lines.push(
+      "Silence: tap one player (or Pass) — at dawn they are named and cannot vote in today's circle."
+    );
+  }
   if (nightNumber === 1) {
     if (roleId === "binder") {
       lines.push(
