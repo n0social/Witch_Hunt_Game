@@ -100,6 +100,29 @@ describe("buildVoteAbilityPanelState", () => {
     expect(spent.panelVisible).toBe(false);
   });
 
+  it("shows day circle vote for minister on vote day", () => {
+    const seats = Array.from({ length: 8 }, (_, i) =>
+      seat(i, i === 0 ? "constable" : "wayfarer")
+    );
+    const panel = buildVoteAbilityPanelState(
+      baseEng(seats, {
+        phase: "day",
+        dayVoteOpen: true,
+        introDayActive: false,
+        voteDayNumber: 2,
+      }),
+      0,
+      "constable",
+      true,
+      false,
+      null
+    );
+    expect(panel.panelVisible).toBe(true);
+    expect(panel.circleVote.active).toBe(true);
+    expect(panel.circleVote.locked).toBe(false);
+    expect(panel.circleVote.legalTargets.length).toBeGreaterThan(0);
+  });
+
   it("shows seer scry only until investigation used", () => {
     const seats = [seat(0, "seer"), seat(1, "witch")];
     const available = buildVoteAbilityPanelState(

@@ -180,7 +180,10 @@ export class MatchEngine {
   private briefDayVoteOpen(): void {
     for (const seat of this.state.seats) {
       if (!seat.alive || !seat.roleId) continue;
-      for (const line of roleJournalLinesOnDayVoteOpen(seat.roleId, this.state.round)) {
+      for (const line of roleJournalLinesOnDayVoteOpen(
+        seat.roleId,
+        this.state.voteDayNumber
+      )) {
         this.pushPlayerJournal(seat.seatIndex, line);
       }
     }
@@ -414,9 +417,10 @@ export class MatchEngine {
     if (!seated.teenId) {
       seated.teenId = ALL_TEEN_IDS[seated.seatIndex % ALL_TEEN_IDS.length]!;
     }
-    for (const line of roleJournalLinesOnDeal(seated.roleId)) {
-      this.pushPlayerJournal(seated.seatIndex, line);
-    }
+    this.state.playerJournal.set(
+      seated.seatIndex,
+      roleJournalLinesOnDeal(seated.roleId)
+    );
     return seated.roleId;
   }
 
@@ -760,6 +764,7 @@ export class MatchEngine {
 
   submitDayVote(playerId: string, targetSeatIndex: number | null): string | null {
     if (this.state.phase !== "day") return "wrong_phase";
+    if (!this.state.dayVoteOpen || this.state.introDayActive) return "wrong_phase";
     const seat = this.seatByPlayer(playerId);
     if (!seat || !seat.alive || seat.castOutImmune) return "not_eligible";
     if (this.state.dayVoteLocked.has(seat.seatIndex)) return "vote_locked";

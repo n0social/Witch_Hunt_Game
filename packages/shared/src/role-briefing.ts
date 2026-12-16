@@ -94,9 +94,10 @@ const BRIEFS: Record<RoleId, Omit<RolePlayerBrief, "displayTitle">> = {
   },
   constable: {
     description:
-      "Minister: once per match, at night accuse one player. If they are Coven, they burn at dawn; if not, only you receive a private note.",
+      "Once per match you may accuse one soul at night. If they are Coven, they burn at dawn; if not, only you receive a private note.",
     votingNotes: [
-      "Minister hunt happens at night on the face grid — not during the day execution vote.",
+      "Day vote: tap a portrait with everyone else — pile-on suspicion is separate from your night Accuse.",
+      "Night Accuse: arm the ability, then tap a suspect (once per match).",
     ],
   },
   village_hag: {
@@ -140,7 +141,7 @@ export function rolePlayerBrief(roleId: RoleId): RolePlayerBrief {
 export function roleJournalLinesOnDeal(roleId: RoleId): string[] {
   const b = rolePlayerBrief(roleId);
   const lines = [
-    `You are the ${b.displayTitle}.`,
+    `Your role is the ${b.displayTitle}.`,
     b.description,
   ];
   for (const note of b.votingNotes) {
@@ -152,21 +153,23 @@ export function roleJournalLinesOnDeal(roleId: RoleId): string[] {
 /** Reminders when a vote phase opens (day execution or special shot). */
 export function roleJournalLinesOnDayVoteOpen(
   roleId: RoleId,
-  round: number
+  voteDayNumber: number
 ): string[] {
-  const lines: string[] = [];
+  const lines: string[] = [
+    "Day vote is open — tap a portrait to name who you suspect.",
+  ];
   if (roleId === "elder") {
     lines.push(
       "Day vote is open — remember, your vote counts twice toward execution."
     );
   }
-  if (roleId === "witchfinder" && round >= 2) {
+  if (roleId === "witchfinder" && voteDayNumber >= 2) {
     lines.push(
       "Vote day: you may take your Witch Hunter shot now (separate from the pile-on vote)."
     );
   }
   if (roleId === "wayfarer" || roleId === "doubter") {
-    lines.push("Day vote is open — name who you suspect; the Village Hag decides exile.");
+    lines.push("The Village Hag may exile someone after votes close — your tap adds suspicion.");
   }
   return lines;
 }

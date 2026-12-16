@@ -129,7 +129,7 @@ describe("role deal journal", () => {
     for (const seat of engine.state.seats) {
       if (!seat.roleId) continue;
       const journal = engine.playerJournalForSeat(seat.seatIndex);
-      expect(journal[0]).toMatch(/^You are the /);
+      expect(journal[0]).toMatch(/^Your role is the /);
       expect(journal[1]?.length).toBeGreaterThan(10);
     }
   });
@@ -210,6 +210,15 @@ describe("Herbalist salve", () => {
         seatIndex: target.seatIndex,
       })
     ).toBe("already_used");
+  });
+});
+
+describe("Day vote", () => {
+  it("rejects vote during intro day", () => {
+    const engine = new MatchEngine("m-intro-vote", { instantTimers: true });
+    fillLobby(engine);
+    const voter = engine.state.seats.find((s) => s.playerId)!.playerId!;
+    expect(engine.submitDayVote(voter, 1)).toBe("wrong_phase");
   });
 });
 

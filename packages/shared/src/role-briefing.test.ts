@@ -22,8 +22,11 @@ describe("roleJournalLinesOnDeal", () => {
 });
 
 describe("roleJournalLinesOnDayVoteOpen", () => {
-  it("reminds witch hunter from round 2", () => {
-    expect(roleJournalLinesOnDayVoteOpen("witchfinder", 1)).toHaveLength(0);
-    expect(roleJournalLinesOnDayVoteOpen("witchfinder", 2)[0]).toContain("Witch Hunter");
+  it("reminds every role on vote day and witch hunter from vote day 2", () => {
+    expect(roleJournalLinesOnDayVoteOpen("wayfarer", 1)[0]).toContain("Day vote is open");
+    expect(roleJournalLinesOnDayVoteOpen("witchfinder", 1)).toHaveLength(1);
+    expect(
+      roleJournalLinesOnDayVoteOpen("witchfinder", 2).some((l) => l.includes("Witch Hunter"))
+    ).toBe(true);
   });
 });

@@ -1348,10 +1348,19 @@ function roleChatToneClass(roleId: RoleId, faction: Faction): string {
 
 function updateChatStatus(lobbyHint?: string): void {
   if (!publicState || publicState.phase === "lobby") {
-    chatStatusRound.textContent = lobbyHint ?? "";
+    const lore = publicState?.lobby.semiOpenHint ?? "";
+    chatStatusRound.textContent = lobbyHint ?? lore;
     chatStatusRound.hidden = !chatStatusRound.textContent;
-    chatStatusRole.textContent = publicState?.lobby.semiOpenHint ?? "";
-    chatStatusRole.hidden = !chatStatusRole.textContent;
+    if (privateState?.roleId) {
+      const label = ROLE_DISPLAY[privateState.roleId] ?? privateState.roleId;
+      const faction = privateState.faction ?? "pilgrim";
+      chatStatusRole.innerHTML = `Your role is <span class="${roleChatToneClass(privateState.roleId, faction)}">${escapeHtml(label)}</span>`;
+      chatStatusRole.hidden = false;
+    } else {
+      chatStatusRole.textContent =
+        "Your role is hidden until deal (deck may include a Minister — that is not your assignment yet).";
+      chatStatusRole.hidden = false;
+    }
     chatStatusRole.className = "chat-line chat-line--status pixel-text";
     return;
   }
@@ -1612,7 +1621,10 @@ function renderVoteAbilityPanel(): void {
   } else if (abilityArmed && ability.available) {
     voteStatus.textContent = `Ability armed — tap a portrait to use ${ability.label}.`;
   } else if (circleVote.active && !circleVote.locked) {
-    voteStatus.textContent = "Tap a portrait to vote. Arm Ability first to use your power.";
+    voteStatus.textContent =
+      publicState.phase === "day" && publicState.day.subphase === "vote"
+        ? "Tap a portrait to cast your circle vote."
+        : "Tap a portrait to vote.";
   } else if (circleVote.active && circleVote.locked) {
     voteStatus.textContent =
       circleVote.myTarget !== null
@@ -1648,8 +1660,7 @@ function renderVoteAbilityPanel(): void {
       ability.available &&
       ability.legalTargets.includes(seat.seatIndex) &&
       (abilityArmed || covenKillPick);
-    const voteTarget =
-      !abilityArmed &&
+    const canCircleVote =
       circleVote.active &&
       !circleVote.locked &&
       circleVote.legalTargets.includes(seat.seatIndex);
@@ -1677,6 +1688,11 @@ function renderVoteAbilityPanel(): void {
     ) {
       btn.classList.add("vote-tile--chosen");
       btn.disabled = true;
+    } else if (canCircleVote) {
+      btn.classList.add("vote-tile--vote-target");
+      btn.disabled = false;
+      btn.onclick = () =>
+        send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
     } else if (abilityTarget) {
       btn.classList.add("vote-tile--ability-target");
       btn.disabled = false;
@@ -1684,9 +1700,6 @@ function renderVoteAbilityPanel(): void {
     } else if (covenKillPick && !seat.alive) {
       btn.classList.add("vote-tile--empty");
       btn.disabled = true;
-    } else if (voteTarget) {
-      btn.onclick = () =>
-        send({ type: "day_vote", targetSeatIndex: seat.seatIndex });
     } else {
       btn.classList.add("vote-tile--greyed");
       btn.disabled = true;
