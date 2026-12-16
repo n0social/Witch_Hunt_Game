@@ -1,0 +1,117 @@
+# Ability button schedule (pre-implementation)
+
+**Status:** Design table — **no unified in-match ability button yet**  
+**Audience:** Sky / eng  
+**Branch context:** `cursor/witch-hunt-docs-4676`  
+**Related:** [mechanics-rollout.md](./mechanics-rollout.md) · [day-night-vote-cycle.md](./day-night-vote-cycle.md) · [role-player-briefings.md](./role-player-briefings.md) · `packages/shared/src/match/engine.ts`
+
+Sky asked for one schedule **before** implementing in-match **ability buttons** beside the vote UI. This doc is the source of truth for **when** a control appears, **what** it does, and **what** we should log.
+
+---
+
+## Terminology (use consistently in UI + specs)
+
+| Term | Meaning |
+| --- | --- |
+| **Day 1 (intro day)** | `phase === "day"`, `introDayActive === true`, `day.subphase === "discussion"`. Roles known privately. **No** circle vote, **no** Hag cast, **no** Witch Hunter shot. |
+| **Night *n*** | `phase === "night"`, `nightNumber` increments each `beginNight()` (first night after intro = **Night 1**). |
+| **Vote day** | `phase === "day"`, not intro. Engine tracks **`voteDayNumber`** (first real vote day = **2** after intro + first dawn). |
+| **Circle vote** | `day.subphase === "vote"` — Facebook-style pile-on suspicion tally (`submitDayVote`). Does **not** execute anyone in v1; top suspect is narration only unless tied. |
+| **`hag_cast` subphase** | `day.subphase === "hag_cast"` — opens **after** circle vote closes if living **Village Hag** has a connected player (`beginHagCastPhase`). |
+| **Ability button** | Planned primary chrome control **next to the vote rail** (day and night). Opens target picker / pass for the **one** action the server currently allows for that seat. **Not** a second day-vote control. |
+| **Coven kill vote** | Witches use the **same face-grid pattern** as day vote during `coven_kill` night step. **Not** a separate “ability” chip per Sky — the kill vote **is** the witch ability. |
+
+### Decks (8 players)
+
+| Deck | Env / builder | Fixed seats | Random specialty |
+| --- | --- | --- | --- |
+| **v1** | default `buildV1RoleDeck()` | 2× `witch`, 1× `constable` (Minister), 1× `village_hag`, 2× wayfarer/doubter | 2× from `V1_SPECIALTY_ROLE_POOL` |
+| **v2** | `WITCH_HUNT_DECK_VERSION=v2` | 2× `witch`, 1× `village_hag`, 1× `pretender`, 2× wayfarer/doubter | 2× from `V2_GOOD_SPECIALTY_POOL` (**no Minister**) |
+
+**Excluded from this table:** `wayfarer`, `doubter` — vote only, no player-triggered ability.
+
+**Witches:** documented below for kill-vote UX; **no** dedicated ability button beyond coven kill UI.
+
+---
+
+## Primary schedule (v1/v2 deck + full documented roster)
+
+One row per `role_id` with a **player-triggered** ability. Column **Ability button (intended)** describes the **target** UX beside vote chrome. Column **Notes** contrasts **`engine.ts` today** vs design.
+
+| Display title | `role_id` | Phase | Calendar gate | When ability button visible (intended) | What UI action does | Chat / Cantor log line (proposed) | One-shot vs repeatable | Notes (engine today vs intended) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Village Hag | `village_hag` | day | Vote day 2+; after circle vote | `day.subphase === "hag_cast"`; Hag alive; not `castOutImmune`; has not exhausted Hag ability for match | **Cast beyond threshold:** pick one living seat (or **Pass**). Target gains `castOutImmune` until dawn; exiled at dawn if still “beyond.” | **Owner journal (on open):** “Cast-out — Send one soul beyond the threshold until dawn, or pass.” **On confirm (owner):** “Village Hag — Cast-out: You marked {Name}.” **Cantor (public, on resolve):** existing lines in [automated-cantor.md](../automated-cantor.md) (“casts … beyond the threshold” / “declares no exile”). | **One-shot per match** after first successful cast-out (Sky); **Pass** does not consume | **Today:** Hag acts every vote day (`hagCastOpen`); no `hagCastUsed` flag. UI: `#hag-cast-rail` in chat stack, not unified ability button. **Intended:** one cast-out per game; after any non-pass cast, hide ability forever. |
+| Minister | `constable` | night | Night 1+ (when in deck) | `phase === "night"` during Minister `role_wake` step; owner alive; legal targets exist | **Accuse:** must pick one living non-self pilgrim (no Pass in engine). Wrong → private note at dawn; right → witch **burns at dawn** (deferred kill). Blocked if target `castOutImmune`. | **Owner journal (on press):** “Minister — Accuse: You accuse {Name}. If they are Coven, they burn at dawn; if not, only you will know.” **Cantor (dawn, wrong):** (none public). **Cantor (dawn, right):** “The Minister's accusation finds {Name} guilty. The witch burns at the stake.” **Cantor (shielded):** private note only. | Repeatable each night while alive | **Today:** `V1_IMPLEMENTED_ROLE_WAKES`; `submitNightAction` for `constable`, no Pass; burn in `endNight()`. Night UI in `#night-actions` grid (“Accuse”), not vote-adjacent button. **v1 deck only** — absent in v2. |
+| Sister of Salves | `herbalist` | night | Night 1+ | Owner’s `herbalist` night step; alive; not seduced/bound (when those exist) | **Protect** one other living seat, or **Skip heal** (Pass). | **Owner journal:** “Sister of Salves — Salve: You shield {Name} from one kill tonight.” / “You withheld your vials tonight.” **Cantor (public, if save triggers):** “Something wicked walked the circle, but one fate was turned aside.” | Repeatable each night | **Today:** Shipped in `night-steps.ts` + `resolveNight` protect-before-kill. Pass via `herbalistPassed`. Client: Pass + Heal grid. |
+| Seer | `seer` | night | Night 1+ | Owner’s `seer` night step | **Inspect** one other living seat, or **Pass**. Hint via `nextSeerHint()` (garbled for herbalist/witch/nymph). | **Owner journal:** “Seer — Scry: You search {Name}'s soul. Hint: {hint}.” **Cantor:** none public. | Repeatable each night | **Today:** Inspect only — **no** night kill in engine. **Docs** ([roles.md](../roles.md)) still say “investigate **or** kill”; kill unimplemented. Client shows hint after step. |
+| Bulwark | `bulwark` | night | Night 1+ (v1 specialty pool only; v2 pool) | Owner’s `bulwark` night step (not in `V1_IMPLEMENTED_ROLE_WAKES` yet) | **Shield** one other seat; if they would die from a kill, Bulwark dies instead (per card). Pass if rules allow. | **Owner journal:** “Bulwark — Stand fast: You guard {Name} tonight.” **Cantor (if intercept):** “{BulwarkName} took the blow meant for another.” (proposed) | Repeatable each night | **Today:** Not in night queue / `submitNightAction`. **Intended:** add wake + resolution before kills. |
+| Nymph | `nymph` | night | Night 1+ (v1 specialty pool only) | Owner’s `nymph` night step (first in `NIGHT_ORDER_TEMPLATE`) | **Seduce** one player; target cannot act or be killed until dawn. | **Owner journal:** “Nymph — Glamour: {Name} is bound in charm until dawn.” **Cantor:** no public name (proposed). | Repeatable each night | **Today:** Not implemented. **Intended:** early in night order; blocks target’s night actions and kill eligibility. |
+| Two-by-Two Witness | `two_witness` | night | Night 1+ (v1 pool; not v2 pool) | Owner’s `two_witness` night step | Select **two** seats; private UI shows if same faction (nod). | **Owner journal:** “Two-by-Two Witness — Compare: You paired {A} and {B}. {Same/Oppose faction}.” **Cantor:** none. | Repeatable each night | **Today:** Not implemented. **Intended:** dual-target picker on ability button (two taps or dual-select). |
+| Witch Hunter | `witchfinder` | day | Vote day 2+ | `day.subphase === "vote"` concurrent with circle vote; `voteDayNumber >= 2`; `!witchHunterVoteUsed`; owner alive; target not `castOutImmune` | **Lone shot:** pick one living seat **separate** from circle vote. Witch → target dies immediately; wrong → hunter dies. | **Owner journal (on open):** “Witch Hunter — Lone shot: Accuse one witch. Miss and you fall.” **On confirm:** “Witch Hunter — Lone shot: You accused {Name}.” **Cantor:** existing kill lines on resolve. | **One-shot per match** | **Today:** `submitWitchHunterVote`; `witch-hunter-rail` beside vote stack; gated on `voteDayNumber >= 2`. Journal reminder uses `round >= 2` in `roleJournalLinesOnDayVoteOpen` — align copy with `voteDayNumber`. **Intended:** fold into ability button beside vote rail. |
+| Elder | `elder` | day | Vote day 2+ | **No separate ability button** — acts via standard circle vote control while eligible | Day vote counts **2** toward tally / progress bar (`dayVoteWeight`). | **Owner journal (vote open):** existing Elder reminder. **On vote lock:** “Elder — Vote: Your voice counts twice toward suspicion.” (proposed) | Passive every vote day | **Today:** Weight shipped in `day.ts`; no night inspect though card text mentions investigate. **Intended:** clarify UI shows “×2” on vote tile, not ability chip. |
+| Stockade Binder | `binder` | night | Night 1+ (v1 pool; v2 pool) | Owner’s `binder` leader-wake step | **Investigate** one seat; if Coven, **bind** (no vote / night act until freed). | **Owner journal:** “Stockade Binder — Iron cuffs: {Name} {is/is not} held by the hidden craft.” **Cantor (dawn, if bound):** “{Name} stands bound at the stockade.” (proposed) | Repeatable each night | **Today:** Not implemented. |
+| Confessor | `confessor` | night | Night 1+ (v1 + v2 pools) | Owner’s `confessor` night step | **Question** one seat (Pass allowed) → hint to confessor; target gets hint + confessor **teen face**. | **Owner journal:** existing lines in engine on resolve. **On button press (proposed):** “Confessor — Soft question: You lean toward {Name}.” | Repeatable each night | **Today:** Shipped wake + `pendingConfessorReveals`. |
+| Witch | `witch` | night | Night 1+ (`coven_kill` step) | During `coven_kill` step only; witch alive. **Use coven kill vote UI**, not ability button. | **Coven kill vote:** tap one non-coven living silhouette; majority picks victim; vote locks per witch. | **Owner journal (step open):** Coven kill reminder from `roleJournalLinesOnCovenKillStep`. **On vote lock:** “Coven kill — You marked {Name}.” (proposed) **Cantor:** dawn death / failed ritual lines. | Each night with living coven | **Today:** `coven_kill` in night steps; no `coven_meet`-only Night 1 (tests expect kill Night 1). **Rules/docs** still describe first night meet-only / no kill — see Open questions. Only `role_id === "witch"` votes kill (other coven adepts not in 8p deck). |
+| Hex Snatcher | `hex_thief` | night | Night 1+ (roster / future deck) | Owner’s `hex_thief` step (before most protects) | **Block** one player’s night ability before it resolves. | **Owner journal:** “Hex Snatcher — Snatch: You sever {Name}'s power tonight.” **Cantor:** none. | Repeatable each night | **Today:** Not implemented. |
+| Coven Mother | `matriarch` | night | Night 1+ (roster) | Owner’s `matriarch` step | **Silence** one player for **next day** (named at dawn). | **Owner journal:** “Coven Mother — Silence: {Name} will not raise a hand tomorrow.” **Cantor (dawn):** “{Name} has been silenced.” (proposed) | Repeatable each night | **Today:** Not implemented. Target may still speak per [gameplay.md](../gameplay.md) — only vote blocked. |
+| Black Ledger Scribe | `black_scribe` | night | Night 1+ (roster) | Owner’s `black_scribe` step | **Investigate** one player (private truth). | **Owner journal:** “Black Ledger Scribe — Read ledger: {hint/role truth}.” **Cantor:** none. | Repeatable each night | **Today:** Not implemented. |
+| False Witness | `false_witness` | night | Night 1+ (roster) | Owner’s `false_witness` step | **Smear** one seat so investigators see a false **Witch** card. | **Owner journal:** “False Witness — Smear: {Name} will read as witch to prying eyes.” **Cantor:** none. | Repeatable each night | **Today:** Not implemented. |
+| Mad Prophet | `mad_prophet` | night | Night 1+ (roster) | Owner’s `mad_prophet` step | **Independent kill** one target (not tied to coven majority). | **Owner journal:** “Mad Prophet — Wild stroke: You struck at {Name}.” **Cantor (dawn):** standard death line if kill lands. | Repeatable each night | **Today:** Not implemented. |
+| Mourning Witch | `mourning_witch` | night | Night 1+ (roster) | Owner’s `mourning_witch` step | Kill one player who is **not** a mere Wayfarer (role filter). | **Owner journal:** “Mourning Witch — Veiled kill: You marked {Name}.” **Cantor:** dawn death if applicable. | Repeatable each night | **Today:** Not implemented. **Note:** may also participate in shared coven kill when `witch` — clarify stacking in Open questions. |
+| Circle Mesmerist | `mesmerist` | night | Night 1+ (roster) | Owner’s `mesmerist` step (late order) | **Steer** one player’s **next day** circle vote. | **Owner journal:** “Circle Mesmerist — Spiral: {Name}'s hand will follow yours tomorrow.” **Cantor:** none. | Repeatable each night | **Today:** Not implemented. |
+| False Convert | `pretender` | night | Night 1+ (**v2 deck**) | Fake coven UI window (no real kill tally) when implemented | **Masquerade:** show decoy coven kill vote; **no** server-side kill. | **Owner journal:** “False Convert — Borrowed shadows: This vote is misdirection only.” **Cantor:** none. | Repeatable | **Today:** Role dealt in v2; briefing says misdirection only; no night UI. |
+
+**Row count (primary table):** 20 roles.
+
+---
+
+## Future — neutral / optional (not in v1/v2 8p deck)
+
+| Display title | `role_id` | Phase | Calendar gate | When ability button visible (intended) | What UI action does | Chat / Cantor log line (proposed) | One-shot vs repeatable | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lone Heretic | `lone_heretic` | TBD | Optional 10–12p modes | Per neutral design | Neutral **parity** win ability (undefined in engine). | TBD | TBD | **Today:** `ROLE_FACTION` neutral only; no mechanics. |
+| Rival Cultist | `rival` | night | Optional modes | `rival` wake before/after coven kill per `NIGHT_ORDER_TEMPLATE` | **Second faction kill** independent of Coven. | **Owner:** “Rival Cult — Mark {Name}.” **Cantor:** dawn death. | Repeatable | **Today:** Night order slot exists; no implementation. |
+
+---
+
+## Cross-cutting UI rules (Sky)
+
+1. **Placement:** Ability control sits **beside the vote area** in the in-match chat stack (`#match-chat-stack`), visible when the server says the seat may act — including **night** (Minister, Salves, Seer, etc.).
+2. **Witches:** Keep **coven kill vote** as the witch ability — same grid metaphor as vote day; **do not** add a redundant “ability” chip.
+3. **Day vote vs abilities:** Circle vote, Witch Hunter shot, and Hag cast-out remain **three distinct server actions**; ability button is an entry point, not a replacement for `submitDayVote`.
+4. **Press → chat:** On ability confirm (or on opening the sheet — pick one in implementation), append **owner-only** journal line: `{Display ability name} — {short description}: …` using copy in the table above. Public Cantor lines stay **outcome-based** at phase resolve unless Sky wants live leaks.
+5. **`castOutImmune`:** Targets beyond Hag threshold cannot be Minister-accused, Witch-Hunter-shot, day-voted, coven-killed, or most night-targeted (`legalTargetsForRole` / hag legal set).
+
+---
+
+## Engine gaps (summary for implementers)
+
+| Gap | Severity | Detail |
+| --- | --- | --- |
+| Unified **ability button** chrome | UX | Night actions use `#night-actions`; Witch Hunter uses `#witch-hunter-rail`; Hag uses `#hag-cast-rail`. No shared “Ability” component beside vote rail. |
+| **Village Hag one-shot** | Rules | Design: cannot use cast-out again after first use. Engine allows every vote day. Need `hagCastConsumed` (or similar) + UI hide. |
+| **Night 1 coven kill** | Rules drift | [rules.md](../rules.md) / [automated-cantor.md](../automated-cantor.md): first night meet, **no kill**. `buildNightStepsForDeck` always emits `coven_kill`; `resolveNight(..., true)` always allows kill; no `coven_meet` step. |
+| **Unimplemented wakes** | Mechanics | `V1_IMPLEMENTED_ROLE_WAKES` = herbalist, seer, constable, confessor only. Pool roles (bulwark, elder night inspect, nymph, two_witness, binder) and all coven adepts except witch kill are doc-only. |
+| **Seer kill mode** | Card text | Roster claims investigate **or** kill; engine inspect-only. |
+| **Elder night inspect** | Card text | Roster lists investigate + double vote; engine only double vote. |
+| **Witch Hunter journal gate** | Copy | `roleJournalLinesOnDayVoteOpen` uses `round >= 2`; eligibility uses `voteDayNumber >= 2`. |
+| **Day vote “execution”** | Narration | `tallyDayVotes` can pick a top suspect but engine does **not** eliminate on day vote — only Hag exile / night kills / Witch Hunter / Minister burn. Cantor says “suspicion falls on …” only. |
+| **Ability-use chat on press** | UX | Journal lines today mostly on deal / phase open / resolve — not on ability button press. |
+| **v2 Minister absent** | Deck | `buildV2RoleDeck` has no `constable`; Minister rows only apply to v1 unless deck changes. |
+| **Non-`witch` coven in 8p** | Scope | 8p decks only deal `witch` for coven kill votes; adepts are future expansions. |
+| **Pretender fake UI** | v2 | Dealt but no client wake. |
+
+---
+
+## Open questions
+
+1. **Hag one-shot vs repeatable:** Sky specified **one cast-out per match**; [automated-cantor.md](../automated-cantor.md) reads like every vote day. Confirm whether **Pass** resets or preserves the once-per-game charge.
+2. **Night 1 coven:** Ship **meet-only** (ally list, no `coven_kill` resolution) per rules, or keep current **kill allowed Night 1** (per `engine.test.ts`)?
+3. **Seer / Witch-Finder (`witchfinder`) / Confessor kill branches:** Card text on Seer and Confessor mentions kill paths; only Witch Hunter has a day kill today. Implement night kills or trim card copy?
+4. **Minister ability chip at night:** Should the vote-adjacent button appear **only** during Minister step, or stay visible all night with disabled state outside step?
+5. **Mourning Witch + `witch`:** If both exist in a future deck, does Mourning Witch use a separate ability button **and** coven kill vote?
+6. **Mesmerist vs silenced / bound:** Interaction order with Matriarch silence and Binder bind on the **same** vote day.
+7. **Public ability log:** Any abilities (e.g. Hag cast) should echo in **public** match chat vs Cantor-only — current design keeps Hag public at resolve only.
+8. **Ability button during `hag_cast`:** Hag has no circle vote; is the ability button the **only** primary action in that subphase (plus pass)?
+9. **Elder:** Night investigate in [roles.md](../roles.md) — implement as night ability button or drop from card?
+10. **Deck v2 without Minister:** Should a future v2 build reintroduce Minister as fixed seat or stay Hag + pretender only?
