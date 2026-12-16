@@ -58,10 +58,14 @@ def defringe_rgba(im: Image.Image) -> Image.Image:
     )
     arr[fringe, 3] = 0
 
-    # Shave 1px light rims still touching transparency.
-    a2 = arr[..., 3]
-    vis = a2 > 0
-    if vis.any():
+    # Shave light rims adjacent to transparency (repeat — multi-pixel halos).
+    for _ in range(3):
+        a2 = arr[..., 3]
+        vis = a2 > 0
+        if not vis.any():
+            break
+        mx = np.maximum(np.maximum(arr[..., 0], arr[..., 1]), arr[..., 2])
+        sat = mx - np.minimum(np.minimum(arr[..., 0], arr[..., 1]), arr[..., 2])
         pad = np.pad(a2, 1, mode="constant", constant_values=0)
         touch_clear = (
             (pad[0:-2, 1:-1] == 0)
@@ -70,8 +74,9 @@ def defringe_rgba(im: Image.Image) -> Image.Image:
             | (pad[1:-1, 2:] == 0)
         )
         border = vis & touch_clear
-        light_border = border & (mx >= 195) & (sat <= 55)
-        arr[light_border, 3] = 0
+        light_border = border & (mx >= 178) & (sat <= 62)
+        grey_border = border & (mx >= 155) & (sat <= 18)
+        arr[light_border | grey_border, 3] = 0
 
     rgb = arr[..., :3].astype(np.float32)
     alpha = arr[..., 3].astype(np.float32) / 255.0
