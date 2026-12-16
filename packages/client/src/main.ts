@@ -601,11 +601,28 @@ function amAliveInMatch(): boolean {
   return publicState.seats[idx]?.alive ?? true;
 }
 
+function matchNightWitchCanChat(): boolean {
+  return Boolean(
+    publicState?.phase === "night" &&
+      amAliveInMatch() &&
+      privateState?.roleId === "witch"
+  );
+}
+
+function matchNightCovenListenOnly(): boolean {
+  return Boolean(
+    publicState?.phase === "night" &&
+      amAliveInMatch() &&
+      privateState?.faction === "coven" &&
+      privateState?.roleId !== "witch"
+  );
+}
+
 function matchNightChatMuted(): boolean {
   return Boolean(
     publicState?.phase === "night" &&
       amAliveInMatch() &&
-      privateState?.faction !== "coven"
+      !matchNightWitchCanChat()
   );
 }
 
@@ -616,17 +633,20 @@ function updateMatchChatCompose(): void {
     matchChatInput.placeholder = "Graveyard chat…";
     return;
   }
+  if (matchNightWitchCanChat()) {
+    matchChatInput.disabled = false;
+    matchChatInput.placeholder = "Whisper to the other Witch…";
+    return;
+  }
   if (matchNightChatMuted()) {
     matchChatInput.disabled = true;
-    matchChatInput.placeholder = "The sanctum is silent — bow your heads.";
+    matchChatInput.placeholder = matchNightCovenListenOnly()
+      ? "Listen only — only Witches may whisper."
+      : "The sanctum is silent — bow your heads.";
     return;
   }
   matchChatInput.disabled = false;
-  if (publicState?.phase === "night" && privateState?.faction === "coven") {
-    matchChatInput.placeholder = "Whisper to your coven…";
-  } else {
-    matchChatInput.placeholder = "Say something…";
-  }
+  matchChatInput.placeholder = "Say something…";
 }
 
 function updateMatchGraveyardShell(): void {
@@ -638,8 +658,9 @@ function updateMatchGraveyardShell(): void {
   matchChatStatus.hidden = !alive && !showNightMuteHint;
   if (showNightMuteHint) {
     matchChatStatus.hidden = false;
-    matchChatStatus.textContent =
-      "Night — table chat is off. Only Coven allies can whisper.";
+    matchChatStatus.textContent = matchNightCovenListenOnly()
+      ? "Night — you hear the Witches' whispers. Only they may send."
+      : "Night — table chat is off until dawn.";
   }
   matchStage.classList.toggle("match-stage--spectator", !alive);
   updateMatchChatCompose();
@@ -993,7 +1014,10 @@ function connect(): void {
     } else if (msg.type === "error") {
       if (msg.code === "moderated_chat") {
         showChatBlockedFeedback();
-      } else if (msg.code === "night_chat_muted") {
+      } else if (
+        msg.code === "night_chat_muted" ||
+        msg.code === "night_coven_listen_only"
+      ) {
         appendLog(msg.message);
       } else {
         appendLog(`Error: ${msg.message}`);
@@ -1920,7 +1944,7 @@ function render(): void {
   renderCircle();
 }
 
-matchChatInput.disabled = false;
+updateMatchChatCompose();
 if (hasValidDisplayName()) {
   syncDisplayNameInputs(activeDisplayName);
 } else {

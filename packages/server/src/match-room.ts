@@ -240,8 +240,10 @@ export class MatchRoom {
             code: chatErr,
             message:
               chatErr === "night_chat_muted"
-                ? "The sanctum is silent — only Coven may whisper at night."
-                : chatErr,
+                ? "The sanctum is silent — bow your heads."
+                : chatErr === "night_coven_listen_only"
+                  ? "Only the Witches may whisper — you can read their messages."
+                  : chatErr,
           });
         }
         break;
@@ -609,6 +611,13 @@ export class MatchRoom {
     );
   }
 
+  /** Only role_id witch may send in the private coven night channel (+1 coven listens). */
+  private seatCanSendWitchNightChat(
+    seat: (typeof this.engine.state.seats)[0] | undefined
+  ): boolean {
+    return Boolean(seat?.alive && seat.roleId === "witch");
+  }
+
   /** @returns error code when send blocked */
   private broadcastChatLine(fromPlayerId: string, text: string): string | null {
     const seat = this.engine.state.seats.find((s) => s.playerId === fromPlayerId);
@@ -617,8 +626,14 @@ export class MatchRoom {
     const phase = this.engine.state.phase;
     const senderCoven = this.seatIsLivingCoven(seat);
 
-    if (phase === "night" && senderAlive && !senderCoven) {
-      return "night_chat_muted";
+    if (phase === "night" && senderAlive) {
+      if (this.seatCanSendWitchNightChat(seat)) {
+        /* allowed */
+      } else if (senderCoven) {
+        return "night_coven_listen_only";
+      } else {
+        return "night_chat_muted";
+      }
     }
 
     const senderName =
@@ -628,7 +643,7 @@ export class MatchRoom {
     const channel =
       !senderAlive
         ? ("graveyard" as const)
-        : phase === "night" && senderCoven
+        : phase === "night" && this.seatCanSendWitchNightChat(seat)
           ? ("coven" as const)
           : ("lobby" as const);
     const line = {

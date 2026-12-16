@@ -188,7 +188,7 @@ At night the room **dims** (moonbeam on the rug, cauldron/crystal emissive). Gam
 
 ### Coven at night
 
-- **Match chat:** While `phase === "night"`, **living pilgrims cannot send** table chat; **only living Coven** may whisper, and only **other living Coven** receive it (graveyard chat unchanged for the dead).
+- **Match chat:** While `phase === "night"`, **living pilgrims cannot send or receive** table chat. **Only players with role Witch** may send in the private coven channel; **all other living Coven** (the “+1” adept) **may read but not send**. Graveyard chat unchanged for the dead.
 - **First night:** Coven members get a **private list** of co-conspirators; **no kill**. On screen, each Coven player sees **only themselves** transform during the meet; others stay silhouettes.
 - **Later nights:** Shared kill target chosen via UI (silhouettes on circle). Majority rules unchanged ([Coven night kill](#coven-night-kill)).
 

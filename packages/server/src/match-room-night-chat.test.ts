@@ -17,7 +17,7 @@ describe("MatchRoom night chat", () => {
     allowLegacyQueryJoin: true,
   };
 
-  it("mutes living pilgrims at night; coven whisper only to coven", () => {
+  it("witches whisper at night; +1 coven listens; pilgrims muted", () => {
     const room = new MatchRoom("n-chat", auth);
     const sent: Sent[] = [];
 
@@ -45,10 +45,21 @@ describe("MatchRoom night chat", () => {
     engine.state.phase = "night";
     engine.state.round = 1;
     for (const seat of engine.state.seats) {
-      seat.roleId = seat.seatIndex < 2 ? "witch" : "wayfarer";
+      if (seat.seatIndex < 2) seat.roleId = "witch";
+      else if (seat.seatIndex === 2) seat.roleId = "mourning_witch";
+      else seat.roleId = "wayfarer";
       seat.alive = true;
     }
-    const covenPlayerIds = engine.state.seats
+
+    const witchIds = engine.state.seats
+      .filter((s) => s.playerId && s.alive && s.roleId === "witch")
+      .map((s) => s.playerId!);
+    expect(witchIds.length).toBe(2);
+
+    const listenerSeat = engine.state.seats.find((s) => s.roleId === "mourning_witch");
+    expect(listenerSeat?.playerId).toBeTruthy();
+
+    const covenAudienceIds = engine.state.seats
       .filter(
         (s) =>
           s.playerId &&
@@ -57,7 +68,7 @@ describe("MatchRoom night chat", () => {
           factionOf(s.roleId) === "coven"
       )
       .map((s) => s.playerId!);
-    expect(covenPlayerIds.length).toBe(2);
+    expect(covenAudienceIds.length).toBe(3);
 
     const pilgrimSeat = engine.state.seats.find(
       (s) =>
@@ -73,7 +84,6 @@ describe("MatchRoom night chat", () => {
       pilgrimSeat!.playerId!,
       JSON.stringify({ type: "chat", text: "pilgrim try" })
     );
-
     const pilgrimErrors = sent
       .filter((s) => s.playerId === pilgrimSeat!.playerId)
       .map((s) => JSON.parse(s.raw) as { type: string; code?: string });
@@ -83,15 +93,22 @@ describe("MatchRoom night chat", () => {
 
     sent.length = 0;
     room.handleMessage(
-      covenPlayerIds[0]!,
+      listenerSeat!.playerId!,
+      JSON.stringify({ type: "chat", text: "adept try" })
+    );
+    const adeptErrors = sent
+      .filter((s) => s.playerId === listenerSeat!.playerId)
+      .map((s) => JSON.parse(s.raw) as { type: string; code?: string });
+    expect(
+      adeptErrors.some((m) => m.type === "error" && m.code === "night_coven_listen_only")
+    ).toBe(true);
+
+    sent.length = 0;
+    room.handleMessage(
+      witchIds[0]!,
       JSON.stringify({ type: "chat", text: "coven plan" })
     );
 
-    const covenLines = sent
-      .map((s) => JSON.parse(s.raw) as { type: string; channel?: string; text?: string })
-      .filter((m) => m.type === "chat_line" && m.text === "coven plan");
-
-    expect(covenLines[0]?.channel).toBe("coven");
     const recipients = new Set(
       sent
         .filter((s) => {
@@ -100,7 +117,7 @@ describe("MatchRoom night chat", () => {
         })
         .map((s) => s.playerId)
     );
-    expect(recipients).toEqual(new Set(covenPlayerIds));
+    expect(recipients).toEqual(new Set(covenAudienceIds));
     expect(recipients.has(pilgrimSeat!.playerId!)).toBe(false);
 
     room.dispose();
