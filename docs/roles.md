@@ -67,7 +67,7 @@ Mechanical names (`role_id`) stay stable for code; **display title** is what car
 | `bulwark` | **Bulwark** | Protect one; you die instead | Wide stance, mantle shield | Rug edge |
 | `nymph` | **Nymph** | Seduce one: cannot act or be killed | Soft glow, binding glamour FX (Vixen) | Rug edge |
 | `two_witness` | **Two-by-Two Witness** | Point at two; nod if same faction | Twin thread-lines from hands | Any |
-| `constable` | **Constable** | Kill one at night | Witch-hunter sash, relic sidearm (spark) | Hearth |
+| `constable` | **Minister** | Kill one at night | Witch-hunter sash, relic sidearm (spark) | Hearth |
 
 ### Pilgrims — leaders (*one per game*)
 
@@ -119,7 +119,7 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Teen avatars (cosmetic) | 12 | T01–T12 — not secret roles |
 | Host (non-card) | 1 | Cantor |
 
-**Per active game (v1 default — 8 players):** 4 Wayfarer + 1 Sister of Salves + 1 **Seer** + 2 **Witch** = **8 seats** — only **4 unique role types** beyond filler, plus Wayfarer copies.
+**Per active game (v1 default — 8 players):** 2 **Witch** + 1 **Minister** + **2 random specialties** (from pool) + 3 **Wayfarer** = **8 seats**. See [design/role-mechanics-v1.md](./design/role-mechanics-v1.md).
 
 **Night skins to ship (full roster):** 23 role transforms + 12 teen silhouettes (+ Cantor optional).
 
@@ -137,7 +137,7 @@ Use this for **art, cards, and night-skin** alignment. Numbers are **distinct se
 | Ward / Bodyguard | **Bulwark** |
 | Siren / Vixen | **Nymph** (`nymph`) |
 | Gossip / Journalist | **Two-by-Two Witness** |
-| Marshal / Sheriff | **Constable** |
+| Marshal / Sheriff | **Minister** (`constable`) |
 | Judge | **Elder** |
 | Jailer | **Stockade Binder** |
 | Initiate / Thug | **Witch** (`witch`) |
@@ -155,9 +155,11 @@ Matchmaking and deal logic use **one** table at ship. Larger tables are out of s
 
 | Players | Pilgrim line | Coven line |
 | ---: | --- | --- |
-| **8** | 4 Wayfarer + **Sister of Salves** + **Seer** | 2 **Witch** |
+| **8** | 3 Wayfarer + **Minister** + **2 specialties** (random) | 2 **Witch** |
 
-Semi-open lobby copy example: “This circle includes a **Seer** and **Sister of Salves**.”
+Semi-open lobby copy example: “The **Minister** rides with you. Two other callings are hidden in the fog.”
+
+Eliminated players use **match graveyard chat** (dead-only, same lobby) — see [design/role-mechanics-v1.md](./design/role-mechanics-v1.md#graveyard-eliminated-players).
 
 ---
 

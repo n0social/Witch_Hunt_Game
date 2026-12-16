@@ -11,7 +11,7 @@ import {
   factionOf,
   validateDisplayName,
 } from "@witch-hunt/shared";
-import type WebSocket from "ws";
+import WebSocket from "ws";
 import { verifyJoinToken } from "./auth/join-token.js";
 
 type Connection = {
@@ -342,6 +342,7 @@ export class MatchRoom {
     return {
       type: "private_state",
       seatIndex: seat?.seatIndex ?? null,
+      alive: seat?.alive ?? false,
       roleId: seat?.roleId ?? null,
       faction: seat?.roleId ? factionOf(seat.roleId) : null,
       teenId: seat?.teenId ?? null,
@@ -365,13 +366,15 @@ export class MatchRoom {
 
   private broadcastChatLine(fromPlayerId: string, text: string): void {
     const seat = this.engine.state.seats.find((s) => s.playerId === fromPlayerId);
+    if (!seat?.playerId) return;
+    const senderAlive = seat.alive;
     const senderName =
-      seat?.displayName?.trim() ||
+      seat.displayName?.trim() ||
       fromPlayerId.slice(0, 12) ||
       "Pilgrim";
     const line = {
       type: "chat_line" as const,
-      channel: "lobby" as const,
+      channel: senderAlive ? ("lobby" as const) : ("graveyard" as const),
       lobbyId: this.engine.state.matchId,
       senderName,
       text,
@@ -379,7 +382,10 @@ export class MatchRoom {
     };
     const payload = JSON.stringify(line);
     for (const conn of this.connections.values()) {
-      if (conn.ws.readyState === conn.ws.OPEN) {
+      if (conn.ws.readyState !== WebSocket.OPEN) continue;
+      const recipient = this.engine.state.seats.find((s) => s.playerId === conn.playerId);
+      if (!recipient?.playerId) continue;
+      if (senderAlive === recipient.alive) {
         conn.ws.send(payload);
       }
     }

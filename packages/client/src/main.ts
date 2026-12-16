@@ -137,8 +137,12 @@ const introPortraitFill = document.getElementById("intro-portrait-fill")!;
 const matchChatStack = document.getElementById("match-chat-stack")!;
 const matchChatToggle = document.getElementById("match-chat-toggle") as HTMLButtonElement;
 const matchChatLog = document.getElementById("match-chat-log")!;
+const matchLiveChatPane = document.getElementById("match-live-chat-pane")!;
+const matchGraveyardPane = document.getElementById("match-graveyard-pane")!;
+const matchGraveyardLog = document.getElementById("match-graveyard-log")!;
 const matchChatInput = document.getElementById("match-chat-input") as HTMLInputElement;
 const matchChatChannel = document.getElementById("match-chat-channel")!;
+const matchChatStatus = document.getElementById("match-chat-status")!;
 const voteRail = document.getElementById("vote-rail")!;
 
 const lobbyList = document.getElementById("lobby-list")!;
@@ -167,6 +171,7 @@ let activeLobbyId = lobbyId;
 let activePlayerToken = playerToken;
 let activePlayerId = playerId;
 let activeDisplayName = displayName ?? "";
+let matchPlayerWasAlive = true;
 
 let countdownTimer: ReturnType<typeof setInterval> | null = null;
 let lastCantorLen = 0;
@@ -471,6 +476,7 @@ function showLobbyShell(): void {
 function showMatchShell(): void {
   showShell("match");
   disconnectUniversalChat();
+  matchPlayerWasAlive = true;
   setChatChannel("lobby");
   matchChatStack.classList.remove("chat-collapsed");
 }
@@ -490,9 +496,12 @@ function toggleMatchChat(open?: boolean): void {
 
 function setChatChannel(channel: ChatChannel): void {
   chatChannel = channel;
-  const label = channel === "universal" ? "Global" : "Lobby";
+  const label =
+    channel === "universal" ? "Global" : channel === "graveyard" ? "Graveyard" : "Lobby";
   shellChatChannel.textContent = label;
-  matchChatChannel.textContent = channel === "lobby" ? "Chat" : label;
+  if (currentShell === "match") {
+    matchChatChannel.textContent = channel === "graveyard" ? "Graveyard" : "Chat";
+  }
   shellChatInput.placeholder = channel === "universal" ? "Global chat…" : "Lobby chat…";
 }
 
@@ -502,15 +511,60 @@ function clearShellChatLog(): void {
 
 function clearMatchChatLog(): void {
   matchChatLog.innerHTML = "";
+  matchGraveyardLog.innerHTML = "";
+  matchPlayerWasAlive = true;
+}
+
+function amAliveInMatch(): boolean {
+  if (privateState && privateState.seatIndex !== null) {
+    return privateState.alive;
+  }
+  const idx = privateState?.seatIndex;
+  if (idx === null || idx === undefined || !publicState) return true;
+  return publicState.seats[idx]?.alive ?? true;
+}
+
+function updateMatchGraveyardShell(): void {
+  const alive = amAliveInMatch();
+  matchLiveChatPane.hidden = !alive;
+  matchGraveyardPane.hidden = alive;
+  if (!alive) voteRail.hidden = true;
+  matchChatStatus.hidden = !alive;
+  matchStage.classList.toggle("match-stage--spectator", !alive);
+  matchChatInput.placeholder = alive ? "Say something…" : "Speak to the graveyard…";
+  setChatChannel(alive ? "lobby" : "graveyard");
+  if (matchPlayerWasAlive && !alive) {
+    appendGraveyardLine({
+      senderName: "Sanctum",
+      text: "You have joined the graveyard. The living cannot hear you.",
+    });
+  }
+  matchPlayerWasAlive = alive;
+}
+
+function appendGraveyardLine(line: Pick<ChatLineMessage, "senderName" | "text">): void {
+  const li = document.createElement("li");
+  li.className = "chat-line chat-line--player chat-line--graveyard pixel-text";
+  li.textContent = `${line.senderName}: ${line.text}`;
+  matchGraveyardLog.appendChild(li);
+  matchGraveyardLog.scrollTop = matchGraveyardLog.scrollHeight;
 }
 
 function appendChatLine(
-  target: "shell" | "match",
+  target: "shell" | "match" | "graveyard",
   line: Pick<ChatLineMessage, "senderName" | "text">
 ): void {
-  const log = target === "shell" ? shellChatLog : matchChatLog;
+  const log =
+    target === "shell"
+      ? shellChatLog
+      : target === "graveyard"
+        ? matchGraveyardLog
+        : matchChatLog;
   const li = document.createElement("li");
-  li.className = "chat-line chat-line--player pixel-text";
+  li.className =
+    target === "graveyard"
+      ? "chat-line chat-line--player chat-line--graveyard pixel-text"
+      : "chat-line chat-line--player pixel-text";
   li.textContent = `${line.senderName}: ${line.text}`;
   log.appendChild(li);
   log.scrollTop = log.scrollHeight;
@@ -541,7 +595,10 @@ function sendChat(text: string): void {
   const payload = JSON.stringify({ type: "chat", text: trimmed });
   if (chatChannel === "universal" && universalChatSocket?.readyState === WebSocket.OPEN) {
     universalChatSocket.send(payload);
-  } else if (chatChannel === "lobby" && socket?.readyState === WebSocket.OPEN) {
+  } else if (
+    (chatChannel === "lobby" || chatChannel === "graveyard") &&
+    socket?.readyState === WebSocket.OPEN
+  ) {
     socket.send(payload);
   }
 }
@@ -680,10 +737,12 @@ function connect(): void {
     if (msg.type === "state_snapshot") {
       publicState = msg;
       syncCantorFromSnapshot(msg);
+      updateMatchGraveyardShell();
       render();
     } else if (msg.type === "private_state") {
       privateState = msg;
       updateChatStatus();
+      updateMatchGraveyardShell();
       renderNight();
       renderDayVote();
     } else if (msg.type === "cantor_line") {
@@ -702,6 +761,8 @@ function connect(): void {
       }
     } else if (msg.type === "chat_line" && msg.channel === "lobby") {
       appendChatLine("match", msg);
+    } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
+      appendChatLine("graveyard", msg);
     } else if (msg.type === "error") {
       appendLog(`Error: ${msg.message}`);
     }
@@ -1046,6 +1107,7 @@ function nightActionTitle(roleId: string, stepId: string | null): string {
 function renderNight(): void {
   nightActions.innerHTML = "";
   nightActions.hidden = true;
+  if (!amAliveInMatch()) return;
   if (!publicState || publicState.phase !== "night" || !privateState?.night.stepId) return;
 
   const { roleId, night } = privateState;
@@ -1189,6 +1251,7 @@ function renderNight(): void {
 function renderDayVote(): void {
   voteSeatGrid.innerHTML = "";
   voteRail.hidden = true;
+  if (!amAliveInMatch()) return;
   voteTallyPanel.hidden = true;
   voteTallyList.innerHTML = "";
   voteStatus.textContent = "";
@@ -1614,6 +1677,7 @@ function runVoteUiPreview(): boolean {
   privateState = {
     type: "private_state",
     seatIndex: 0,
+    alive: true,
     roleId: "wayfarer",
     faction: "pilgrim",
     teenId: "T01",

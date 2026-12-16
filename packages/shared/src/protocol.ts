@@ -8,7 +8,7 @@ import type { MatchPhase, PublicSeat } from "./match/types.js";
  * Use PrivateEnvelope for per-connection secrets.
  */
 
-export type ChatChannel = "universal" | "lobby";
+export type ChatChannel = "universal" | "lobby" | "graveyard";
 
 export type ClientMessage =
   | { type: "join"; matchId: string; playerToken: string; displayName: string }
@@ -25,7 +25,7 @@ export type ClientMessage =
 export type ChatLineMessage = {
   type: "chat_line";
   channel: ChatChannel;
-  /** Present when channel === "lobby" */
+  /** Present when channel === "lobby" or "graveyard" */
   lobbyId?: string;
   senderName: string;
   text: string;
@@ -87,6 +87,8 @@ export type PublicEnvelope = {
 export type PrivateEnvelope = {
   type: "private_state";
   seatIndex: number | null;
+  /** False when eliminated — use graveyard chat; no votes or night actions */
+  alive: boolean;
   roleId: RoleId | null;
   faction: Faction | null;
   teenId: TeenId | null;
