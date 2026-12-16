@@ -714,7 +714,8 @@ function connect(): void {
 function syncCantorFromSnapshot(msg: PublicEnvelope): void {
   if (msg.cantorLog.length > lastCantorLen) {
     for (let i = lastCantorLen; i < msg.cantorLog.length; i++) {
-      appendLog(msg.cantorLog[i], false);
+      const line = msg.cantorLog[i];
+      if (shouldShowCantorLine(line)) appendLog(line, false);
     }
     lastCantorLen = msg.cantorLog.length;
   }
@@ -936,8 +937,20 @@ readyBtn.addEventListener("click", () => {
 });
 
 
+const SUPPRESSED_CANTOR_LINES = new Set(
+  ["Speak your conscience.", "Speak your conscience"].map((s) => s.toLowerCase())
+);
+
+function shouldShowCantorLine(text: string): boolean {
+  const t = text.trim();
+  if (!t) return false;
+  if (SUPPRESSED_CANTOR_LINES.has(t.toLowerCase())) return false;
+  return true;
+}
+
 /** Phase narration + errors — same feed as player chat in-match (v1 unified window). */
 function appendLog(text: string, scroll = true): void {
+  if (!shouldShowCantorLine(text)) return;
   const li = document.createElement("li");
   li.className = "chat-line chat-line--sanctum pixel-text";
   li.textContent = text;
@@ -1003,10 +1016,6 @@ function updateChatStatus(lobbyHint?: string): void {
   const label = ROLE_DISPLAY[privateState.roleId] ?? privateState.roleId;
   const tone = roleChatToneClass(privateState.roleId, privateState.faction);
   let roleHtml = `Your role is <span class="${tone}">${escapeHtml(label)}</span>`;
-  if (privateState.teenId) {
-    const teen = TEEN_DISPLAY_NAMES[privateState.teenId] ?? privateState.teenId;
-    roleHtml += ` · ${escapeHtml(teen)}`;
-  }
   if (privateState.night.seerResult) {
     const t = privateState.night.seerResult;
     roleHtml += ` · Seer: seat ${t.targetSeatIndex + 1} is ${escapeHtml(t.faction)}`;
@@ -1115,7 +1124,7 @@ function renderDayVote(): void {
   voteTallyList.innerHTML = "";
   voteStatus.textContent = "";
 
-  if (!publicState || publicState.phase !== "day") {
+  if (!publicState || publicState.phase !== "day" || publicState.day.subphase !== "vote") {
     return;
   }
 
@@ -1129,8 +1138,6 @@ function renderDayVote(): void {
       voteTallyList.appendChild(li);
     }
   }
-
-  if (publicState.day.subphase !== "vote") return;
 
   const voteTotal = publicState.lobby.required;
   const { votesSubmitted } = publicState.day;
