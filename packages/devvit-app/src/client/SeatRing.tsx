@@ -1,20 +1,14 @@
-import type { PublicSeat } from "@witch-hunt/shared";
-
-export type SeatRingMode =
-  | "view"
-  | "circle_vote"
-  | "hag_cast"
-  | "night_target"
-  | "witch_hunter";
+import type { PrivateEnvelope, PublicEnvelope, PublicSeat } from "@witch-hunt/shared";
+import { seatTileVariant } from "./match/vote-interaction.js";
 
 type SeatRingProps = {
   seats: PublicSeat[];
   selfName: string | null;
   selfSeatIndex: number | null;
   seatsMax: number;
-  mode?: SeatRingMode;
-  legalTargets?: number[];
-  chosenTarget?: number | null;
+  publicState: PublicEnvelope;
+  privateState: PrivateEnvelope;
+  abilityArmed: boolean;
   onSelectSeat?: (seatIndex: number) => void;
 };
 
@@ -23,9 +17,9 @@ export function SeatRing({
   selfName,
   selfSeatIndex,
   seatsMax,
-  mode = "view",
-  legalTargets = [],
-  chosenTarget = null,
+  publicState,
+  privateState,
+  abilityArmed,
   onSelectSeat,
 }: SeatRingProps) {
   const byIndex = new Map(seats.map((s) => [s.seatIndex, s]));
@@ -45,9 +39,6 @@ export function SeatRing({
     );
   }
 
-  const interactive = mode !== "view" && Boolean(onSelectSeat);
-  const legal = new Set(legalTargets);
-
   return (
     <section className="devvit-seat-ring" aria-label="Circle seats">
       <div className="vote-seat-grid">
@@ -57,16 +48,21 @@ export function SeatRing({
             selfSeatIndex !== null
               ? seat.seatIndex === selfSeatIndex
               : Boolean(filled && selfName && seat.displayName === selfName);
-          const classes = ["vote-tile", "pixel-text"];
-          if (!filled || !seat.alive) classes.push("vote-tile--empty");
-          if (isSelf) classes.push("vote-tile--self");
-          if (interactive && !legal.has(seat.seatIndex)) {
-            classes.push("vote-tile--greyed");
-          }
-          if (chosenTarget === seat.seatIndex) classes.push("vote-tile--chosen");
+
+          const { variant, clickable } = seatTileVariant(
+            publicState,
+            privateState,
+            seat.seatIndex,
+            abilityArmed
+          );
+
+          const classes = ["vote-tile", "pixel-text", `vote-tile--${variant}`];
+          if (!filled && variant === "greyed") classes.push("vote-tile--empty");
+          if (isSelf && variant === "self") classes.push("vote-tile--self");
+
           const label = filled ? seat.displayName!.slice(0, 3).toUpperCase() : "—";
-          const canClick =
-            interactive && legal.has(seat.seatIndex) && onSelectSeat && seat.alive;
+          const canClick = clickable && Boolean(onSelectSeat);
+
           return (
             <button
               key={seat.seatIndex}
@@ -74,7 +70,7 @@ export function SeatRing({
               className={classes.join(" ")}
               disabled={!canClick}
               title={filled ? seat.displayName! : "Empty seat"}
-              onClick={() => canClick && onSelectSeat(seat.seatIndex)}
+              onClick={() => canClick && onSelectSeat!(seat.seatIndex)}
             >
               <span className="devvit-seat-initial">{label}</span>
             </button>

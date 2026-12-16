@@ -3,15 +3,19 @@ import "./witch-hunt.css";
 import { CLIENT_VERSION } from "@witch-hunt/shared";
 import { renderApp } from "./bootstrap-dom.js";
 import { useState } from "react";
-import type { SeatRingMode } from "./SeatRing.js";
-import { SeatRing } from "./SeatRing.js";
+import { MatchChatPanel } from "./components/MatchChatPanel.js";
+import { NightHints } from "./components/NightHints.js";
+import { VoteAbilityRail } from "./components/VoteAbilityRail.js";
+import { WinOverlay } from "./components/WinOverlay.js";
+import { useAbilityArm } from "./hooks/useAbilityArm.js";
+import { usePhaseCountdown } from "./hooks/usePhaseCountdown.js";
 import { useWitchHuntSession } from "./hooks/useWitchHuntSession.js";
-
-function cantorTailPreview(publicState: NonNullable<ReturnType<typeof useWitchHuntSession>["match"]>) {
-  const lines = publicState.cantorLog;
-  if (!lines.length) return null;
-  return lines.slice(-4);
-}
+import {
+  isAudioMuted,
+  playMenuClick,
+  setAudioMuted,
+} from "./match-audio.js";
+import { bannerForPhase } from "./match/phase-utils.js";
 
 function Game() {
   const {
@@ -33,167 +37,85 @@ function Game() {
 
   const [chatDraft, setChatDraft] = useState("");
   const [nameDraft, setNameDraft] = useState("");
-
-  const nameDraftDirty = joined && nameDraft !== "" && nameDraft !== displayName;
+  const [muted, setMuted] = useState(isAudioMuted);
 
   const seatsMax = init?.seatsMax ?? match?.lobby.required ?? 8;
   const seatsFilled = match?.lobby.fillCount ?? init?.seatsFilled ?? 0;
   const lobbyReady = match?.phase === "lobby";
   const readyCount = match?.lobby.readyCount ?? 0;
-  const cantorLines = match ? cantorTailPreview(match) : null;
 
-  let ringMode: SeatRingMode = "view";
-  let legalTargets: number[] = [];
-  let chosenTarget: number | null = null;
-  let actionHint: string | null = null;
+  const { abilityArmed, toggleArm, disarm } = useAbilityArm(match, privateState ?? null);
+  const countdown = usePhaseCountdown(match);
 
-  if (privateState?.voteAbility) {
-    const cv = privateState.voteAbility.circleVote;
-    if (cv.active && !cv.locked) {
-      ringMode = "circle_vote";
-      legalTargets = cv.legalTargets;
-      chosenTarget = cv.myTarget;
-      actionHint = "Tap a portrait to cast your circle vote.";
-    } else if (privateState.villageHag.canCastOut) {
-      ringMode = "hag_cast";
-      legalTargets = privateState.villageHag.legalTargets;
-      chosenTarget = privateState.villageHag.myCastTarget;
-      actionHint = "Village Hag — choose who to cast out (or Pass).";
-    } else if (privateState.witchHunter.canTakeShot) {
-      ringMode = "witch_hunter";
-      legalTargets = match
-        ? match.seats
-            .filter((s) => s.alive && s.seatIndex !== privateState.seatIndex)
-            .map((s) => s.seatIndex)
-        : [];
-      actionHint = "Witchfinder — take your shot.";
-    } else if (
-      privateState.night.stepId &&
-      privateState.night.legalTargets.length > 0 &&
-      !privateState.night.covenKillVoteLocked
-    ) {
-      ringMode = "night_target";
-      legalTargets = privateState.night.legalTargets;
-      chosenTarget = privateState.night.myCovenKillTarget;
-      actionHint = "Night action — choose a target.";
-    }
-  }
-
-  const handleSeatSelect = (seatIndex: number) => {
-    if (ringMode === "circle_vote") {
-      void sendClientMessage({ type: "day_vote", targetSeatIndex: seatIndex });
-    } else if (ringMode === "hag_cast") {
-      void sendClientMessage({ type: "hag_cast_out", targetSeatIndex: seatIndex });
-    } else if (ringMode === "witch_hunter") {
-      void sendClientMessage({ type: "witch_hunter_vote", targetSeatIndex: seatIndex });
-    } else if (ringMode === "night_target" && privateState?.night.stepId) {
-      void sendClientMessage({
-        type: "night_action",
-        stepId: privateState.night.stepId,
-        action: { kind: "target", seatIndex },
-      });
-    }
-  };
-
-  const handlePass = () => {
-    if (ringMode === "hag_cast") {
-      void sendClientMessage({ type: "hag_cast_out", targetSeatIndex: null });
-      return;
-    }
-    if (ringMode === "night_target" && privateState?.night.stepId && privateState.night.canPass) {
-      void sendClientMessage({
-        type: "night_action",
-        stepId: privateState.night.stepId,
-        action: { kind: "pass" },
-      });
-    }
-  };
-
-  const showPass =
-    ringMode === "hag_cast" ||
-    (ringMode === "night_target" && privateState?.night.canPass);
+  const nameDraftDirty = joined && nameDraft !== "" && nameDraft !== displayName;
+  const inMatch = joined && match && privateState && match.phase !== "lobby";
 
   return (
-    <div className="shell pixel-text">
+    <div className="shell pixel-text devvit-match-shell">
+      <div className="match-float-bar">
+        {countdown.visible && match && match.phase !== "lobby" && (
+          <span className="countdown" aria-live="polite">
+            {countdown.text}
+          </span>
+        )}
+        <button
+          type="button"
+          className="kit-btn kit-btn--compact devvit-mute-btn"
+          aria-pressed={muted}
+          title={muted ? "Unmute sounds" : "Mute sounds"}
+          onClick={() => {
+            const next = !muted;
+            setAudioMuted(next);
+            setMuted(next);
+          }}
+        >
+          {muted ? "Sound off" : "Sound on"}
+        </button>
+      </div>
+
       <div className="plaque">
         <h1 className="title">WITCH HUNT</h1>
+        {match && <p className="phase-banner">{bannerForPhase(match)}</p>}
       </div>
+
       {loading && !init && <p className="muted">Summoning the circle…</p>}
       {error && <p className="muted">{error}</p>}
+
       {init && (
         <>
           <p className="seats">
             Seats {seatsFilled} / {seatsMax}
             {init.subredditName ? ` · r/${init.subredditName}` : null}
           </p>
-          {match && (
+
+          {inMatch && privateState && (
             <>
-              {actionHint && <p className="muted">{actionHint}</p>}
-              <SeatRing
-                seats={match.seats}
+              <VoteAbilityRail
+                publicState={match}
+                privateState={privateState}
                 seatsMax={seatsMax}
-                selfName={joined ? displayName : null}
-                selfSeatIndex={privateState?.seatIndex ?? null}
-                mode={ringMode}
-                legalTargets={legalTargets}
-                chosenTarget={chosenTarget}
-                onSelectSeat={joined && ringMode !== "view" ? handleSeatSelect : undefined}
+                selfName={displayName}
+                abilityArmed={abilityArmed}
+                onToggleAbilityArm={toggleArm}
+                onDisarmAbility={disarm}
+                sendClientMessage={sendClientMessage}
               />
-              {showPass && (
-                <button type="button" className="kit-btn" onClick={handlePass}>
-                  Pass
-                </button>
-              )}
-              {privateState?.voteAbility?.ability.available && (
-                <button
-                  type="button"
-                  className="kit-btn kit-btn--gold"
-                  onClick={() => void sendClientMessage({ type: "ability_arm" })}
-                >
-                  {privateState.voteAbility.ability.label}
-                </button>
-              )}
+              <NightHints publicState={match} privateState={privateState} />
             </>
           )}
+
           {joined && (
-            <div className="devvit-chat">
-              <ul className="devvit-chat-log muted" aria-live="polite">
-                {chatLines.map((line) => (
-                  <li key={`${line.atMs}-${line.senderName}`}>
-                    <strong>{line.senderName}</strong>: {line.text}
-                  </li>
-                ))}
-              </ul>
-              <form
-                className="devvit-chat-compose"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const text = chatDraft.trim();
-                  if (!text) return;
-                  setChatDraft("");
-                  void sendChat(text);
-                }}
-              >
-                <input
-                  className="display-name devvit-chat-input"
-                  value={chatDraft}
-                  maxLength={240}
-                  placeholder="Whisper to the circle…"
-                  onChange={(e) => setChatDraft(e.target.value)}
-                />
-                <button type="submit" className="kit-btn">
-                  Send
-                </button>
-              </form>
-              <button
-                type="button"
-                className="kit-btn devvit-leave-btn"
-                onClick={() => void leaveMatch()}
-              >
-                Leave circle
-              </button>
-            </div>
+            <MatchChatPanel
+              publicState={match}
+              privateState={privateState ?? null}
+              chatLines={chatLines}
+              chatDraft={chatDraft}
+              onChatDraftChange={setChatDraft}
+              onSendChat={(text) => void sendChat(text)}
+              onLeave={() => void leaveMatch()}
+            />
           )}
+
           {!joined ? (
             <>
               <label className="muted">
@@ -210,7 +132,10 @@ function Game() {
                 type="button"
                 className="kit-btn kit-btn--gold"
                 disabled={loading}
-                onClick={() => void join()}
+                onClick={() => {
+                  playMenuClick();
+                  void join();
+                }}
               >
                 Take a seat
               </button>
@@ -234,6 +159,7 @@ function Game() {
                   type="button"
                   className="kit-btn"
                   onClick={() => {
+                    playMenuClick();
                     const next = (nameDraft || displayName).trim();
                     void sendClientMessage({ type: "profile_update", displayName: next }).then(
                       (res) => {
@@ -250,28 +176,21 @@ function Game() {
                   type="button"
                   className="kit-btn kit-btn--gold"
                   disabled={loading}
-                  onClick={() => void ready()}
+                  onClick={() => {
+                    playMenuClick();
+                    void ready();
+                  }}
                 >
                   Ready ({readyCount}/{seatsMax})
                 </button>
               )}
             </>
           )}
-          {match && (
-            <p className="muted">
-              Phase: <strong>{match.phase}</strong>
-              {match.day.subphase ? ` · ${match.day.subphase}` : null}
-            </p>
-          )}
-          {cantorLines && cantorLines.length > 0 && (
-            <ul className="devvit-cantor-tail muted">
-              {cantorLines.map((line, i) => (
-                <li key={`${i}-${line.slice(0, 12)}`}>{line}</li>
-              ))}
-            </ul>
-          )}
+
+          {match?.winner && <WinOverlay publicState={match} />}
         </>
       )}
+
       <p className="intro-version-code" aria-label="Game version">
         v{CLIENT_VERSION}
       </p>
