@@ -24,6 +24,8 @@ function stagingSeats(): InternalSeat[] {
     ready: false,
     revealedRoleId: null,
     castOutImmune: false,
+    voteSilenced: false,
+    voteBound: false,
   }));
 }
 

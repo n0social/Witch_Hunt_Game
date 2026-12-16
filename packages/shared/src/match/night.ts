@@ -101,9 +101,7 @@ export function legalTargetsForRole(
   }
   if (
     roleId === "witch" ||
-    (factionOf(roleId) === "coven" &&
-      !isCovenMasqueradeRole(roleId) &&
-      roleId !== "matriarch")
+    (factionOf(roleId) === "coven" && !isCovenMasqueradeRole(roleId))
   ) {
     return legalCovenKillTargets(seats);
   }

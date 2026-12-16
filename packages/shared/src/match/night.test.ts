@@ -24,6 +24,8 @@ function mockSeats(): InternalSeat[] {
     ready: true,
     revealedRoleId: null,
     castOutImmune: false,
+    voteSilenced: false,
+    voteBound: false,
   }));
 }
 
