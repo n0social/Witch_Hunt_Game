@@ -1890,6 +1890,8 @@ function runVoteUiPreview(): boolean {
   return true;
 }
 
+installPreMatchMenuClickSounds();
+
 if (playerToken && lobbyId) {
   connect();
 } else if (runVoteUiPreview()) {
