@@ -1,10 +1,13 @@
 import { context, reddit } from "@devvit/web/server";
 import { validateDisplayName } from "@witch-hunt/shared";
 import { Hono } from "hono";
+import type { ClientMessage } from "@witch-hunt/shared";
 import type {
   ApiError,
   InitResponse,
   JoinLobbyResponse,
+  MatchActionRequest,
+  MatchActionResponse,
   MatchPrivateResponse,
   MatchReadyResponse,
   MatchStateResponse,
@@ -16,6 +19,8 @@ import {
   buildPrivateStateForUser,
   getEngineWithTimerAdvance,
   mutateEngine,
+  runMatchAction,
+  toMatchPrivateResponse,
   trySealLobby,
 } from "../core/match-authority.js";
 import { broadcastMatchState } from "../core/realtime-lobby.js";
@@ -145,18 +150,50 @@ api.get("/match/private", async (c) => {
     return c.json<ApiError>({ status: "error", message: "No match engine for this post" }, 404);
   }
 
-  const priv = buildPrivateStateForUser(engine, userId);
-  const response: MatchPrivateResponse = {
-    type: "match_private",
+  return c.json(toMatchPrivateResponse(postId, buildPrivateStateForUser(engine, userId)));
+});
+
+api.post("/match/action", async (c) => {
+  const { postId, userId } = context;
+  if (!postId || !userId) {
+    return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
+  }
+
+  const body = (await c.req.json().catch(() => null)) as MatchActionRequest | null;
+  const message = body?.message;
+  if (!message || typeof message !== "object" || !("type" in message)) {
+    return c.json<ApiError>({ status: "error", message: "message required" }, 400);
+  }
+
+  const { ok, code, message: errMsg, engine, privateRefresh } = await runMatchAction(
     postId,
-    seatIndex: priv.seatIndex,
-    alive: priv.alive,
-    roleId: priv.roleId,
-    faction: priv.faction,
-    teenId: priv.teenId,
-    day: priv.day,
-    night: priv.night,
-    playerJournal: priv.playerJournal,
-  };
-  return c.json(response);
+    userId,
+    message as ClientMessage
+  );
+
+  if (!ok) {
+    return c.json<MatchActionResponse>(
+      {
+        type: "match_action",
+        ok: false,
+        code: code ?? "rejected",
+        message: errMsg ?? "Action rejected",
+      },
+      400
+    );
+  }
+
+  let privateSnap: MatchPrivateResponse | undefined;
+  if (privateRefresh && engine) {
+    privateSnap = toMatchPrivateResponse(
+      postId,
+      buildPrivateStateForUser(engine, userId)
+    );
+  }
+
+  return c.json<MatchActionResponse>({
+    type: "match_action",
+    ok: true,
+    private: privateSnap,
+  });
 });

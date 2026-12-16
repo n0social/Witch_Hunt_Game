@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   emptyMatchClientView,
+  type ClientMessage,
+  type MatchActionResult,
   type MatchClientView,
   type MatchTransport,
 } from "@witch-hunt/shared";
@@ -77,12 +79,18 @@ export function useMatchClient(transport: MatchTransport) {
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
       await transport.joinLobby(state.displayName);
-      const publicSnap = (await transport.fetchPublicState?.()) ?? null;
+      const [publicSnap, privateSnap] = await Promise.all([
+        transport.fetchPublicState?.() ?? null,
+        transport.fetchPrivateState?.() ?? null,
+      ]);
       setState((s) => ({
         ...s,
         loading: false,
         joined: true,
-        view: { ...s.view, public: publicSnap },
+        view: {
+          public: publicSnap,
+          private: privateSnap ?? s.view.private,
+        },
       }));
     } catch (e) {
       setState((s) => ({
@@ -115,6 +123,35 @@ export function useMatchClient(transport: MatchTransport) {
     setState((s) => ({ ...s, displayName }));
   }, []);
 
+  const sendClientMessage = useCallback(
+    async (msg: ClientMessage): Promise<MatchActionResult> => {
+      const res = await transport.sendClientMessage(msg);
+      if (!res.ok) {
+        if (res.reason === "rejected") {
+          setState((s) => ({
+            ...s,
+            error: res.message ?? res.code ?? "Action rejected",
+          }));
+        }
+        return res;
+      }
+      const [publicSnap, privateSnap] = await Promise.all([
+        transport.fetchPublicState?.() ?? null,
+        transport.fetchPrivateState?.() ?? null,
+      ]);
+      setState((s) => ({
+        ...s,
+        error: null,
+        view: {
+          public: publicSnap ?? s.view.public,
+          private: privateSnap ?? s.view.private,
+        },
+      }));
+      return res;
+    },
+    [transport]
+  );
+
   const seatsFilled = useMemo(() => {
     const pub = state.view.public;
     if (pub) return pub.lobby.fillCount;
@@ -127,5 +164,6 @@ export function useMatchClient(transport: MatchTransport) {
     join,
     ready,
     setDisplayName,
+    sendClientMessage,
   };
 }

@@ -2,6 +2,7 @@ import "./witch-hunt.css";
 
 import { CLIENT_VERSION } from "@witch-hunt/shared";
 import { renderApp } from "./bootstrap-dom.js";
+import type { SeatRingMode } from "./SeatRing.js";
 import { SeatRing } from "./SeatRing.js";
 import { useWitchHuntSession } from "./hooks/useWitchHuntSession.js";
 
@@ -17,11 +18,13 @@ function Game() {
     error,
     init,
     match,
+    privateState,
     displayName,
     joined,
     setDisplayName,
     join,
     ready,
+    sendClientMessage,
   } = useWitchHuntSession();
 
   const seatsMax = init?.seatsMax ?? match?.lobby.required ?? 8;
@@ -29,6 +32,77 @@ function Game() {
   const lobbyReady = match?.phase === "lobby";
   const readyCount = match?.lobby.readyCount ?? 0;
   const cantorLines = match ? cantorTailPreview(match) : null;
+
+  let ringMode: SeatRingMode = "view";
+  let legalTargets: number[] = [];
+  let chosenTarget: number | null = null;
+  let actionHint: string | null = null;
+
+  if (privateState?.voteAbility) {
+    const cv = privateState.voteAbility.circleVote;
+    if (cv.active && !cv.locked) {
+      ringMode = "circle_vote";
+      legalTargets = cv.legalTargets;
+      chosenTarget = cv.myTarget;
+      actionHint = "Tap a portrait to cast your circle vote.";
+    } else if (privateState.villageHag.canCastOut) {
+      ringMode = "hag_cast";
+      legalTargets = privateState.villageHag.legalTargets;
+      chosenTarget = privateState.villageHag.myCastTarget;
+      actionHint = "Village Hag — choose who to cast out (or Pass).";
+    } else if (privateState.witchHunter.canTakeShot) {
+      ringMode = "witch_hunter";
+      legalTargets = match
+        ? match.seats
+            .filter((s) => s.alive && s.seatIndex !== privateState.seatIndex)
+            .map((s) => s.seatIndex)
+        : [];
+      actionHint = "Witchfinder — take your shot.";
+    } else if (
+      privateState.night.stepId &&
+      privateState.night.legalTargets.length > 0 &&
+      !privateState.night.covenKillVoteLocked
+    ) {
+      ringMode = "night_target";
+      legalTargets = privateState.night.legalTargets;
+      chosenTarget = privateState.night.myCovenKillTarget;
+      actionHint = "Night action — choose a target.";
+    }
+  }
+
+  const handleSeatSelect = (seatIndex: number) => {
+    if (ringMode === "circle_vote") {
+      void sendClientMessage({ type: "day_vote", targetSeatIndex: seatIndex });
+    } else if (ringMode === "hag_cast") {
+      void sendClientMessage({ type: "hag_cast_out", targetSeatIndex: seatIndex });
+    } else if (ringMode === "witch_hunter") {
+      void sendClientMessage({ type: "witch_hunter_vote", targetSeatIndex: seatIndex });
+    } else if (ringMode === "night_target" && privateState?.night.stepId) {
+      void sendClientMessage({
+        type: "night_action",
+        stepId: privateState.night.stepId,
+        action: { kind: "target", seatIndex },
+      });
+    }
+  };
+
+  const handlePass = () => {
+    if (ringMode === "hag_cast") {
+      void sendClientMessage({ type: "hag_cast_out", targetSeatIndex: null });
+      return;
+    }
+    if (ringMode === "night_target" && privateState?.night.stepId && privateState.night.canPass) {
+      void sendClientMessage({
+        type: "night_action",
+        stepId: privateState.night.stepId,
+        action: { kind: "pass" },
+      });
+    }
+  };
+
+  const showPass =
+    ringMode === "hag_cast" ||
+    (ringMode === "night_target" && privateState?.night.canPass);
 
   return (
     <div className="shell pixel-text">
@@ -44,11 +118,33 @@ function Game() {
             {init.subredditName ? ` · r/${init.subredditName}` : null}
           </p>
           {match && (
-            <SeatRing
-              seats={match.seats}
-              seatsMax={seatsMax}
-              selfName={joined ? displayName : null}
-            />
+            <>
+              {actionHint && <p className="muted">{actionHint}</p>}
+              <SeatRing
+                seats={match.seats}
+                seatsMax={seatsMax}
+                selfName={joined ? displayName : null}
+                selfSeatIndex={privateState?.seatIndex ?? null}
+                mode={ringMode}
+                legalTargets={legalTargets}
+                chosenTarget={chosenTarget}
+                onSelectSeat={joined && ringMode !== "view" ? handleSeatSelect : undefined}
+              />
+              {showPass && (
+                <button type="button" className="kit-btn" onClick={handlePass}>
+                  Pass
+                </button>
+              )}
+              {privateState?.voteAbility?.ability.available && (
+                <button
+                  type="button"
+                  className="kit-btn kit-btn--gold"
+                  onClick={() => void sendClientMessage({ type: "ability_arm" })}
+                >
+                  {privateState.voteAbility.ability.label}
+                </button>
+              )}
+            </>
           )}
           {!joined ? (
             <>

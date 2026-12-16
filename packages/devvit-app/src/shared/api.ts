@@ -1,6 +1,16 @@
 /** Client ↔ Devvit server JSON contracts (Reddit shell). */
 
-import type { MatchPhase, PublicSeat, WinResult } from "@witch-hunt/shared";
+import type {
+  AbilityChromeState,
+  CircleVoteChromeState,
+  ClientMessage,
+  MatchPhase,
+  PublicSeat,
+  RoleId,
+  TeenId,
+  WinResult,
+  Faction,
+} from "@witch-hunt/shared";
 
 export type InitResponse = {
   type: "init";
@@ -89,9 +99,9 @@ export type MatchPrivateResponse = {
   postId: string;
   seatIndex: number | null;
   alive: boolean;
-  roleId: import("@witch-hunt/shared").RoleId | null;
-  faction: import("@witch-hunt/shared").Faction | null;
-  teenId: import("@witch-hunt/shared").TeenId | null;
+  roleId: RoleId | null;
+  faction: Faction | null;
+  teenId: TeenId | null;
   day: {
     voteLocked: boolean;
     myVoteTarget: number | null;
@@ -108,7 +118,41 @@ export type MatchPrivateResponse = {
     covenKillVoteLocked: boolean;
     myCovenKillTarget: number | null;
   };
+  witchHunter: {
+    canTakeShot: boolean;
+    shotUsed: boolean;
+  };
+  villageHag: {
+    canCastOut: boolean;
+    castLocked: boolean;
+    castConsumed: boolean;
+    legalTargets: number[];
+    myCastTarget: number | null;
+  };
+  voteAbility: {
+    panelVisible: boolean;
+    portraitsGreyed: boolean;
+    circleVote: CircleVoteChromeState;
+    ability: AbilityChromeState;
+  } | null;
   playerJournal: string[];
+  confessor: {
+    hintResult: { targetSeatIndex: number; hint: string } | null;
+    revealedConfessor: { confessorSeatIndex: number; teenId: TeenId } | null;
+  };
+};
+
+export type MatchActionResponse = {
+  type: "match_action";
+  ok: boolean;
+  code?: string;
+  message?: string;
+  /** Present when the action only updates private chrome (e.g. ability_arm). */
+  private?: MatchPrivateResponse;
+};
+
+export type MatchActionRequest = {
+  message: ClientMessage;
 };
 
 export type ApiError = {

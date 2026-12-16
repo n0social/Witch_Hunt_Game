@@ -11,7 +11,13 @@ import {
   type DevvitMatchPrivateSnapshot,
   type DevvitMatchStateSnapshot,
 } from "@witch-hunt/shared";
-import type { InitResponse, JoinLobbyResponse, MatchStateResponse } from "../../shared/api.js";
+import type { ClientMessage } from "@witch-hunt/shared";
+import type {
+  InitResponse,
+  JoinLobbyResponse,
+  MatchActionResponse,
+  MatchStateResponse,
+} from "../../shared/api.js";
 
 async function readJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -91,8 +97,37 @@ export function createDevvitMatchTransport(): MatchTransport & {
         return { ok: false, reason: "disconnected" };
       }
     },
-    sendClientMessage() {
-      return { ok: false, reason: "not_supported" };
+    async sendClientMessage(msg: ClientMessage): Promise<MatchActionResult> {
+      if (msg.type === "ready") {
+        return this.sendReady();
+      }
+      if (msg.type === "join") {
+        return { ok: false, reason: "not_supported" };
+      }
+      try {
+        const res = await readJson<MatchActionResponse>(
+          await fetch("/api/match/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg }),
+          })
+        );
+        if (!res.ok) {
+          return {
+            ok: false,
+            reason: "rejected",
+            code: res.code,
+            message: res.message,
+          };
+        }
+        return { ok: true };
+      } catch (e) {
+        return {
+          ok: false,
+          reason: "disconnected",
+          message: e instanceof Error ? e.message : "request failed",
+        };
+      }
     },
   };
 }

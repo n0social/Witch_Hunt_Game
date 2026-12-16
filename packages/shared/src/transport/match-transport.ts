@@ -23,7 +23,12 @@ export type MatchTransportListeners = {
 
 export type MatchActionResult =
   | { ok: true }
-  | { ok: false; reason: "not_supported" | "disconnected" | "not_joined" };
+  | {
+      ok: false;
+      reason: "not_supported" | "disconnected" | "not_joined" | "rejected";
+      code?: string;
+      message?: string;
+    };
 
 /** Devvit init / droplet lobby browser metadata (optional per backend). */
 export type MatchSessionInfo = {
@@ -72,7 +77,7 @@ export type MatchTransport = {
   disconnect?(): void;
 
   sendReady(): Promise<MatchActionResult> | MatchActionResult;
-  sendClientMessage(msg: ClientMessage): MatchActionResult;
+  sendClientMessage(msg: ClientMessage): MatchActionResult | Promise<MatchActionResult>;
 };
 
 export function emptyMatchClientView(): MatchClientView {

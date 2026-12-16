@@ -26,5 +26,6 @@ export function useWitchHuntSession() {
     ready: client.ready,
     setDisplayName: client.setDisplayName,
     seatsFilled: client.seatsFilled,
+    sendClientMessage: client.sendClientMessage,
   };
 }

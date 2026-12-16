@@ -1,3 +1,4 @@
+import type { ClientMessage } from "@witch-hunt/shared";
 import {
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
@@ -8,9 +9,11 @@ import {
   legalHagCastTargets,
   legalTargetsForRole,
 } from "@witch-hunt/shared";
+import type { MatchPrivateResponse } from "../../shared/api.js";
 import { loadMatchEngine, saveMatchEngine } from "./engine-store.js";
 import { readLobbyOccupants, readLobbySnapshot } from "./lobby-store.js";
 import { broadcastMatchState } from "./realtime-lobby.js";
+import { applyClientMessageOnEngine } from "./match-client-actions.js";
 
 const DEVVIT_DECK_VERSION = "v3" as const;
 const TIMER_TICK_CAP = 12;
@@ -230,6 +233,15 @@ export function buildPrivateStateForUser(engine: MatchEngine, userId: string) {
       ? engine.abilityPanelStateForSeat(seat.seatIndex)
       : null;
 
+  const confessorHint =
+    seat && seat.roleId === "confessor"
+      ? (engSt.pendingConfessorResults.get(seat.seatIndex) ?? null)
+      : null;
+  const confessorReveal =
+    seat !== undefined
+      ? (engSt.pendingConfessorReveals.get(seat.seatIndex) ?? null)
+      : null;
+
   return {
     type: "private_state" as const,
     postId: engSt.matchId,
@@ -254,8 +266,16 @@ export function buildPrivateStateForUser(engine: MatchEngine, userId: string) {
       covenKillVoteLocked,
       myCovenKillTarget,
     },
-    voteAbility,
-    playerJournal: seat ? engine.playerJournalForSeat(seat.seatIndex) : [],
+    witchHunter: {
+      canTakeShot:
+        !!seat?.alive &&
+        seat.roleId === "witchfinder" &&
+        engSt.phase === "day" &&
+        engSt.dayVoteOpen &&
+        engSt.voteDayNumber >= 2 &&
+        !engSt.witchHunterVoteUsed,
+      shotUsed: engSt.witchHunterVoteUsed,
+    },
     villageHag: {
       canCastOut:
         !!seat?.alive &&
@@ -264,10 +284,22 @@ export function buildPrivateStateForUser(engine: MatchEngine, userId: string) {
         engSt.phase === "day" &&
         engSt.hagCastOpen &&
         engSt.hagCastTarget === undefined,
+      castLocked: engSt.hagCastTarget !== undefined,
+      castConsumed: engSt.hagCastConsumed,
       legalTargets:
         seat?.alive && seat.roleId === "village_hag"
           ? legalHagCastTargets(engSt.seats, seat.seatIndex)
           : [],
+      myCastTarget:
+        seat?.roleId === "village_hag" && engSt.hagCastTarget !== undefined
+          ? engSt.hagCastTarget
+          : null,
+    },
+    voteAbility,
+    playerJournal: seat ? engine.playerJournalForSeat(seat.seatIndex) : [],
+    confessor: {
+      hintResult: confessorHint,
+      revealedConfessor: confessorReveal,
     },
   };
 }
@@ -275,4 +307,61 @@ export function buildPrivateStateForUser(engine: MatchEngine, userId: string) {
 /** Create MatchEngine in Redis when the lobby reaches 8/8 (idempotent). */
 export async function trySealLobby(postId: string): Promise<void> {
   await migrateLobbyToEngine(postId);
+}
+
+export function toMatchPrivateResponse(
+  postId: string,
+  priv: ReturnType<typeof buildPrivateStateForUser>
+): MatchPrivateResponse {
+  return {
+    type: "match_private",
+    postId,
+    seatIndex: priv.seatIndex,
+    alive: priv.alive,
+    roleId: priv.roleId,
+    faction: priv.faction,
+    teenId: priv.teenId,
+    day: priv.day,
+    night: priv.night,
+    witchHunter: priv.witchHunter,
+    villageHag: priv.villageHag,
+    voteAbility: priv.voteAbility,
+    playerJournal: priv.playerJournal,
+    confessor: priv.confessor,
+  };
+}
+
+export async function runMatchAction(
+  postId: string,
+  userId: string,
+  msg: ClientMessage
+): Promise<{
+  ok: boolean;
+  code?: string;
+  message?: string;
+  engine: MatchEngine | null;
+  privateRefresh?: boolean;
+}> {
+  let engine = await loadMatchEngine(postId);
+  if (!engine) {
+    engine = await migrateLobbyToEngine(postId);
+  }
+  if (!engine) {
+    return { ok: false, code: "no_match", message: "No active match", engine: null };
+  }
+
+  const applied = applyClientMessageOnEngine(engine, userId, msg);
+  if (!applied.ok) {
+    return {
+      ok: false,
+      code: applied.code,
+      message: applied.message,
+      engine,
+    };
+  }
+
+  advanceEngineTimers(engine);
+  await saveMatchEngine(postId, engine);
+  await broadcastMatchState(postId);
+  return { ok: true, engine, privateRefresh: applied.privateRefresh };
 }
