@@ -1,6 +1,7 @@
 import {
   isDevBotPlayerId,
   isDevMechanicsLobby,
+  devSelectableRoles,
   isDevSelectableRole,
   LOBBY_SIZE,
   SEMI_OPEN_LOBBY_HINT,
@@ -493,6 +494,7 @@ export class MatchRoom {
             dev: {
               toolsEnabled: true,
               timerPaused: st.phaseTimerPaused,
+              selectableRoles: devSelectableRoles(),
             },
           }
         : {}),

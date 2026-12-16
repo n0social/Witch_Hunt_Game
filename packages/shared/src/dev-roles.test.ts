@@ -11,16 +11,21 @@ describe("devSelectableRoles", () => {
   });
 
   it("excludes removed roster roles from the dev picker", () => {
-    const ids = new Set(devSelectableRoles().map((o) => o.roleId));
-    for (const removed of [
-      "nymph",
+    const ids = devSelectableRoles().map((o) => o.roleId);
+    const removedFromRoster = [
+      "black_scribe",
       "bulwark",
-      "two_witness",
-      "mourning_witch",
+      "hex_thief",
       "lone_heretic",
+      "mesmerist",
+      "mourning_witch",
+      "nymph",
+      "pretender",
       "rival",
-    ] as const) {
-      expect(ids.has(removed)).toBe(false);
+      "two_witness",
+    ];
+    for (const removed of removedFromRoster) {
+      expect(ids).not.toContain(removed);
     }
   });
 });

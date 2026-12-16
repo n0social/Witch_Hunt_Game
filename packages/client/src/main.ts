@@ -1114,7 +1114,11 @@ devBtnPause.addEventListener("click", () => send({ type: "dev_toggle_timer_pause
 function syncDevRoleSelectOptions(): void {
   const placeholder = devRoleSelect.options[0];
   devRoleSelect.replaceChildren(placeholder ?? new Option("— role —", ""));
-  for (const { roleId, label } of devSelectableRoles()) {
+  const options =
+    publicState?.dev?.selectableRoles?.length
+      ? publicState.dev.selectableRoles
+      : devSelectableRoles();
+  for (const { roleId, label } of options) {
     const opt = document.createElement("option");
     opt.value = roleId;
     opt.textContent = label;

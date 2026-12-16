@@ -111,6 +111,8 @@ export type PublicEnvelope = {
   dev?: {
     toolsEnabled: boolean;
     timerPaused: boolean;
+    /** Authoritative dev “Play as” list — client should prefer this over bundled defaults. */
+    selectableRoles?: { roleId: RoleId; label: string }[];
   };
 };
 
