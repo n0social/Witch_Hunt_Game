@@ -1,0 +1,50 @@
+# Witch Hunt — Reddit Devvit app (`@witch-hunt/devvit-app`)
+
+Reddit **Devvit Web** package for Witch Hunt: splash → expanded game shell, `/api` lobby on **Redis**, and a **`MatchTransport`** adapter (polling) wired to `@witch-hunt/shared` display-name rules.
+
+The droplet client (`@witch-hunt/client`) mounts here in a later step; this package is the playtest-ready scaffold.
+
+## Prerequisites
+
+- Node **22+**
+- `devvit login` (Reddit developer account)
+- A moderated playtest subreddit (&lt;200 members)
+
+## Commands
+
+From the monorepo top level:
+
+```bash
+npm install
+npm run build -w @witch-hunt/shared
+npm run build -w @witch-hunt/devvit-app
+```
+
+From `packages/devvit-app`:
+
+```bash
+npm run dev          # devvit playtest (set sub in CLI prompt)
+npm run deploy       # vite build + devvit upload
+npm run launch       # deploy + devvit publish (review)
+```
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `devvit.json` | Post entrypoints (`splash.html`, `game.html`), server bundle, Redis + realtime permissions |
+| `src/client/` | Inline splash + expanded lobby UI |
+| `src/client/transport/match-transport.ts` | Devvit I/O (swap for WS on droplet client) |
+| `src/server/` | Hono `/api/init`, `/api/lobby/join`, `/api/match/state` |
+| `src/shared/api.ts` | JSON contracts |
+
+## Moderator setup
+
+1. Install the app on your subreddit (playtest or approved version).
+2. Use menu **Create Witch Hunt post** or install trigger to spawn a custom post.
+3. Players open the post → **Enter the circle** → take a seat (8 max per post).
+
+## Docs
+
+- [docs/research/devvit-reddit-games-packaging.md](../../docs/research/devvit-reddit-games-packaging.md)
+- [docs/deployment.md#reddit-devvit-path](../../docs/deployment.md)

@@ -27,4 +27,4 @@ Same as Facebook path: authoritative API + WSS on your domain; Reddit does not h
 
 ## Status
 
-**Not implemented.** Structural placeholder only — choose Devvit webview vs outbound link during first Reddit integration sprint.
+**Devvit app:** [`packages/devvit-app`](../devvit-app/README.md) — playtest scaffold (Redis lobby + transport adapter). This embed package remains the thin bootstrap helper for non-Devvit OAuth flows if needed later.

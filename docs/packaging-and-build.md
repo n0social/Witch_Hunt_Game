@@ -15,8 +15,9 @@ witch-hunt/                    # npm workspaces root
 │   ├── shared/                # @witch-hunt/shared
 │   ├── server/                # @witch-hunt/server
 │   ├── client/                # @witch-hunt/client
+│   ├── devvit-app/            # @witch-hunt/devvit-app — Reddit Devvit Web upload
 │   ├── embed-facebook/        # stub — platform adapter (future)
-│   └── embed-reddit/          # stub — platform adapter (future)
+│   └── embed-reddit/          # bootstrap notes → see devvit-app
 └── docs/
 ```
 
@@ -44,6 +45,7 @@ npm run build -w @witch-hunt/client
 | `shared` | `tsc` | `packages/shared/dist/*.js` + `.d.ts` |
 | `server` | `tsc` | `packages/server/dist/index.js` |
 | `client` | `tsc` + `vite build` | `packages/client/dist/` (static site) |
+| `devvit-app` | `npm run build:devvit` or `vite build` in package | `packages/devvit-app/dist/` → `devvit upload` |
 
 Root `npm test` runs Vitest against shared (and any package tests) **without** requiring prod client bundle.
 

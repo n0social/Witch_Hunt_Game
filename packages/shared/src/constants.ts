@@ -1,5 +1,8 @@
 /** Authoritative v1 constants — validated against docs/rules.md, docs/roles.md */
 
+/** Player-visible shell version (web intro menu, Reddit Devvit splash). */
+export const CLIENT_VERSION = "0.0.1";
+
 export const LOBBY_SIZE = 8;
 
 export type Faction = "pilgrim" | "coven";

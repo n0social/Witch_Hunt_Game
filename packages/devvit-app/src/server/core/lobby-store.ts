@@ -1,0 +1,66 @@
+import { redis } from "@devvit/web/server";
+import {
+  DISPLAY_NAME_MAX,
+  DISPLAY_NAME_MIN,
+  validateDisplayName,
+} from "@witch-hunt/shared";
+
+const SEATS_MAX = 8;
+
+function lobbyKey(postId: string): string {
+  return `wh:lobby:${postId}`;
+}
+
+function seatKey(postId: string, seatIndex: number): string {
+  return `wh:seat:${postId}:${seatIndex}`;
+}
+
+export type LobbySnapshot = {
+  seatsFilled: number;
+  seatsMax: number;
+  lobbyStatus: "waiting" | "open";
+};
+
+export async function readLobbySnapshot(postId: string): Promise<LobbySnapshot> {
+  let filled = 0;
+  for (let i = 0; i < SEATS_MAX; i++) {
+    const occupant = await redis.get(seatKey(postId, i));
+    if (occupant) filled++;
+  }
+  return {
+    seatsFilled: filled,
+    seatsMax: SEATS_MAX,
+    lobbyStatus: filled >= SEATS_MAX ? "open" : "waiting",
+  };
+}
+
+export async function joinLobbySeat(
+  postId: string,
+  userId: string,
+  rawDisplayName: string
+): Promise<{ ok: true; seatIndex: number; displayName: string } | { ok: false; message: string }> {
+  const validated = validateDisplayName(rawDisplayName.trim());
+  if (!validated.ok) {
+    return { ok: false, message: validated.code };
+  }
+  if (
+    validated.name.length < DISPLAY_NAME_MIN ||
+    validated.name.length > DISPLAY_NAME_MAX
+  ) {
+    return { ok: false, message: "Display name length invalid" };
+  }
+
+  for (let i = 0; i < SEATS_MAX; i++) {
+    const key = seatKey(postId, i);
+    const existing = await redis.get(key);
+    if (existing === userId) {
+      return { ok: true, seatIndex: i, displayName: validated.name };
+    }
+    if (!existing) {
+      await redis.set(key, userId);
+      await redis.hSet(lobbyKey(postId), { [`seat:${i}:name`]: validated.name });
+      return { ok: true, seatIndex: i, displayName: validated.name };
+    }
+  }
+  return { ok: false, message: "Circle is full" };
+}
