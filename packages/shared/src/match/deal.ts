@@ -49,6 +49,7 @@ export const V2_GOOD_SPECIALTY_POOL: readonly RoleId[] = [
   "binder",
 ] as const;
 
+/** Phase B — pretender / blind pilgrim-side experiment (no Minister). */
 export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
   const pilgrims = shuffle<RoleId>(["wayfarer", "doubter"], rng);
@@ -66,11 +67,33 @@ export function buildV2RoleDeck(rng: () => number = Math.random): RoleId[] {
   return shuffle(roles, rng);
 }
 
+/**
+ * Canonical 8p deck — 2 witches, Minister, Village Hag, 2 good specialties, 2 pilgrims (no night power).
+ */
+export function buildV3RoleDeck(rng: () => number = Math.random): RoleId[] {
+  const specialties = shuffle([...V2_GOOD_SPECIALTY_POOL], rng).slice(0, 2);
+  const pilgrims = shuffle<RoleId>(["wayfarer", "wayfarer", "doubter"], rng).slice(0, 2);
+  const roles: RoleId[] = [
+    "witch",
+    "witch",
+    V1_MINISTER_ROLE_ID,
+    V1_VILLAGE_HAG_ROLE_ID,
+    ...specialties,
+    ...pilgrims,
+  ];
+  if (roles.length !== 8) {
+    throw new Error(`buildV3RoleDeck: expected 8 roles, got ${roles.length}`);
+  }
+  return shuffle(roles, rng);
+}
+
 export function buildRoleDeckForVersion(
   version: DeckVersion,
   rng: () => number = Math.random
 ): RoleId[] {
-  return version === "v2" ? buildV2RoleDeck(rng) : buildV1RoleDeck(rng);
+  if (version === "v2") return buildV2RoleDeck(rng);
+  if (version === "v3") return buildV3RoleDeck(rng);
+  return buildV1RoleDeck(rng);
 }
 
 /**

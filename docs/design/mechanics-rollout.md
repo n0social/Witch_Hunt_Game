@@ -19,7 +19,8 @@ Sky’s design notes broken into shippable slices. **Current code branch:** `cur
 | Item | Spec | Status |
 | --- | --- | --- |
 | Confessor | Optional inspect → hint table; **target sees confessor’s teen face** | Shipped |
-| Deck v2 | 2 good specialty, 2 pilgrim (wayfarer/doubter), 2 “pilgrim-side blind” specialty, 2 witch | Shipped (`WITCH_HUNT_DECK_VERSION=v2`) |
+| Deck v3 (default) | 2 witch, Minister, Village Hag, 2 good specialty, 2 pilgrim | Shipped (`buildV3RoleDeck`, default env) |
+| Deck v2 | Pretender experiment — no Minister | Shipped (`WITCH_HUNT_DECK_VERSION=v2`) |
 | Role chat briefings | Description + voting notes in private match journal | Shipped (`role-briefing.ts`) |
 
 **Docs / UI alignment:** match journal strings → [role-player-briefings.md](./role-player-briefings.md); inspect hints → [hints-table.md](./hints-table.md); post-match lobby browser → [lobbies-and-matchmaking.md](../lobbies-and-matchmaking.md#join-and-seat-rules) (`#shell-lobby`, ~6s after `phase === ended`).

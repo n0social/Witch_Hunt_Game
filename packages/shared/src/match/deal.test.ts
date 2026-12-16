@@ -3,6 +3,7 @@ import { LOBBY_SIZE } from "../constants.js";
 import {
   buildV1RoleDeck,
   buildV2RoleDeck,
+  buildV3RoleDeck,
   shuffle,
   dealRandomizedPlacement,
 } from "./deal.js";
@@ -70,6 +71,26 @@ describe("buildV2RoleDeck", () => {
         r !== "wayfarer" &&
         r !== "doubter" &&
         r !== "village_hag"
+    ).length;
+    expect(specialtyCount).toBe(2);
+  });
+});
+
+describe("buildV3RoleDeck", () => {
+  it("deals 2 witches, minister, hag, 2 specialties, 2 pilgrims", () => {
+    const roles = buildV3RoleDeck(() => 0.42);
+    expect(roles).toHaveLength(8);
+    expect(roles.filter((r) => r === "witch").length).toBe(2);
+    expect(roles.filter((r) => r === V1_MINISTER_ROLE_ID).length).toBe(1);
+    expect(roles.filter((r) => r === "village_hag").length).toBe(1);
+    expect(roles.filter((r) => r === "wayfarer" || r === "doubter").length).toBe(2);
+    const specialtyCount = roles.filter(
+      (r) =>
+        r !== "witch" &&
+        r !== V1_MINISTER_ROLE_ID &&
+        r !== "village_hag" &&
+        r !== "wayfarer" &&
+        r !== "doubter"
     ).length;
     expect(specialtyCount).toBe(2);
   });

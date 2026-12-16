@@ -38,8 +38,9 @@ export class MatchRoom {
 
   constructor(matchId: string, auth: MatchRoomAuth) {
     this.auth = auth;
+    const deckEnv = process.env.WITCH_HUNT_DECK_VERSION;
     const deckVersion =
-      process.env.WITCH_HUNT_DECK_VERSION === "v2" ? "v2" : "v1";
+      deckEnv === "v1" || deckEnv === "v2" || deckEnv === "v3" ? deckEnv : "v3";
     this.engine = new MatchEngine(matchId, { deckVersion });
     this.tickInterval = setInterval(() => this.onTimerTick(), 1000);
   }

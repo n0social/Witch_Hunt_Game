@@ -203,9 +203,15 @@ export function buildVoteAbilityPanelState(
 
   if (eng.phase === "night") {
     panelVisible = true;
-    portraitsGreyed = true;
+    portraitsGreyed = false;
 
-    if (roleId === "witch" && nightStepKind === "coven_kill" && nightStepId) {
+    if (roleId === "wayfarer" || roleId === "doubter") {
+      ability.showButton = true;
+      ability.label = "Ability";
+      ability.description = "You have no night power.";
+      ability.exhausted = true;
+      ability.available = false;
+    } else if (roleId === "witch" && nightStepKind === "coven_kill" && nightStepId) {
       ability.showButton = true;
       ability.label = copy!.label;
       ability.description = copy!.description;
@@ -215,7 +221,6 @@ export function buildVoteAbilityPanelState(
       ability.legalTargets = nightLegalTargets;
       ability.myTarget = myCovenKillTarget;
       ability.submit = { kind: "night_action", stepId: nightStepId };
-      portraitsGreyed = !ability.available;
     } else if (
       nightStepKind === "role_wake" &&
       nightStepRoleId === roleId &&
@@ -234,9 +239,10 @@ export function buildVoteAbilityPanelState(
       ability.passLabel =
         roleId === "herbalist" ? "Skip heal" : "Pass";
       ability.submit = { kind: "night_action", stepId: nightStepId };
-      portraitsGreyed = !ability.available;
     } else if (roleId !== "wayfarer" && roleId !== "doubter" && ABILITY_COPY[roleId]) {
       ability.showButton = true;
+      ability.label = copy!.nightLabel ?? copy!.label;
+      ability.description = copy!.description;
       ability.exhausted = true;
       ability.available = false;
     }

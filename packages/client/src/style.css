@@ -1225,8 +1225,10 @@ button:disabled {
   outline: 2px solid #c9a227;
 }
 
-.ability-btn--spent {
+.ability-btn--spent,
+.ability-btn--no-power {
   opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ability-pass-btn {

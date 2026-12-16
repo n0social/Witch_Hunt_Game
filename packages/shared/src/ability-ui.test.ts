@@ -54,7 +54,7 @@ describe("buildVoteAbilityPanelState", () => {
     expect(panel.portraitsGreyed).toBe(false);
   });
 
-  it("greys portraits for wayfarer at night", () => {
+  it("shows greyed ability button but not grey portraits for wayfarer at night", () => {
     const seats = [seat(0, "wayfarer"), seat(1, "witch")];
     const panel = buildVoteAbilityPanelState(
       {
@@ -84,7 +84,8 @@ describe("buildVoteAbilityPanelState", () => {
       null
     );
     expect(panel.panelVisible).toBe(true);
-    expect(panel.ability.showButton).toBe(false);
-    expect(panel.portraitsGreyed).toBe(true);
+    expect(panel.portraitsGreyed).toBe(false);
+    expect(panel.ability.showButton).toBe(true);
+    expect(panel.ability.exhausted).toBe(true);
   });
 });

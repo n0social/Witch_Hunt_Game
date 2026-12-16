@@ -25,8 +25,9 @@ Sky asked for one schedule **before** implementing in-match **ability buttons** 
 
 | Deck | Env / builder | Fixed seats | Random specialty |
 | --- | --- | --- | --- |
-| **v1** | default `buildV1RoleDeck()` | 2× `witch`, 1× `constable` (Minister), 1× `village_hag`, 2× wayfarer/doubter | 2× from `V1_SPECIALTY_ROLE_POOL` |
-| **v2** | `WITCH_HUNT_DECK_VERSION=v2` | 2× `witch`, 1× `village_hag`, 1× `pretender`, 2× wayfarer/doubter | 2× from `V2_GOOD_SPECIALTY_POOL` (**no Minister**) |
+| **v3** | **default** `buildV3RoleDeck()` | 2× `witch`, 1× `constable` (Minister), 1× `village_hag`, 2× pilgrim (`wayfarer` / `doubter`, no ability) | 2× from `V2_GOOD_SPECIALTY_POOL` |
+| **v1** | `WITCH_HUNT_DECK_VERSION=v1` (legacy) | Same fixed layout as v3 | 2× from `V1_SPECIALTY_ROLE_POOL` (wider pool incl. nymph, etc.) |
+| **v2** | `WITCH_HUNT_DECK_VERSION=v2` (pretender experiment) | 2× `witch`, 1× `village_hag`, 1× `pretender`, 2× pilgrim | 2× from `V2_GOOD_SPECIALTY_POOL` — **no Minister** |
 
 **Excluded from this table:** `wayfarer`, `doubter` — vote only, no player-triggered ability.
 
