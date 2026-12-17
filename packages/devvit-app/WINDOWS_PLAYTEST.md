@@ -1,0 +1,95 @@
+# Witch Hunt — what you are testing (plain language)
+
+There are **two different clients**:
+
+| Where | What | How you test |
+| --- | --- | --- |
+| **Website** | Full game at [witchhunt.duckdns.org](https://witchhunt.duckdns.org/) | Open in a browser. **No CMD, no Devvit.** |
+| **Reddit** | Game **inside a post** on **r/PlayWitchHuntOnline** | Needs `npm run dev` (Devvit playtest) + Reddit login. **This is what CMD is for.** |
+
+CMD does **not** launch a local game window. It **uploads a dev build to Reddit** and prints a URL. You play in the **Reddit website/app**.
+
+If Reddit playtest keeps failing, you can still ship and verify the **website** while we fix Reddit setup.
+
+---
+
+## Reddit playtest — one-time setup (Windows CMD)
+
+Run each block **in order**. Stop when something errors and read the message.
+
+### 1. Folder and dependencies
+
+```cmd
+cd C:\Users\donav\Documents\Witch_Hunt_Game
+git pull
+git checkout cursor/witch-hunt-docs-4676
+npm install
+```
+
+### 2. Logged in as Reddit dev?
+
+```cmd
+cd packages\devvit-app
+npx devvit whoami
+```
+
+Must show your Reddit user (e.g. `TSocialNomad`). If not:
+
+```cmd
+npx devvit login
+```
+
+If prompted to finish **developer account** setup, open the link in the browser and accept terms, then run `whoami` again.
+
+### 3. Register app + build (fixes “app doesn't exist” and missing splash.html)
+
+```cmd
+npm run register-app
+```
+
+This runs `npm run build` then `devvit init --force`.  
+**Success:** no error; may open browser once.
+
+If **`witch-hunt` name is taken**, tell us — we change `"name"` in `devvit.json` and you run `register-app` again.
+
+### 4. Subreddit
+
+Create **r/PlayWitchHuntOnline** if needed. You must be a **moderator**. Stay **under 200 members** for playtest.
+
+### 5. Start playtest
+
+```cmd
+npm run dev
+```
+
+**Success looks like:**
+
+- Terminal says playtest is running (not exit code 2).
+- A URL like `https://www.reddit.com/r/PlayWitchHuntOnline/?playtest=witch-hunt`
+
+Open that URL → mod menu → **Create Witch Hunt post** → open post → **Enter the circle**.
+
+Leave the CMD window **open** while testing.
+
+---
+
+## Helper script
+
+From `packages\devvit-app`:
+
+```cmd
+scripts\devvit-playtest-windows.cmd
+```
+
+Runs checks above and pauses on failure.
+
+---
+
+## Still stuck?
+
+Copy the **exact last 15 lines** from CMD (including the error) and send them. Common cases:
+
+- `init` / missing HTML → run `npm run register-app`, not bare `devvit init`
+- `app doesn't exist` → `register-app` not run or failed
+- Subreddit errors → not mod, wrong name, or sub too large
+- Developer account → finish at [developers.reddit.com](https://developers.reddit.com)

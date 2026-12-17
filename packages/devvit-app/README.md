@@ -34,6 +34,8 @@ npm run launch        # deploy + devvit publish (review)
 
 Full moderator playtest steps: [docs/deployment.md#playtest-checklist-moderators](../../docs/deployment.md#playtest-checklist-moderators).
 
+**Windows stuck on CMD?** Read [WINDOWS_PLAYTEST.md](./WINDOWS_PLAYTEST.md) (website vs Reddit) and run `scripts\devvit-playtest-windows.cmd`.
+
 ## Layout
 
 | Path | Role |
