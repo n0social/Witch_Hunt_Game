@@ -15,6 +15,7 @@
     "launch": "npm run deploy && devvit publish",
     "login": "devvit login",
     "register-app": "npm run build && devvit init --force",
+    "render-icon": "python3 scripts/render-reddit-icon.py",
     "test:types": "tsc -p tsconfig.check.json"
   },
   "engines": {

@@ -43,7 +43,7 @@ Full moderator playtest steps: [docs/deployment.md#playtest-checklist-moderators
 | Path | Role |
 | --- | --- |
 | `devvit.json` | Post entrypoints (`splash.html`, `game.html`), server bundle, Redis + realtime permissions |
-| `assets/icon.png` | Reddit app profile icon (`marketingAssets.icon` in `devvit.json`): 1024×1024 PNG, &lt;500 KB, pixel plaque + witch-hunt circle + **WH** (matches `packages/client/public/ui-kit`) |
+| `assets/icon.png` | Reddit app icon (`marketingAssets.icon`): 1024×1024, pixel **WITCH / HUNT / ONLINE** in the circle frame — regenerate with `npm run render-icon` (same glyphs as `packages/client/public/assets/pipeline/render_brand_assets.py`) |
 | `src/client/` | Splash + expanded match UI (`splash.tsx`, `game.tsx`, `useMatchClient`) |
 | `src/client/transport/match-transport.ts` | `createDevvitMatchTransport()` implementing shared `MatchTransport` |
 | `src/server/` | Hono lobby + match APIs; Redis `MatchEngine` when 8/8 |
