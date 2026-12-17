@@ -25,6 +25,10 @@ npm run ui:dev
 
 Your browser opens **http://127.0.0.1:5199/ui-lab.html** with tabs for Splash, Arrival, Pick seat, and In match. **Vite hot-reloads** when you save CSS or TSX.
 
+Keep that terminal running. If a Cursor/Grok Build **port preview** for `5199` says nothing is listening, the dev server is not up yet — run `npm run ui:dev` again and wait until Vite prints `ready`.
+
+**On your Windows machine:** run `ui:dev` in `packages\devvit-app` locally and use `http://127.0.0.1:5199/ui-lab.html` in your browser. The cloud agent’s port preview only works while the agent has started the same command on the VM.
+
 Fixture data lives in `preview/ui-lab-fixtures.ts` (names, seat fill, day phase). Change it to stress-test layouts (long names, full ring, etc.).
 
 ## What this does *not* do
