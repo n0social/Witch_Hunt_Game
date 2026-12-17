@@ -57,25 +57,27 @@
 
     <section id="shell-name" class="shell-name shell-intro" hidden aria-label="Enter player name">
       <div class="shell-name-chrome">
-        <div class="name-entry-plaque pixel-text">
-          <img
-            class="pixel-art name-entry-plaque-bg"
-            src="/ui-kit/name-entry-plaque.png"
-            alt=""
-            width="332"
-            height="88"
-          />
-          <p class="name-entry-prompt">Enter A Player Name:</p>
-          <input
-            id="name-entry-input"
-            type="text"
-            minlength="2"
-            maxlength="20"
-            autocomplete="nickname"
-            spellcheck="false"
-            placeholder="2–20 characters"
-          />
-          <p id="name-entry-error" class="name-entry-error" hidden></p>
+        <div class="name-entry-stack pixel-text">
+          <div class="name-entry-plaque">
+            <img
+              class="pixel-art name-entry-plaque-bg"
+              src="/ui-kit/name-entry-plaque.png"
+              alt=""
+              width="332"
+              height="88"
+            />
+            <input
+              id="name-entry-input"
+              type="text"
+              minlength="2"
+              maxlength="20"
+              autocomplete="nickname"
+              spellcheck="false"
+              placeholder="Enter your name"
+              aria-label="Enter your name"
+            />
+            <p id="name-entry-error" class="name-entry-error" hidden></p>
+          </div>
           <button id="name-entry-continue-btn" type="button" class="kit-btn" title="Continue">
             <img class="pixel-art" src="/ui-kit/btn-play.png" alt="Continue" width="86" height="30" />
           </button>
