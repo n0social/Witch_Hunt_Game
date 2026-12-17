@@ -137,43 +137,82 @@ Stub: [packages/embed-facebook/README.md](../packages/embed-facebook/README.md)
 
 ## Reddit Devvit path
 
-Reddit can embed a mini-game via **Devvit** (blocks, posts) or drive users to an **external HTTPS** client with **Reddit OAuth**.
+**Implementation:** [`packages/devvit-app`](../packages/devvit-app/README.md) — Devvit Web (splash → expanded game), lobby/match on **Redis** + **realtime** (no browser WebSocket to the droplet).
 
-### Recommended split for realtime WS
+Research: [docs/research/devvit-reddit-games-packaging.md](./research/devvit-reddit-games-packaging.md)
 
-- **Devvit:** discovery UI (post, “Play” button, leaderboard shell, subreddit install).
-- **Match server:** **external URL** (same as FB) — Devvit serverless is poor fit for persistent 8-player WS rooms.
+### Playtest checklist (moderators)
 
-Reference: [design/references/social-games-platform.md § Reddit](./design/references/social-games-platform.md) (Reddit section)
+**Prerequisites**
 
-### Integration steps
+- Node **22+** (`node -v`)
+- Reddit developer account: `cd packages/devvit-app && npm run login` (opens browser; not available on headless CI)
+- A subreddit you **moderate** with **&lt;200 members** (playtest / private upload limit)
 
-1. **Create** Reddit app / Devvit project per [Reddit for Developers](https://developers.reddit.com/).
-2. **Choose v1 UX:**
-   - **A)** Devvit block opens **webview** or outbound link to `https://game.../play?...`
-   - **B)** Devvit custom post with inline canvas (heavier; still uses external WSS for authority)
-3. **Identity:** Reddit OAuth code flow → your `POST /v1/auth/reddit` → game session JWT.
-4. **Community lobbies:** mod thread posts **join code**; deep link `?lobby=` resolved by matchmaker API.
-5. **CORS/WSS:** allow Reddit web origins used by embed.
+**Verify CLI auth**
 
-### OAuth pointers
+```bash
+cd packages/devvit-app
+npx devvit whoami
+```
 
-| Concern | Pointer |
+**Build without upload** (CI / offline)
+
+```bash
+# monorepo top level
+npm run devvit:smoke          # shared + devvit-app build
+# or
+npm run playtest:dry -w @witch-hunt/devvit-app
+```
+
+**Upload + playtest** (local machine with browser)
+
+```bash
+npm run build:devvit          # monorepo top level
+cd packages/devvit-app
+npm run deploy                # build + devvit upload (note version in CLI output)
+npm run dev -- r/YourTestSub  # playtest; CLI may prompt for sub if omitted
+```
+
+Or from monorepo top level after login:
+
+```bash
+npm run devvit:playtest -- r/YourTestSub
+```
+
+- **Subreddit name** is **not** stored in repo — pass `r/YourModeratedSub` on the CLI (or answer the prompt). Playtest URL shape: `https://www.reddit.com/r/<sub>/?playtest=witch-hunt`.
+- **Monorepo note:** `devvit.json` `scripts.build` must be `npm run build` (not bare `vite build`) so the CLI uses Vite **8** from `@witch-hunt/devvit-app`, not hoisted Vite 5 from the monorepo `node_modules`.
+
+**On the test sub**
+
+1. Install / update the app to the uploaded prerelease (playtest flow).
+2. As mod: subreddit menu → **Create Witch Hunt post** (or rely on **onAppInstall** trigger on first install).
+3. Open the post → **Enter the circle** → seat up to 8 players; smoke one lobby seal + deal if possible.
+
+**Optional env (global chat bridge to droplet)**
+
+- `WITCH_HUNT_WEB_ORIGIN` — default `https://witchhunt.duckdns.org`; set `0` or `off` to disable. See devvit-app README.
+
+**Publish (when ready for review)**
+
+```bash
+cd packages/devvit-app
+npm run launch   # deploy + devvit publish
+```
+
+Player-facing `packages/devvit-app/README.md` is required for publish.
+
+### `devvit.json` (this repo)
+
+| Item | Value |
 | --- | --- |
-| OAuth2 | Reddit app type **web** / **installed** per surface |
-| User id | Map `sub` / Reddit user id → `accountId` |
-| Token refresh | Server-side; short-lived access to Reddit API if needed for profile name only |
+| App name | `witch-hunt` |
+| Post entrypoints | `splash.html` (inline default), `game.html` |
+| Server | `dist/server/index.cjs` |
+| Permissions | `redis`, `realtime` |
+| Mod menu | **Create Witch Hunt post** → `/internal/menu/post-create` |
 
-### What Witch Hunt repo must expose
-
-| Surface | Requirement |
-| --- | --- |
-| **Play URL** | Stable HTTPS route with query params for lobby |
-| **CORS** | Staging/prod Reddit origins |
-| **WSS** | Same API host as Facebook |
-| **No secrets in client** | OAuth client secret server-only |
-
-Stub: [packages/embed-reddit/README.md](../packages/embed-reddit/README.md)
+Legacy OAuth / external-link embed stub: [packages/embed-reddit/README.md](../packages/embed-reddit/README.md)
 
 ---
 

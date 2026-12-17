@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "build": "npm run copy:teen-sprites && vite build",
+    "build:watch": "npm run copy:teen-sprites && vite build --watch",
     "copy:teen-sprites": "bash scripts/copy-teen-day-sprites.sh",
+    "playtest:dry": "npm run build",
     "dev": "npm run copy:teen-sprites && devvit playtest",
     "deploy": "npm run build && devvit upload",
     "launch": "npm run deploy && devvit publish",

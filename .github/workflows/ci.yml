@@ -20,3 +20,7 @@ jobs:
       - run: npm test
       - run: npm run build -w @witch-hunt/server
       - run: npm run build -w @witch-hunt/client
+      # Devvit app uses Node 22+ and Vite 8; optional smoke on main/cursor branches:
+      # - uses: actions/setup-node@v4
+      #   with: { node-version: "22" }
+      # - run: npm run devvit:smoke
