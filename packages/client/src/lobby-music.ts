@@ -8,8 +8,7 @@ const LOBBY_MUSIC_MUTE_KEY = "wh-lobby-music-muted";
 type PreMatchShell = "intro" | "name" | "lobby";
 
 let lobbyAudio: HTMLAudioElement | null = null;
-/** Browsers require a user gesture before `play()`. */
-let lobbyMusicUnlocked = false;
+let removeGestureFallback: (() => void) | null = null;
 
 export function isLobbyMusicMuted(): boolean {
   try {
@@ -27,13 +26,14 @@ export function setLobbyMusicMuted(muted: boolean): void {
   }
   if (muted) {
     pauseLobbyMusic();
-  } else if (lobbyMusicUnlocked) {
+  } else {
     void resumeLobbyMusicForPreMatch();
   }
 }
 
+/** Retry playback after a gesture when autoplay was blocked. */
 export function unlockLobbyMusic(): void {
-  lobbyMusicUnlocked = true;
+  void resumeLobbyMusicForPreMatch();
 }
 
 function lobbyAudioEl(): HTMLAudioElement {
@@ -50,13 +50,16 @@ export function pauseLobbyMusic(): void {
   lobbyAudio?.pause();
 }
 
-async function playLobbyMusic(): Promise<void> {
-  if (!lobbyMusicUnlocked || isLobbyMusicMuted()) return;
+async function playLobbyMusic(): Promise<boolean> {
+  if (isLobbyMusicMuted()) return false;
   const el = lobbyAudioEl();
   try {
     await el.play();
+    removeGestureFallback?.();
+    return true;
   } catch {
-    /* Autoplay policy or missing file */
+    /* Autoplay policy or missing file — gesture fallback may retry */
+    return false;
   }
 }
 
@@ -64,7 +67,7 @@ let musicShell: PreMatchShell | "match" | null = null;
 
 export function resumeLobbyMusicForPreMatch(): Promise<void> {
   if (!musicShell) return Promise.resolve();
-  return playLobbyMusic();
+  return playLobbyMusic().then(() => undefined);
 }
 
 /** Intro / name / lobby only — match has no background loop for now. */
@@ -75,21 +78,30 @@ export function syncLobbyMusicForShell(view: PreMatchShell | "match"): void {
     return;
   }
   musicShell = view;
-  if (lobbyMusicUnlocked) {
-    void playLobbyMusic();
-  }
+  void playLobbyMusic();
 }
 
-/** Browsers block audio until a gesture; wire once for the whole pre-match shell. */
-export function installLobbyMusicGestureUnlock(): void {
-  const onGesture = (): void => {
-    unlockLobbyMusic();
-    void resumeLobbyMusicForPreMatch();
+function installLobbyMusicGestureFallback(): void {
+  if (removeGestureFallback) return;
+
+  const tryResume = (): void => {
+    if (isLobbyMusicMuted() || musicShell === null || musicShell === "match") return;
+    void playLobbyMusic();
   };
-  document.addEventListener("pointerdown", onGesture, {
-    capture: true,
-    passive: true,
-    once: true,
-  });
-  document.addEventListener("keydown", onGesture, { capture: true, once: true });
+
+  const opts: AddEventListenerOptions = { capture: true, passive: true };
+  document.addEventListener("pointerdown", tryResume, opts);
+  document.addEventListener("keydown", tryResume, { capture: true });
+
+  removeGestureFallback = (): void => {
+    document.removeEventListener("pointerdown", tryResume, true);
+    document.removeEventListener("keydown", tryResume, true);
+    removeGestureFallback = null;
+  };
+}
+
+/** Preload theme and attempt autoplay; keep gesture fallback if the browser blocks sound. */
+export function installLobbyMusicGestureUnlock(): void {
+  lobbyAudioEl();
+  installLobbyMusicGestureFallback();
 }
