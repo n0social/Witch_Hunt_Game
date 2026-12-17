@@ -50,7 +50,7 @@ npm run register-app
 This runs `npm run build` then `devvit init --force`.  
 **Success:** no error; may open browser once.
 
-If **`witch-hunt` name is taken**, tell us — we change `"name"` in `devvit.json` and you run `register-app` again.
+Registered app slug is **`witch-hunt-online`** (Reddit may rename from `witch-hunt` if taken).
 
 ### 4. Subreddit
 
@@ -65,7 +65,7 @@ npm run dev
 **Success looks like:**
 
 - Terminal says playtest is running (not exit code 2).
-- A URL like `https://www.reddit.com/r/PlayWitchHuntOnline/?playtest=witch-hunt`
+- A URL like `https://www.reddit.com/r/PlayWitchHuntOnline/?playtest=witch-hunt-online`
 
 Open that URL → mod menu → **Create Witch Hunt post** → open post → **Enter the circle**.
 

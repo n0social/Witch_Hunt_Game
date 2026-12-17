@@ -60,7 +60,7 @@ npx devvit whoami
 
 ## 3b. Register the app with Reddit (once per machine / app name)
 
-Playtest fails with **“Your app doesn't exist yet”** until Reddit knows the `name` in `devvit.json` (`witch-hunt`). From `packages/devvit-app`:
+Playtest fails with **“Your app doesn't exist yet”** until Reddit knows the `name` in `devvit.json` (`witch-hunt-online`). From `packages/devvit-app`:
 
 ```bash
 npm run register-app

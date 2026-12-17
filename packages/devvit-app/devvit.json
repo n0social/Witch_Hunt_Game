@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "witch-hunt",
+  "name": "witch-hunt-online",
   "marketingAssets": {
     "icon": "assets/icon.png"
   },
