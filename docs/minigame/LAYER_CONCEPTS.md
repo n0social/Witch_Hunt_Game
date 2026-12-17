@@ -4,14 +4,12 @@ Stack order matches the sketch: **Sky** (back) → **Background** graveyard deta
 
 | Layer | File | Notes |
 | --- | --- | --- |
-| Sky | `assets/minigame/layers/graveyard-sky-moon-right.jpg` | Stars across the sky, **moon at the far right**, no clouds. Same illustrated style as the role roster. |
+| Sky | `assets/minigame/layers/graveyard-sky-8bit-moon-right.jpg` | Stars, **moon at the far right**, no clouds. Matches the **teen sprite sheet** look. |
 | Background | `assets/minigame/layers/graveyard-layer-background.jpg` | Distant graves, trees, mausoleum; sits behind the walk |
 | Ground, solid | `assets/minigame/layers/graveyard-layer-ground-solid.jpg` | Continuous dirt floor, **no holes** |
 | Ground, pits | `assets/minigame/layers/graveyard-layer-ground-pits.jpg` | Dirt with **full black pits**. Falling in is game over. |
 
-Style matches the **Witch Hunt role roster**: outlined colonial dark-fantasy illustration, not a separate painterly or 8-bit look.
-
-Transparent props (magenta keyed out) live in `assets/minigame/props/`:
+The props to use with the minigame match the **high-school sitting sprite sheet** (chunky outlined sprites). Transparent PNGs are in `assets/minigame/props-8bit/`:
 
 | Prop | File |
 | --- | --- |
