@@ -9,7 +9,6 @@ type Props = {
   displayName: string;
   loading: boolean;
   error: string | null;
-  onDisplayNameChange: (value: string) => void;
   onJoin: () => void;
 };
 
@@ -18,7 +17,6 @@ export function GameArrivalScreen({
   displayName,
   loading,
   error,
-  onDisplayNameChange,
   onJoin,
 }: Props) {
   const parsed = validateDisplayName(displayName.trim());
@@ -27,23 +25,13 @@ export function GameArrivalScreen({
   return (
     <section className="devvit-screen devvit-screen--arrival" aria-label="Join circle">
       <p className="devvit-screen-kicker">This post · {init.seatsFilled} / {init.seatsMax} seats</p>
-      <h2 className="devvit-screen-title">Take your seat</h2>
+      <h2 className="devvit-screen-title">Take a seat</h2>
       <p className="muted devvit-screen-lead">
-        Pick a display name, then join this circle. In-game board and chat appear after you sit down.
+        Playing as <strong>{displayName}</strong>. Change your name in Settings, then take a seat in
+        this post&apos;s circle (not the website lobby list).
       </p>
 
       <DevvitPanel>
-        <label className="devvit-field">
-          <span className="devvit-field-label">Display name</span>
-          <input
-            className="display-name devvit-field-input"
-            value={displayName}
-            maxLength={20}
-            autoComplete="nickname"
-            spellCheck={false}
-            onChange={(e) => onDisplayNameChange(e.target.value)}
-          />
-        </label>
         {nameHint && (
           <p className="settings-name-error" role="alert">
             {nameHint}

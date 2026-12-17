@@ -43,9 +43,15 @@ function bundleEntry(name) {
 }
 
 function readStyles() {
-  const cssPath = join(dist, "match-audio.css");
-  if (!existsSync(cssPath)) return "";
-  return readFileSync(cssPath, "utf8");
+  const candidates = ["mount-shell.css", "match-audio.css", "witch-hunt.css"];
+  for (const name of candidates) {
+    const cssPath = join(dist, name);
+    if (existsSync(cssPath)) return readFileSync(cssPath, "utf8");
+  }
+  for (const name of readdirSync(dist)) {
+    if (name.endsWith(".css")) return readFileSync(join(dist, name), "utf8");
+  }
+  return "";
 }
 
 function patchHtml(htmlName, scriptBase) {

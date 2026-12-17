@@ -25,9 +25,12 @@ import type {
 import { handlePostChat, handleReadChat } from "../core/match-chat-facade.js";
 import {
   fetchWebGlobalChatHistory,
+  isWebGlobalChatBridgeHealthy,
   isWebGlobalChatEnabled,
   postWebGlobalChat,
 } from "../core/web-global-chat.js";
+import { buildLobbyOrEnginePrivateResponse } from "../core/lobby-private-envelope.js";
+import { fillPlaytestBotSeats } from "../core/playtest-bot-fill.js";
 import { joinLobbySeat, readLobbySnapshot } from "../core/lobby-store.js";
 import { buildMatchStateResponse } from "../core/match-state.js";
 import {
@@ -101,8 +104,13 @@ api.get("/global/chat", async (c) => {
   const limited = await enforceUserRateLimit(c, "match_msg", context.userId ?? "anon", context.postId ?? "global-read");
   if (limited) return limited;
   const lines = await fetchWebGlobalChatHistory();
-  playtestServerLog("global_chat.history", { lineCount: lines.length });
-  return c.json<GlobalChatHistoryResponse>({ type: "global_chat_history", lines });
+  const bridgeOk = isWebGlobalChatBridgeHealthy();
+  playtestServerLog("global_chat.history", { lineCount: lines.length, bridgeOk });
+  return c.json<GlobalChatHistoryResponse>({
+    type: "global_chat_history",
+    lines,
+    bridgeOk: isWebGlobalChatEnabled() ? bridgeOk : false,
+  });
 });
 
 api.post("/global/chat", async (c) => {
@@ -295,6 +303,13 @@ api.post("/match/ready", async (c) => {
   const parsed = await readBoundedJsonBody(c);
   if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
 
+  const botsAdded = await fillPlaytestBotSeats(postId);
+  if (botsAdded > 0) {
+    await trySealLobby(postId);
+    await broadcastMatchState(postId);
+    playtestServerLog("lobby.playtest_bots", { added: botsAdded, postId });
+  }
+
   const { ok, message } = await mutateEngine(postId, (engine) => {
     if (engine.state.phase !== "lobby") {
       return true;
@@ -311,6 +326,11 @@ api.post("/match/ready", async (c) => {
   });
 
   if (!ok) {
+    const fallback = await getEngineWithTimerAdvance(postId);
+    if (fallback && fallback.state.phase !== "lobby") {
+      playtestServerLog("match.ready", { ok: true, postId, note: "already_in_match" });
+      return c.json<MatchReadyResponse>({ type: "match_ready", ok: true });
+    }
     playtestServerError("match.ready", { ok: false, message: message ?? "ready_failed" });
     return c.json<ApiError>({ status: "error", message: message ?? "ready_failed" }, 400);
   }
@@ -324,12 +344,11 @@ api.get("/match/private", async (c) => {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
 
-  const engine = await getEngineWithTimerAdvance(postId);
-  if (!engine) {
-    return c.json<ApiError>({ status: "error", message: "No match engine for this post" }, 404);
+  const priv = await buildLobbyOrEnginePrivateResponse(postId, userId);
+  if (!priv) {
+    return c.json<ApiError>({ status: "error", message: "Not seated in this circle" }, 404);
   }
-
-  return c.json(toMatchPrivateResponse(postId, buildPrivateStateForUser(engine, userId)));
+  return c.json(priv);
 });
 
 api.post("/match/action", async (c) => {

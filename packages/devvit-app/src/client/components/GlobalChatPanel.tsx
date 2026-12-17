@@ -28,9 +28,7 @@ export function GlobalChatPanel({
   return (
     <section className="devvit-global-chat" aria-label="Global chat">
       <h2 className="devvit-global-chat-title pixel-text">Global chat</h2>
-      <p className="muted devvit-global-chat-hint">
-        Same room as witchhunt.duckdns.org — bridged through Devvit server.
-      </p>
+      <p className="muted devvit-global-chat-hint">Same room as the website when the bridge is approved.</p>
       {error && <p className="muted devvit-global-chat-error">{error}</p>}
       <ul ref={logRef} className="devvit-chat-log chat-scroll pixel-text">
         {lines.map((line) => (

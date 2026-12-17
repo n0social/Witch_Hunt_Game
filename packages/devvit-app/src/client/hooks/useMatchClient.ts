@@ -72,16 +72,21 @@ export function useMatchClient(transport: MatchTransport) {
       try {
         const session = await transport.initSession?.();
         if (cancelled) return;
-        const publicSnap = (await transport.fetchPublicState?.()) ?? null;
+        const [publicSnap, privateSnap] = await Promise.all([
+          transport.fetchPublicState?.() ?? null,
+          transport.fetchPrivateState?.() ?? null,
+        ]);
         if (cancelled) return;
+        const seated = privateSnap?.seatIndex != null;
         setState((s) => ({
           ...s,
           loading: false,
+          joined: seated || s.joined,
           displayName: session?.displayName ?? s.displayName,
           channelId: session?.postId ?? session?.matchId ?? null,
           view: {
             public: publicSnap,
-            private: s.view.private,
+            private: privateSnap ?? s.view.private,
           },
         }));
       } catch (e) {
@@ -172,25 +177,31 @@ export function useMatchClient(transport: MatchTransport) {
   }, [state.displayName, transport, refreshChat]);
 
   const ready = useCallback(async () => {
-    const res = await transport.sendReady();
-    if (!res.ok && res.reason !== "not_supported") {
-      playtestDebugWarn("match.ready.fail", { reason: res.reason, code: res.code });
-      setState((s) => ({
-        ...s,
-        error:
-          res.reason === "disconnected" ? "Could not signal ready" : s.error,
-      }));
-    } else if (res.ok) {
-      const publicSnap = (await transport.fetchPublicState?.()) ?? null;
-      playtestDebug("match.ready.ok", {
-        phase: publicSnap?.phase,
-        readyCount: publicSnap?.lobby.readyCount,
-      });
-      setState((s) => ({
-        ...s,
-        view: { ...s.view, public: publicSnap ?? s.view.public },
-      }));
-    }
+      const res = await transport.sendReady();
+      if (!res.ok && res.reason !== "not_supported") {
+        playtestDebugWarn("match.ready.fail", { reason: res.reason, code: res.code });
+        setState((s) => ({
+          ...s,
+          error:
+            res.reason === "disconnected" ? "Could not signal ready" : s.error,
+        }));
+      } else if (res.ok) {
+        const [publicSnap, privateSnap] = await Promise.all([
+          transport.fetchPublicState?.() ?? null,
+          transport.fetchPrivateState?.() ?? null,
+        ]);
+        playtestDebug("match.ready.ok", {
+          phase: publicSnap?.phase,
+          readyCount: publicSnap?.lobby.readyCount,
+        });
+        setState((s) => ({
+          ...s,
+          view: {
+            public: publicSnap ?? s.view.public,
+            private: privateSnap ?? s.view.private,
+          },
+        }));
+      }
     return res;
   }, [transport]);
 

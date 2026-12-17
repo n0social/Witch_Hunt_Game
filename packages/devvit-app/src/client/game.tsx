@@ -18,7 +18,7 @@ import { useGlobalChat } from "./hooks/useGlobalChat.js";
 import { useAbilityArm } from "./hooks/useAbilityArm.js";
 import { usePhaseCountdown } from "./hooks/usePhaseCountdown.js";
 import { useWitchHuntSession } from "./hooks/useWitchHuntSession.js";
-import { isAudioMuted, setAudioMuted } from "./match-audio.js";
+import { DevvitSettingsDialog } from "./components/DevvitSettingsDialog.js";
 import { GameArrivalScreen } from "./screens/GameArrivalScreen.js";
 import { GameLobbyScreen } from "./screens/GameLobbyScreen.js";
 import { GameMatchScreen } from "./screens/GameMatchScreen.js";
@@ -37,6 +37,7 @@ function flowFromSession(
   if (loading && !init) return "loading";
   if (!init) return "loading";
   if (!joined) return "arrival";
+  if (joined && match && !privateState) return "loading";
   if (match && privateState && match.phase !== "lobby") return "match";
   if (joined && match && privateState) return "lobby";
   return "arrival";
@@ -63,8 +64,6 @@ function Game() {
 
   const [chatDraft, setChatDraft] = useState("");
   const [globalDraft, setGlobalDraft] = useState("");
-  const [muted, setMuted] = useState(isAudioMuted);
-
   const globalChatEnabled = Boolean(init?.globalChatAvailable);
   const globalChat = useGlobalChat(globalChatEnabled, displayName);
   const canGlobalChat = validateDisplayName(displayName.trim()).ok;
@@ -132,19 +131,7 @@ function Game() {
         <div className="plaque devvit-flow-plaque">
           <h1 className="title">WITCH HUNT ONLINE</h1>
         </div>
-        <button
-          type="button"
-          className="kit-btn kit-btn--compact devvit-mute-btn"
-          aria-pressed={muted}
-          title={muted ? "Unmute sounds" : "Mute sounds"}
-          onClick={() => {
-            const next = !muted;
-            setAudioMuted(next);
-            setMuted(next);
-          }}
-        >
-          {muted ? "Sound off" : "Sound on"}
-        </button>
+        <DevvitSettingsDialog displayName={displayName} onDisplayNameChange={setDisplayName} />
       </header>
 
       {flow === "loading" && <p className="muted devvit-flow-loading">Summoning the circle…</p>}
@@ -155,7 +142,6 @@ function Game() {
           displayName={displayName}
           loading={loading}
           error={error}
-          onDisplayNameChange={setDisplayName}
           onJoin={() => void join()}
         />
       )}

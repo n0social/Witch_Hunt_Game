@@ -42,14 +42,14 @@ export function GameLobbyScreen({
   onLeave,
 }: Props) {
   return (
-    <section className="devvit-screen devvit-screen--lobby" aria-label="Lobby">
+    <section className="devvit-screen devvit-screen--lobby" aria-label="Circle">
       <p className="devvit-screen-kicker">
-        Lobby · {match.lobby.fillCount} / {seatsMax} seated · {readyCount} ready
+        This circle · {match.lobby.fillCount} / {seatsMax} seated · {readyCount} ready
       </p>
-      <h2 className="devvit-screen-title">The circle gathers</h2>
+      <h2 className="devvit-screen-title">Pick your seat</h2>
       <p className="muted devvit-screen-lead">
-        Playing as <strong className="devvit-accent-name">{displayName}</strong>. Ready up when your
-        seat is set.
+        You are <strong className="devvit-accent-name">{displayName}</strong>. Tap{" "}
+        <strong>Ready</strong> to fill empty seats with travelers and start the match (playtest).
       </p>
 
       <SeatRing
@@ -72,7 +72,7 @@ export function GameLobbyScreen({
             onReady();
           }}
         >
-          Ready ({readyCount}/{seatsMax})
+          Ready
         </button>
         <button type="button" className="kit-btn kit-btn--compact" onClick={() => {
           playMenuClick();
@@ -82,9 +82,12 @@ export function GameLobbyScreen({
         </button>
       </div>
 
-      {globalChatEnabled && (
+      {globalChatEnabled && globalChat.error && (
+        <p className="muted devvit-global-chat-bridge-hint">{globalChat.error}</p>
+      )}
+      {globalChatEnabled && !globalChat.error && (
         <details className="devvit-optional-block">
-          <summary className="devvit-optional-summary">Global chat (website bridge)</summary>
+          <summary className="devvit-optional-summary">Global chat</summary>
           <GlobalChatPanel
             lines={globalChat.lines}
             draft={globalChat.draft}

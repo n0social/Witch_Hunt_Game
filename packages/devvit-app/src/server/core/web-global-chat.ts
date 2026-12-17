@@ -10,6 +10,8 @@ import {
 const DEFAULT_WEB_ORIGIN = "https://witchhunt.duckdns.org";
 const SESSION_TTL_SEC = 50 * 60;
 
+let lastBridgeHealthy = true;
+
 type WebSessionCache = {
   sessionToken: string;
   playerId: string;
@@ -24,6 +26,11 @@ function webOrigin(): string | null {
 
 export function isWebGlobalChatEnabled(): boolean {
   return webOrigin() !== null;
+}
+
+/** False after Reddit PERMISSION_DENIED or other bridge failure on last history fetch. */
+export function isWebGlobalChatBridgeHealthy(): boolean {
+  return lastBridgeHealthy;
 }
 
 function sessionRedisKey(userId: string): string {
@@ -113,11 +120,16 @@ export async function fetchWebGlobalChatHistory(): Promise<ChatLineMessage[]> {
   if (!origin) return [];
   try {
     const res = await fetch(`${origin}/api/chat/universal`);
-    if (!res.ok) return [];
+    if (!res.ok) {
+      lastBridgeHealthy = false;
+      return [];
+    }
     const body = (await res.json()) as { lines?: ChatLineMessage[] };
+    lastBridgeHealthy = true;
     return Array.isArray(body.lines) ? filterPublicChatLines(body.lines) : [];
   } catch (e) {
     const message = formatWebFetchError(e);
+    lastBridgeHealthy = message.includes("PERMISSION_DENIED") || message.includes("not allowed");
     playtestServerError("global_chat.bridge.history", { message });
     console.warn("[global-chat] history fetch failed:", message);
     return [];

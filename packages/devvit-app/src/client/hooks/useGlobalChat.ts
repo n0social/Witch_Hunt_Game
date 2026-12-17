@@ -19,6 +19,7 @@ function mergeLines(prev: ChatLineMessage[], incoming: ChatLineMessage[]): ChatL
 export function useGlobalChat(enabled: boolean, displayName: string) {
   const [lines, setLines] = useState<ChatLineMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [bridgeOk, setBridgeOk] = useState(true);
   const [sending, setSending] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastPollCount = useRef(-1);
@@ -37,9 +38,19 @@ export function useGlobalChat(enabled: boolean, displayName: string) {
         playtestDebug("global_chat.poll.ok", { lineCount: count });
         lastPollCount.current = count;
       }
-      if (body.type === "global_chat_history" && body.lines?.length) {
-        const visible = filterPublicChatLines(body.lines);
-        if (visible.length) setLines((prev) => mergeLines(prev, visible));
+      if (body.type === "global_chat_history") {
+        if (body.bridgeOk === false) {
+          setBridgeOk(false);
+          setError(
+            "Global chat bridge pending Reddit domain approval — in-post chat still works after the match starts."
+          );
+        } else {
+          setBridgeOk(true);
+        }
+        if (body.lines?.length) {
+          const visible = filterPublicChatLines(body.lines);
+          if (visible.length) setLines((prev) => mergeLines(prev, visible));
+        }
       }
     } catch (e) {
       playtestDebugError("global_chat.poll.fail", {
@@ -103,5 +114,5 @@ export function useGlobalChat(enabled: boolean, displayName: string) {
     [displayName, enabled, refresh]
   );
 
-  return { lines, error, sending, send, refresh };
+  return { lines, error, sending, send, refresh, bridgeOk };
 }

@@ -29,6 +29,8 @@ export type InitResponse = {
 export type GlobalChatHistoryResponse = {
   type: "global_chat_history";
   lines: ChatLineMessage[];
+  /** False when Reddit has not approved outbound fetch to the website domain yet. */
+  bridgeOk?: boolean;
 };
 
 export type GlobalChatRequest = { text: string; displayName: string };
