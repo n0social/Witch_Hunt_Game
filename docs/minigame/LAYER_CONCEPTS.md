@@ -4,9 +4,10 @@ Stack order matches the sketch: **Sky** (back) → **Background** graveyard deta
 
 | Layer | File | Notes |
 | --- | --- | --- |
-| Sky | `assets/minigame/layers/graveyard-layer-sky.jpg` | Dark night, **no moon** |
+| Sky | `assets/minigame/layers/graveyard-layer-sky-stars.jpg` | Wide night sky, **more stars**, **no moon**. Stretch across the view. |
 | Background | `assets/minigame/layers/graveyard-layer-background.jpg` | Distant graves, trees, mausoleum; sits behind the walk |
-| Foreground | `assets/minigame/layers/graveyard-layer-foreground.jpg` | Dirt floor with **gaps to jump**; black areas become transparent in-engine |
+| Ground, solid | `assets/minigame/layers/graveyard-layer-ground-solid.jpg` | Continuous dirt floor, **no holes** |
+| Ground, pits | `assets/minigame/layers/graveyard-layer-ground-pits.jpg` | Dirt with **full black pits**. Falling in is game over. |
 
 Style is painted **32/64-bit**, not 8-bit tiles. These are **concept stills** for one screen width. The full level repeats or extends the same layers as longer strips.
 
