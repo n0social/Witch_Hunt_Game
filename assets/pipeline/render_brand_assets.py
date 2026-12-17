@@ -103,7 +103,7 @@ def main():
     scale = 2
     line_h = 7 * scale
     gap = 3
-    title_lines = ["WITCH", "HUNT", "ONLINE"]
+    title_lines = ["WITCH HUNT", "ONLINE"]
     block_h = len(title_lines) * line_h + (len(title_lines) - 1) * gap
     max_tw = max(_text_width(line, scale) for line in title_lines)
     logo = _board(max_tw + 72, block_h + 36)
