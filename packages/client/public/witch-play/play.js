@@ -1,9 +1,9 @@
 const canvas = document.getElementById("view");
 const ctx = canvas.getContext("2d");
 
-const GROUND = 460;
-const DISPLAY_H = 280;
-const MOVE = 150;
+const GROUND = 430;
+const DISPLAY_H = 132;
+const MOVE = 96;
 
 const keys = new Set();
 let facing = 1;
