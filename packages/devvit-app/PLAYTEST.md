@@ -96,13 +96,32 @@ In Reddit:
 
 1. **Find the game post** on r/PlayWitchHuntOnline (title: *Witch Hunt Online — join the circle*).
    - First install creates one automatically.
-   - Each playtest upload runs **onAppUpgrade**: if that post was **deleted**, a new one is created on the next `Updating… Success!` save.
-   - Or create anytime: sub **⋯** mod menu → **Create Witch Hunt Online post** (moderators only).
+   - If that post was **deleted**, mod menu → **Create Witch Hunt Online post** recreates it and opens the post (moderators only).
 2. Open that **custom post** → splash (title + **Enter the circle**). The `?playtest=…` sub URL alone is not a game post.
 3. **Enter the circle** → expanded game.
 4. Exercise: display name, global chat bridge, take seat, lobby chat, ready, match flow.
 
 If the embed is grey after upload: confirm CMD still says playtest is connected, `git pull` + rebuild, then create a **new** post (older posts keep old server snapshot).
+
+### `Failed to prepare deployment for upgrade check`
+
+Usually a Devvit CLI ↔ Reddit install mismatch (not your Vite build). From `packages/devvit-app`:
+
+```bash
+npx devvit whoami
+npm run build
+npx devvit playtest PlayWitchHuntOnline
+```
+
+If it keeps failing: stop playtest (Ctrl+C), then:
+
+```bash
+npx devvit logout
+npx devvit login
+npx devvit playtest PlayWitchHuntOnline
+```
+
+Still stuck: in [developers.reddit.com](https://developers.reddit.com) open app **witch-hunt-online** → remove the playtest install from **r/PlayWitchHuntOnline**, then run `npm run dev` again (fresh install).
 
 Optional: set default sub in `devvit.json`:
 

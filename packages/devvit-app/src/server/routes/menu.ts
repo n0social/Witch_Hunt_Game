@@ -1,16 +1,16 @@
 import type { UiResponse } from "@devvit/web/shared";
 import { context } from "@devvit/web/server";
 import { Hono } from "hono";
-import { createWitchHuntPost } from "../core/post.js";
+import { ensureWelcomePost } from "../core/welcome-post.js";
 
 export const menu = new Hono();
 
 menu.post("/post-create", async (c) => {
   try {
-    const post = await createWitchHuntPost();
+    const { id } = await ensureWelcomePost();
     return c.json<UiResponse>(
       {
-        navigateTo: `https://www.reddit.com/r/${context.subredditName}/comments/${post.id}`,
+        navigateTo: `https://www.reddit.com/r/${context.subredditName}/comments/${id}`,
       },
       200
     );

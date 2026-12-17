@@ -30,4 +30,3 @@ async function handleWelcomePostTrigger(
 }
 
 triggers.post("/on-app-install", (c) => handleWelcomePostTrigger(c, "install"));
-triggers.post("/on-app-upgrade", (c) => handleWelcomePostTrigger(c, "upgrade"));

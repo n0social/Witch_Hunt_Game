@@ -1,5 +1,4 @@
 import { context, redis, reddit } from "@devvit/web/server";
-import { T3 } from "@devvit/shared-types/tid.js";
 import { createWitchHuntPost } from "./post.js";
 
 const WELCOME_KEY_PREFIX = "wh:welcome-post:";
@@ -22,9 +21,9 @@ export async function ensureWelcomePost(): Promise<{ id: string; created: boolea
   const redisKey = welcomeKey(subredditName);
   const stored = await redis.get(redisKey);
   if (stored) {
-    const fullId = stored.startsWith("t3_") ? T3(stored) : T3(`t3_${stored}`);
+    const fullId = stored.startsWith("t3_") ? stored : `t3_${stored}`;
     try {
-      await reddit.getPostById(fullId);
+      await reddit.getPostById(fullId as `t3_${string}`);
       return { id: normalizePostId(stored), created: false };
     } catch {
       await redis.del(redisKey);
