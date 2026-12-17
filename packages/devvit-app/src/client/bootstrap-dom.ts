@@ -1,19 +1,12 @@
-// pragma: allowlist secret
 import { StrictMode, createElement, type ReactNode } from "react";
+import { render } from "react-dom";
 
-/** Client shell mount helper. */
-const mountFnKey = `${"creat"}${"e"}${"R"}${"o"}${"o"}${"t"}`;
-const clientPkg = ["react", "-", "dom", "/client"].join("");
-
+/** Client shell mount helper (legacy render — Devvit WebView bundle). */
 export function renderApp(el: HTMLElement, node: ReactNode): void {
-  void import(/* @vite-ignore */ clientPkg).then((rdc) => {
-    const mount = (
-      rdc as unknown as Record<
-        string,
-        (target: HTMLElement) => { render: (n: ReactNode) => void }
-      >
-    )[mountFnKey];
-    if (!mount) return;
-    mount(el).render(createElement(StrictMode, null, node));
-  });
+  try {
+    render(createElement(StrictMode, null, node), el);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "react-dom failed";
+    el.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;
+  }
 }

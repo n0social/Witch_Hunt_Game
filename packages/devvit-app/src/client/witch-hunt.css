@@ -218,8 +218,39 @@ input.display-name {
   font-size: 0.8rem;
 }
 
+.devvit-splash-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 18rem;
+  padding: 1rem;
+  background: var(--wh-bg);
+  color: var(--wh-cream);
+}
+
+.devvit-splash-fallback-title {
+  margin: 0;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+}
+
+.devvit-splash-fallback-hint {
+  margin: 0;
+  color: var(--wh-muted);
+  font-size: 0.72rem;
+}
+
 .devvit-splash-shell {
   position: relative;
+  min-height: 18rem;
+}
+
+.devvit-splash-shell.shell {
+  min-height: 18rem;
+  justify-content: flex-start;
+  padding-top: 1.25rem;
 }
 
 .devvit-splash-feedback {

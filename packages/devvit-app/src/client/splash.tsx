@@ -197,5 +197,10 @@ function Splash() {
 
 const shell = document.getElementById("app-mount");
 if (shell) {
-  renderApp(shell, <Splash />);
+  try {
+    renderApp(shell, <Splash />);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Could not start splash";
+    shell.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;
+  }
 }

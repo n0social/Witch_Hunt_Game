@@ -237,5 +237,10 @@ function Game() {
 
 const shell = document.getElementById("app-mount");
 if (shell) {
-  renderApp(shell, <Game />);
+  try {
+    renderApp(shell, <Game />);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Could not start game";
+    shell.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;
+  }
 }
