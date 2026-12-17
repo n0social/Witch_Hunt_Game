@@ -41,7 +41,7 @@ npx devvit whoami
 
 ## 4. Playtest on your sub
 
-Default playtest sub is **`WitchHunt`** (`r/WitchHunt`) via `devvit.json` → `dev.subreddit`. Create that community on Reddit (name has no spaces), mod it, keep it under 200 members for playtest.
+Default playtest sub is **`PlayWitchHuntOnline`** (`r/PlayWitchHuntOnline`) via `devvit.json` → `dev.subreddit`. Create that community on Reddit, mod it, keep it under 200 members for playtest.
 
 Replace `your_playtest_sub` only if you use another sub — name **without** `r/` prefix:
 

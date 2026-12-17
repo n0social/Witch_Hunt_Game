@@ -2,7 +2,7 @@
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "witch-hunt",
   "dev": {
-    "subreddit": "WitchHunt"
+    "subreddit": "PlayWitchHuntOnline"
   },
   "post": {
     "dir": "dist/client",
