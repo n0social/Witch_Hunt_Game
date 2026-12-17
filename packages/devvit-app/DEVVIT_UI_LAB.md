@@ -36,6 +36,22 @@ Fixture data lives in `preview/ui-lab-fixtures.ts` (names, seat fill, day phase)
 - No Reddit APIs, `/api/init`, or global-chat bridge (match chat uses sample lines only).
 - No guarantee that audio or `@devvit/web` hooks behave like production — use playtest for that after visual passes.
 
+## Host on the droplet (does not restart the game server)
+
+Static UI lab only — **no** `witch-hunt.service` restart, **no** full `push-production.sh`.
+
+From the top of the git clone (Cloud Agent needs deploy SSH secrets):
+
+```bash
+bash scripts/deploy/push-devvit-ui-lab.sh
+```
+
+Public URL: **https://witchhunt.duckdns.org/devvit-ui-lab/ui-lab.html** (served by Caddy from `dist-ui-lab`; live match/API stay on port 8787).
+
+## Cursor tunnel / `allowedHosts`
+
+`vite.ui-lab.config.ts` sets `server.allowedHosts: true` so `*.cursorvm.com` port previews work. Pull latest and restart `npm run ui:dev`.
+
 ## After UI changes
 
 When you are happy with the lab preview:
@@ -44,4 +60,4 @@ When you are happy with the lab preview:
 npm run dev
 ```
 
-…in `packages/devvit-app` for a real playtest post.
+…in `packages/devvit-app` for a real playtest post, or `push-devvit-ui-lab.sh` to refresh the droplet copy.

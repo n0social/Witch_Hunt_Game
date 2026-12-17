@@ -22,7 +22,8 @@
     "register-app": "npm run build && devvit init --force && npm run repair:package",
     "render-icon": "python3 ../../client/public/assets/pipeline/render_brand_assets.py --devvit-icon",
     "test:types": "tsc -p tsconfig.check.json",
-    "ui:dev": "npm run build:shared && vite --config vite.ui-lab.config.ts"
+    "ui:dev": "npm run build:shared && vite --config vite.ui-lab.config.ts",
+    "ui:build": "npm run build:shared && npm run copy:teen-sprites && vite build --config vite.ui-lab.config.ts"
   },
   "engines": {
     "node": ">=22.0.0"
