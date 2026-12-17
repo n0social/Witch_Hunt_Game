@@ -16,17 +16,22 @@ From the monorepo top level:
 
 ```bash
 npm install
-npm run build -w @witch-hunt/shared
-npm run build -w @witch-hunt/devvit-app
+npm run build:devvit              # shared + devvit-app
+npm run devvit:smoke              # build only (no devvit login)
 ```
 
 From `packages/devvit-app`:
 
 ```bash
-npm run dev          # devvit playtest (set sub in CLI prompt)
-npm run deploy       # vite build + devvit upload
-npm run launch       # deploy + devvit publish (review)
+npm run login         # devvit login (browser)
+npx devvit whoami     # verify Reddit CLI session
+npm run playtest:dry  # build only
+npm run dev -- r/YourTestSub   # devvit playtest (&lt;200-member mod sub)
+npm run deploy        # build + devvit upload
+npm run launch        # deploy + devvit publish (review)
 ```
+
+Full moderator playtest steps: [docs/deployment.md#playtest-checklist-moderators](../../docs/deployment.md#playtest-checklist-moderators).
 
 ## Layout
 
