@@ -15,7 +15,8 @@ Sidescroller teaser for **Witch Hunt Online**: one graveyard level, skill-based 
 | [GAME_DESIGN.md](./GAME_DESIGN.md) | Controls, fantasy, enemies, boss, ending, credits copy, audio mood |
 | [LEVEL_DESIGN.md](./LEVEL_DESIGN.md) | One-level layout, zones, spawn tables, boss arena, pacing (implementable numbers) |
 | [ART_AND_LEVEL_IMAGES.md](./ART_AND_LEVEL_IMAGES.md) | How to produce graveyard art: **one long image vs tiles vs hybrid** (recommended) |
-| [TILESET.md](./TILESET.md) | **32×32** tiles, connection rules, starter sheet |
+| [LEVEL_SEGMENTS.md](./LEVEL_SEGMENTS.md) | **Primary:** full images placed edge-to-edge (BG + FG) |
+| [TILESET.md](./TILESET.md) | Optional **32×32** collision / prototype sheet |
 
 ## Example level (view in browser)
 

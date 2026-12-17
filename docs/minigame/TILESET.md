@@ -1,6 +1,8 @@
-# Graveyard tileset — how tiles connect
+# Graveyard tileset (optional) — 32×32 cells
 
-Each **map cell** is **32×32 px**. You paint **one tile per cell** in a **tileset sheet** (`assets/minigame/graveyard-tileset.png`), not one huge background image.
+> **Primary art path:** [LEVEL_SEGMENTS.md](./LEVEL_SEGMENTS.md) — full-width **segment images** that stitch into background/foreground. Use this tileset only if you want a repeating ground grid or invisible collision.
+
+Each **map cell** is **32×32 px**. You paint **one tile per cell** in a **tileset sheet** (`assets/minigame/graveyard-tileset.png`).
 
 ## Walk line (must match on every ground tile)
 

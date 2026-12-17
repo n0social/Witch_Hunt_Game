@@ -2,12 +2,13 @@
 
 Answer to: **one long horizontal image vs separate images pieced together?**
 
-**Short answer:** Do **not** paint the whole level as a single giant PNG and scroll it as the gameplay floor. Use a **hybrid**:
+**Short answer (team direction):** Use **wide segment images** placed **whole** at `worldX` — background strips that **stitch** left-to-right, plus **foreground** PNGs with alpha. See **[LEVEL_SEGMENTS.md](./LEVEL_SEGMENTS.md)**. Optional hidden collision data; characters stay separate sprites.
 
-1. **Tileset** (32×32) for **ground collision** and repeatable dirt/path/grass-edge.  
-2. **Several wide chunk images** (parallax + unique set dressing).  
-3. **Separate character/enemy/boss sprites** (you’re already planning these).  
-4. **Optional small decor sprites** (tombstones, trees, fence posts) placed from level data.
+Legacy hybrid notes below still apply if you split BG/FG further:
+
+1. **Several wide chunk images** (1024×480 typical) per zone — **primary look**.  
+2. **Foreground** props as full images, not a tile grid.  
+3. **Optional 32×32 tileset** only for invisible collision ([TILESET.md](./TILESET.md)).
 
 That gives a cohesive **32-bit graveyard** look without an unmaintainable 15,000×480 PSD, and it fits **Devvit’s ~32 MB bundle** limit.
 

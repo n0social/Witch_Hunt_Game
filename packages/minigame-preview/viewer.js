@@ -34,7 +34,10 @@ const PAL = {
 let LEVEL;
 let MANIFEST = null;
 let TILESET_IMG = null;
-let useTileset = true;
+let SEGMENTS = null;
+const segmentImgs = new Map();
+/** @type {"segments" | "tiles" | "blocks"} */
+let artMode = "segments";
 
 function inRange(x, a, b) {
   return x >= a && x <= b;
@@ -129,6 +132,36 @@ function drawTileColumn(ctx, tileX, cameraX) {
   drawRect(ctx, x, row * TILE + 4, TILE, TILE - 4, grass);
   if (!boss && row < LEVEL.groundRow) {
     drawRect(ctx, x, row * TILE, TILE, TILE, PAL.platform);
+  }
+}
+
+function drawSegmentBackground(ctx, cameraX) {
+  if (!SEGMENTS) return;
+  const scaleY = VIEW_H / SEGMENTS.segmentHeight;
+  for (const seg of SEGMENTS.background) {
+    const img = segmentImgs.get(seg.src);
+    if (!img) continue;
+    const x = seg.worldX - cameraX;
+    const dw = seg.width ?? img.width;
+    const dh = (seg.height ?? img.height) * scaleY;
+    if (x + dw < 0 || x > VIEW_W) continue;
+    ctx.drawImage(img, 0, 0, img.width, img.height, x, 0, dw, dh);
+  }
+}
+
+function drawSegmentForeground(ctx, cameraX) {
+  if (!SEGMENTS) return;
+  const scaleY = VIEW_H / SEGMENTS.segmentHeight;
+  const groundScreenY = SEGMENTS.groundLineY * scaleY;
+  for (const fg of SEGMENTS.foreground) {
+    const img = segmentImgs.get(fg.src);
+    if (!img) continue;
+    const x = fg.worldX - cameraX;
+    let y = groundScreenY;
+    if (fg.anchor === "bottom-left") y = groundScreenY - img.height * scaleY;
+    const dh = img.height * scaleY;
+    const dw = img.width * scaleY;
+    ctx.drawImage(img, 0, 0, img.width, img.height, x, y, dw, dh);
   }
 }
 
@@ -243,10 +276,26 @@ function drawCheckpoint(ctx, tileX, cameraX) {
 
 function renderScene(ctx, cameraX, playerTileX) {
   ctx.imageSmoothingEnabled = false;
+
+  if (artMode === "segments" && SEGMENTS) {
+    drawSegmentBackground(ctx, cameraX);
+    for (const cp of LEVEL.checkpoints) drawCheckpoint(ctx, cp, cameraX);
+    for (const s of LEVEL.spawns) drawEnemy(ctx, s.tileX, s.type, cameraX);
+    drawDemon(ctx, cameraX);
+    drawWitch(ctx, playerTileX, cameraX);
+    drawSegmentForeground(ctx, cameraX);
+    drawZoneLabels(ctx, cameraX);
+    return;
+  }
+
   drawParallax(ctx, cameraX);
+  const useTiles = artMode === "tiles";
+  const prev = useTileset;
+  useTileset = useTiles;
   for (let tx = 0; tx < LEVEL.widthTiles; tx++) {
     drawTileColumn(ctx, tx, cameraX);
   }
+  useTileset = prev;
   for (const cp of LEVEL.checkpoints) drawCheckpoint(ctx, cp, cameraX);
   drawDecor(ctx, cameraX);
   for (const s of LEVEL.spawns) drawEnemy(ctx, s.tileX, s.type, cameraX);
@@ -285,32 +334,53 @@ function drawMinimap(mctx, cameraX, playerTileX) {
   mctx.strokeRect(vx0, 0, vw, mh);
 }
 
+async function loadImage(url) {
+  const img = new Image();
+  img.src = url;
+  await new Promise((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error(`failed ${url}`));
+  });
+  return img;
+}
+
 async function loadTileset() {
   try {
     const manRes = await fetch(new URL("./assets/tileset-manifest.json", import.meta.url));
     MANIFEST = await manRes.json();
-    TILESET_IMG = new Image();
-    TILESET_IMG.src = new URL("./assets/graveyard-tileset.png", import.meta.url).href;
-    await new Promise((resolve, reject) => {
-      TILESET_IMG.onload = () => resolve();
-      TILESET_IMG.onerror = () => reject(new Error("tileset load failed"));
-    });
+    TILESET_IMG = await loadImage(new URL("./assets/graveyard-tileset.png", import.meta.url).href);
   } catch {
     MANIFEST = null;
     TILESET_IMG = null;
-    useTileset = false;
+  }
+}
+
+async function loadSegments() {
+  try {
+    const res = await fetch(new URL("./assets/level-01-segments.json", import.meta.url));
+    SEGMENTS = await res.json();
+    const urls = new Set();
+    for (const s of SEGMENTS.background) urls.add(s.src);
+    for (const f of SEGMENTS.foreground) urls.add(f.src);
+    for (const src of urls) {
+      segmentImgs.set(src, await loadImage(new URL(`./assets/${src}`, import.meta.url).href));
+    }
+  } catch {
+    SEGMENTS = null;
+    segmentImgs.clear();
+    artMode = "blocks";
   }
 }
 
 export async function mountLevelPreview(mountNode) {
   const res = await fetch(new URL("./level-01.json", import.meta.url));
   LEVEL = await res.json();
-  await loadTileset();
+  await Promise.all([loadTileset(), loadSegments()]);
 
   mountNode.innerHTML = `
     <div class="mgpv-shell">
       <header class="mgpv-header pixel-text">
-        <strong>Graveyard Run</strong> — example level (placeholder pixels, 32×32 tiles)
+        <strong>Graveyard Run</strong> — stitched segment images (BG + FG) over layout data
       </header>
       <canvas class="mgpv-canvas" width="${VIEW_W}" height="${VIEW_H}" aria-label="Level preview"></canvas>
       <canvas class="mgpv-minimap" width="360" height="24" aria-label="Minimap"></canvas>
@@ -318,7 +388,13 @@ export async function mountLevelPreview(mountNode) {
         <label>Scroll <input type="range" class="mgpv-slider" min="0" max="${LEVEL.widthTiles * TILE - VIEW_W}" value="0" /></label>
         <span class="mgpv-hint">A/D or ←/→ · tile <span class="mgpv-tile">0</span></span>
         <button type="button" class="mgpv-btn">Auto-scroll</button>
-        <label class="mgpv-tileset-toggle"><input type="checkbox" class="mgpv-use-tileset" checked /> Pixel tileset</label>
+        <label>Art
+          <select class="mgpv-art-mode">
+            <option value="segments" selected>Segment images (BG + FG)</option>
+            <option value="tiles">32px tileset</option>
+            <option value="blocks">Layout blocks only</option>
+          </select>
+        </label>
       </div>
     </div>
   `;
@@ -330,14 +406,15 @@ export async function mountLevelPreview(mountNode) {
   const slider = mountNode.querySelector(".mgpv-slider");
   const tileEl = mountNode.querySelector(".mgpv-tile");
   const autoBtn = mountNode.querySelector(".mgpv-btn");
-  const tilesetToggle = mountNode.querySelector(".mgpv-use-tileset");
-  if (tilesetToggle && !TILESET_IMG) {
-    tilesetToggle.checked = false;
-    tilesetToggle.disabled = true;
-    useTileset = false;
+  const artSelect = mountNode.querySelector(".mgpv-art-mode");
+  if (!SEGMENTS) {
+    artMode = TILESET_IMG ? "tiles" : "blocks";
+    artSelect.value = artMode;
+    const segOpt = artSelect.querySelector('option[value="segments"]');
+    if (segOpt) segOpt.disabled = true;
   }
-  tilesetToggle?.addEventListener("change", () => {
-    useTileset = Boolean(tilesetToggle.checked);
+  artSelect?.addEventListener("change", () => {
+    artMode = artSelect.value;
   });
 
   let cameraX = 0;
