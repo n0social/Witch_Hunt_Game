@@ -10,11 +10,11 @@
     "copy:teen-sprites": "node scripts/copy-teen-day-sprites.mjs",
     "playtest:dry": "npm run build",
     "build:devvit": "npm --prefix ../.. run build:devvit",
-    "dev": "npm run copy:teen-sprites && devvit playtest",
+    "dev": "npm run build && devvit playtest",
     "deploy": "npm run build && devvit upload",
     "launch": "npm run deploy && devvit publish",
     "login": "devvit login",
-    "register-app": "devvit init --force",
+    "register-app": "npm run build && devvit init --force",
     "test:types": "tsc -p tsconfig.check.json"
   },
   "engines": {

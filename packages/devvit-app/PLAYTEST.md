@@ -69,7 +69,9 @@ cd packages\devvit-app
 npx devvit init --force
 ```
 
-Or `npm run register-app`. Complete any browser prompts. Then run `npm run dev` again.
+Or `npm run register-app` (runs **build first**, then `devvit init --force`). Complete any browser prompts.
+
+If `init` says splash.html / game.html are missing, run `npm run build` once, then `npm run register-app` again.
 
 ## 4. Playtest on your sub
 
