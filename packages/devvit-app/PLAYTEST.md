@@ -94,8 +94,11 @@ This uploads a dev build to that sub and watches for changes.
 
 In Reddit:
 
-1. Open the sub → use mod menu **Create Witch Hunt Online post** (or install flow from README).
-2. Open that **custom post** → you should see the splash (title + **Enter the circle**). Open only the sub feed URL if you have not created a post yet.
+1. **Find the game post** on r/PlayWitchHuntOnline (title: *Witch Hunt Online — join the circle*).
+   - First install creates one automatically.
+   - Each playtest upload runs **onAppUpgrade**: if that post was **deleted**, a new one is created on the next `Updating… Success!` save.
+   - Or create anytime: sub **⋯** mod menu → **Create Witch Hunt Online post** (moderators only).
+2. Open that **custom post** → splash (title + **Enter the circle**). The `?playtest=…` sub URL alone is not a game post.
 3. **Enter the circle** → expanded game.
 4. Exercise: display name, global chat bridge, take seat, lobby chat, ready, match flow.
 

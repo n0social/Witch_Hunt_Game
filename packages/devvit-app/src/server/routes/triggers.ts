@@ -1,26 +1,33 @@
 import type { TriggerResponse } from "@devvit/web/shared";
 import { context } from "@devvit/web/server";
 import { Hono } from "hono";
-import { createWitchHuntPost } from "../core/post.js";
+import { ensureWelcomePost } from "../core/welcome-post.js";
 
 export const triggers = new Hono();
 
-triggers.post("/on-app-install", async (c) => {
+async function handleWelcomePostTrigger(
+  c: { json: (body: TriggerResponse, status: number) => Response },
+  label: string
+): Promise<Response> {
   try {
-    const post = await createWitchHuntPost();
-    const input = await c.req.json().catch(() => ({ type: "onAppInstall" }));
+    const { id, created } = await ensureWelcomePost();
     return c.json<TriggerResponse>(
       {
         status: "success",
-        message: `Witch Hunt Online post created in r/${context.subredditName} (${post.id}, ${input.type ?? "install"})`,
+        message: created
+          ? `Witch Hunt Online post created in r/${context.subredditName} (${id}, ${label})`
+          : `Welcome post ready in r/${context.subredditName} (${id}, ${label})`,
       },
       200
     );
   } catch (error) {
-    console.error("on-app-install failed", error);
+    console.error(`welcome post (${label}) failed`, error);
     return c.json<TriggerResponse>(
-      { status: "error", message: "Failed to create initial post" },
+      { status: "error", message: "Failed to ensure Witch Hunt Online post" },
       400
     );
   }
-});
+}
+
+triggers.post("/on-app-install", (c) => handleWelcomePostTrigger(c, "install"));
+triggers.post("/on-app-upgrade", (c) => handleWelcomePostTrigger(c, "upgrade"));

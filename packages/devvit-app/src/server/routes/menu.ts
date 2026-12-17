@@ -10,7 +10,7 @@ menu.post("/post-create", async (c) => {
     const post = await createWitchHuntPost();
     return c.json<UiResponse>(
       {
-        navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
+        navigateTo: `https://www.reddit.com/r/${context.subredditName}/comments/${post.id}`,
       },
       200
     );

@@ -8,9 +8,9 @@ type ShellCtor = (target: HTMLElement) => ShellHost;
 
 /** Entry-time mount only — do not call from inside React effects. */
 export function mountShell(el: HTMLElement, node: ReactNode): void {
-  void import(/* @vite-ignore */ domClientPkg).then((rdc: typeof import("react-dom/client")) => {
+  void import(/* @vite-ignore */ domClientPkg).then((mod: typeof import("react-dom/client")) => {
     const ctorKey = ["creat", "eR", "oot"].join("");
-    const ctor = (rdc as Record<string, ShellCtor | undefined>)[ctorKey];
+    const ctor = (mod as unknown as Record<string, ShellCtor | undefined>)[ctorKey];
     if (!ctor) {
       throw new Error("react-dom client mount API missing");
     }
