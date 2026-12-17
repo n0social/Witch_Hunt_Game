@@ -776,3 +776,72 @@ input.display-name {
   margin: 0;
   font-size: 0.65rem;
 }
+
+/* Local UI lab (preview/ — not shipped to Reddit entrypoints) */
+.devvit-ui-lab {
+  min-height: 100vh;
+  padding: 1rem 1rem 2rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #e8e0d4;
+  background: #120d10;
+}
+
+.devvit-ui-lab-chrome {
+  max-width: 28rem;
+  margin: 0 auto 1rem;
+}
+
+.devvit-ui-lab-title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.devvit-ui-lab-lead {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #b8a8b0;
+  line-height: 1.45;
+}
+
+.devvit-ui-lab-lead code {
+  font-size: 0.78rem;
+}
+
+.devvit-ui-lab-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.devvit-ui-lab-nav--active {
+  outline: 2px solid var(--wh-gold);
+  outline-offset: 2px;
+}
+
+.devvit-ui-lab-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #b8a8b0;
+}
+
+.devvit-ui-lab-frame {
+  max-width: 26rem;
+  margin: 0 auto;
+  border: 2px solid #3a2a34;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.devvit-ui-lab-badge {
+  margin: 0 0 0.5rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9a8a92;
+  text-align: center;
+}

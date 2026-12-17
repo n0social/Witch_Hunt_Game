@@ -1,0 +1,43 @@
+# Devvit UI lab (local preview)
+
+You can **edit how the in-post UI looks** without running `devvit playtest` or a live match. The game engine and Reddit iframe are not required — only the React screens, components, and `witch-hunt.css`.
+
+## What to edit
+
+| Area | Path |
+|------|------|
+| Layout, spacing, typography, “minecraft” pixel feel | `src/client/witch-hunt.css` |
+| Splash | `src/client/splash.tsx` |
+| Arrival / lobby / match screens | `src/client/screens/*.tsx` |
+| Seat ring, chat, settings | `src/client/components/`, `SeatRing.tsx` |
+
+The full website client under `packages/client/` is separate; Devvit uses the files above.
+
+## Run the lab
+
+From the top of the git clone (after `npm install`):
+
+```bash
+cd packages/devvit-app
+npm run build:shared
+npm run ui:dev
+```
+
+Your browser opens **http://127.0.0.1:5199/ui-lab.html** with tabs for Splash, Arrival, Pick seat, and In match. **Vite hot-reloads** when you save CSS or TSX.
+
+Fixture data lives in `preview/ui-lab-fixtures.ts` (names, seat fill, day phase). Change it to stress-test layouts (long names, full ring, etc.).
+
+## What this does *not* do
+
+- No Reddit APIs, `/api/init`, or global-chat bridge (match chat uses sample lines only).
+- No guarantee that audio or `@devvit/web` hooks behave like production — use playtest for that after visual passes.
+
+## After UI changes
+
+When you are happy with the lab preview:
+
+```bash
+npm run dev
+```
+
+…in `packages/devvit-app` for a real playtest post.
