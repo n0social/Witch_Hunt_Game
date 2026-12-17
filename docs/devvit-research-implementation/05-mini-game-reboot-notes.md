@@ -2,6 +2,8 @@
 
 Sky’s direction: **wipe the slate** on the current full-table Devvit client and ship a **mini-game / ladder** on Reddit that points to the full site. This doc says what to **reuse** from the research so upload still works.
 
+**Mini-game design (Graveyard Run sidescroller):** [docs/minigame/](../minigame/) — controls, boss, level layout, art pipeline (tiles vs long image).
+
 ---
 
 ## Do not rediscover
