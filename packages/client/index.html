@@ -11,6 +11,15 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <audio
+      id="lobby-theme-audio"
+      class="lobby-theme-audio visually-hidden"
+      src="/audio/lobby-theme.mp3"
+      loop
+      preload="auto"
+      playsinline
+      autoplay
+    ></audio>
     <!-- v2 UI (docs/design/references/facebook-mafia-ui.md) -->
     <div id="shell-open-backdrop" class="shell-open-backdrop" aria-hidden="true">
       <img
@@ -379,6 +388,34 @@
       </form>
     </dialog>
 
+    <script>
+      (function () {
+        var a = document.getElementById("lobby-theme-audio");
+        if (!a) return;
+        a.volume = 0.3;
+        function mutedInStorage() {
+          try {
+            return localStorage.getItem("wh-lobby-music-muted") === "1";
+          } catch (e) {
+            return false;
+          }
+        }
+        function kick() {
+          if (mutedInStorage()) return;
+          a.muted = false;
+          var p = a.play();
+          if (p && typeof p.then === "function") {
+            p.catch(function () {
+              a.muted = true;
+              a.play().catch(function () {});
+            });
+          }
+        }
+        kick();
+        a.addEventListener("canplay", kick, { once: true });
+        window.addEventListener("load", kick, { once: true });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
