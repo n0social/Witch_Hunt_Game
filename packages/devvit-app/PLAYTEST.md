@@ -90,7 +90,13 @@ npm run dev -- your_playtest_sub
 
 This uploads a dev build to that sub and watches for changes.
 
-**Keep this terminal open.** A quick **disconnected → connected** in CMD when you refresh Reddit is normal. A **grey blank** embed usually means playtest is not running (CMD closed) or you need a **new** post after upload—not a single disconnect while CMD still shows `Playtest ready`.
+**Keep this terminal open.** A quick **disconnected → connected** in CMD when you refresh Reddit is normal.
+
+To stream **browser console errors** into CMD while debugging a blank embed, keep `npm run dev` running and open your **custom post** with `?playtest=witch-hunt-online` on the URL (the subreddit-only playtest link does **not** load the post embed). Example:
+
+`https://www.reddit.com/r/PlayWitchHuntOnline/comments/1ymqbyq/witch_hunt_join_the_circle/?playtest=witch-hunt-online`
+
+After CMD shows **connected** for that full URL, hard-refresh the post. You should see `[bundle-devvit-entries]` after each client rebuild and `default.js` ≈ **300KB** (not ~12KB with a separate `jsx-runtime.js`). A **grey blank** embed usually means playtest is not running (CMD closed) or you need a **new** post after upload—not a single disconnect while CMD still shows `Playtest ready`.
 
 In Reddit:
 
