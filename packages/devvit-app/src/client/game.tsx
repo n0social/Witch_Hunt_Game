@@ -1,8 +1,8 @@
 import "./witch-hunt.css";
 
 import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
-import { renderApp } from "./bootstrap-dom.js";
 import { useState } from "react";
+import { mountShell } from "./mount-shell.js";
 import { GlobalChatPanel } from "./components/GlobalChatPanel.js";
 import { MatchChatPanel } from "./components/MatchChatPanel.js";
 import { SeatRing } from "./SeatRing.js";
@@ -238,7 +238,7 @@ function Game() {
 const shell = document.getElementById("app-mount");
 if (shell) {
   try {
-    renderApp(shell, <Game />);
+    mountShell(shell, <Game />);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not start game";
     shell.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;

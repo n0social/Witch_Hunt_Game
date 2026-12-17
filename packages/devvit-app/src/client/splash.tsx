@@ -3,7 +3,7 @@ import "./witch-hunt.css";
 import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
 import { context, requestExpandedMode } from "@devvit/web/client";
 import { useEffect, useRef, useState } from "react";
-import { renderApp } from "./bootstrap-dom.js";
+import { mountShell } from "./mount-shell.js";
 import { displayNameErrorHint } from "./display-name-hint.js";
 import {
   readStoredDisplayName,
@@ -198,7 +198,7 @@ function Splash() {
 const shell = document.getElementById("app-mount");
 if (shell) {
   try {
-    renderApp(shell, <Splash />);
+    mountShell(shell, <Splash />);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not start splash";
     shell.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;

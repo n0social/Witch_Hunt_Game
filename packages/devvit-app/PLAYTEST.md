@@ -90,7 +90,7 @@ npm run dev -- your_playtest_sub
 
 This uploads a dev build to that sub and watches for changes.
 
-**Keep this terminal open.** If playtest **disconnects**, Reddit often shows a **grey blank** embed until you run `npm run dev` again and refresh.
+**Keep this terminal open.** A quick **disconnected → connected** in CMD when you refresh Reddit is normal. A **grey blank** embed usually means playtest is not running (CMD closed) or you need a **new** post after upload—not a single disconnect while CMD still shows `Playtest ready`.
 
 In Reddit:
 
