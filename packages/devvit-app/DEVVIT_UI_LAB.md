@@ -29,7 +29,11 @@ Keep that terminal running. If a Cursor/Grok Build **port preview** for `5199` s
 
 **On your Windows machine:** run `ui:dev` in `packages\devvit-app` locally and use `http://127.0.0.1:5199/ui-lab.html` in your browser. The cloud agent’s port preview only works while the agent has started the same command on the VM.
 
-Fixture data lives in `preview/ui-lab-fixtures.ts` (names, seat fill, day phase). Change it to stress-test layouts (long names, full ring, etc.).
+Fixture data lives in `preview/ui-lab-fixtures.ts` (names, seat fill, match phases). Use **In match → Vote (ring)** to preview the seat grid and abilities; **Discussion** matches live Devvit (chat-only rail — `panelVisible` false).
+
+**Ladder (draft)** is a separate teaser layout (`preview/LadderTeaserScreen.tsx`) aimed at CTA → the web client, not parity with `packages/client/index.html`.
+
+Pull web **ideas** (colors, kit images under `packages/client/public/ui-kit/`) into Devvit CSS/components over time; copying `main.ts` wholesale is out of scope. See `LADDER_CLIENT.md`.
 
 ## What this does *not* do
 

@@ -6,16 +6,18 @@ import { GameArrivalScreen } from "../src/client/screens/GameArrivalScreen.js";
 import { GameLobbyScreen } from "../src/client/screens/GameLobbyScreen.js";
 import { GameMatchScreen } from "../src/client/screens/GameMatchScreen.js";
 import { mountShell } from "../src/client/mount-shell.js";
+import { LadderTeaserScreen } from "./LadderTeaserScreen.js";
 import {
   LAB_CLIENT_VERSION,
   LAB_DISPLAY_NAME,
   LAB_INIT,
   LAB_LOBBY_PUBLIC,
-  LAB_MATCH_PUBLIC,
-  LAB_PRIVATE,
+  LAB_PRIVATE_DISCUSSION,
+  labMatchFixture,
+  type LabMatchPhase,
 } from "./ui-lab-fixtures.js";
 
-type LabPage = "splash" | "arrival" | "lobby" | "match";
+type LabPage = "splash" | "arrival" | "lobby" | "match" | "ladder";
 
 const noop = () => {};
 const noopSend = async () => ({ ok: true as const });
@@ -47,7 +49,9 @@ function SplashLab({ displayName }: { displayName: string }) {
 }
 
 function UiLabApp() {
-  const [page, setPage] = useState<LabPage>("lobby");
+  const [page, setPage] = useState<LabPage>("ladder");
+  const [matchPhase, setMatchPhase] = useState<LabMatchPhase>("vote");
+  const [frameWidth, setFrameWidth] = useState(390);
   const [displayName, setDisplayName] = useState(LAB_DISPLAY_NAME);
   const [chatDraft, setChatDraft] = useState("");
 
@@ -63,6 +67,8 @@ function UiLabApp() {
     }),
     []
   );
+
+  const matchBundle = labMatchFixture(matchPhase);
 
   let screen: ReactNode;
   if (page === "splash") {
@@ -82,7 +88,7 @@ function UiLabApp() {
       <GameLobbyScreen
         init={LAB_INIT}
         match={LAB_LOBBY_PUBLIC}
-        privateState={LAB_PRIVATE}
+        privateState={LAB_PRIVATE_DISCUSSION}
         displayName={displayName}
         seatsMax={8}
         readyCount={3}
@@ -93,32 +99,42 @@ function UiLabApp() {
         onLeave={noop}
       />
     );
+  } else if (page === "ladder") {
+    screen = <LadderTeaserScreen displayName={displayName} />;
   } else {
     screen = (
-      <GameMatchScreen
-        match={LAB_MATCH_PUBLIC}
-        privateState={LAB_PRIVATE}
-        displayName={displayName}
-        seatsMax={8}
-        abilityArmed={false}
-        countdownText="Discussion · 1:32"
-        chatLines={[
-          {
-            type: "chat_line",
-            channel: "match",
-            atMs: Date.now(),
-            senderName: "Ada",
-            text: "Who felt the draft at midnight?",
-          },
-        ]}
-        chatDraft={chatDraft}
-        onChatDraftChange={setChatDraft}
-        onSendChat={noop}
-        onLeave={noop}
-        onToggleAbilityArm={noop}
-        onDisarmAbility={noop}
-        sendClientMessage={noopSend}
-      />
+      <>
+        {matchPhase === "discussion" && (
+          <p className="devvit-ui-lab-note muted pixel-text">
+            Devvit hides the seat ring during day discussion (<code>voteAbility.panelVisible</code>). Web client keeps
+            the canvas visible — ladder mode may not need parity here.
+          </p>
+        )}
+        <GameMatchScreen
+          match={matchBundle.match}
+          privateState={matchBundle.privateState}
+          displayName={displayName}
+          seatsMax={8}
+          abilityArmed={matchPhase === "vote"}
+          countdownText={matchBundle.countdownText}
+          chatLines={[
+            {
+              type: "chat_line",
+              channel: "match",
+              atMs: Date.now(),
+              senderName: "Ada",
+              text: "Who felt the draft at midnight?",
+            },
+          ]}
+          chatDraft={chatDraft}
+          onChatDraftChange={setChatDraft}
+          onSendChat={noop}
+          onLeave={noop}
+          onToggleAbilityArm={noop}
+          onDisarmAbility={noop}
+          sendClientMessage={noopSend}
+        />
+      </>
     );
   }
 
@@ -127,12 +143,15 @@ function UiLabApp() {
       <header className="devvit-ui-lab-chrome">
         <h1 className="devvit-ui-lab-title">Devvit UI lab</h1>
         <p className="devvit-ui-lab-lead">
-          Edit <code>witch-hunt.css</code> and <code>screens/*.tsx</code> — saves hot-reload here. No Reddit or
-          match engine required.
+          Compose post-sized layouts at Devvit width. Product direction:{" "}
+          <strong>ladder → full game on the web</strong> (see <code>LADDER_CLIENT.md</code>). Edit{" "}
+          <code>witch-hunt.css</code> and <code>screens/*.tsx</code>; hot-reload locally or redeploy{" "}
+          <code>/devvit-ui-lab/</code> only.
         </p>
         <nav className="devvit-ui-lab-nav" aria-label="Preview page">
           {(
             [
+              ["ladder", "Ladder (draft)"],
               ["splash", "Splash"],
               ["arrival", "Arrival"],
               ["lobby", "Pick seat"],
@@ -149,6 +168,37 @@ function UiLabApp() {
             </button>
           ))}
         </nav>
+        {page === "match" && (
+          <nav className="devvit-ui-lab-nav devvit-ui-lab-nav--sub" aria-label="Match phase">
+            {(
+              [
+                ["discussion", "Discussion"],
+                ["vote", "Vote (ring)"],
+                ["night", "Night"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`kit-btn kit-btn--compact${matchPhase === id ? " devvit-ui-lab-nav--active" : ""}`}
+                onClick={() => setMatchPhase(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+        <label className="devvit-ui-lab-name">
+          Frame width ({frameWidth}px) — Devvit embed
+          <input
+            type="range"
+            min={320}
+            max={480}
+            step={10}
+            value={frameWidth}
+            onChange={(e) => setFrameWidth(Number(e.target.value))}
+          />
+        </label>
         <label className="devvit-ui-lab-name">
           Preview name{" "}
           <input
@@ -159,7 +209,11 @@ function UiLabApp() {
           />
         </label>
       </header>
-      <div className="devvit-ui-lab-frame" aria-label="Reddit WebView width">
+      <div
+        className="devvit-ui-lab-frame"
+        style={{ maxWidth: frameWidth }}
+        aria-label="Reddit WebView width"
+      >
         <div className="shell pixel-text devvit-game-shell">{screen}</div>
       </div>
     </div>

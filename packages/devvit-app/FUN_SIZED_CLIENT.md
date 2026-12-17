@@ -1,8 +1,8 @@
 # Fun-sized client (Reddit Devvit)
 
-**Product idea:** Ship a complete Witch Hunt experience **inside a Reddit post**, not a port of every pixel of witchhunt.duckdns.org. Same **game** (`@witch-hunt/shared`); a dedicated **client** tuned for Devvit’s WebView, identity, and bundle limits.
+**Product idea (updated):** Reddit is a **ladder** to the full game on the web — tease the circle in-post, then **Play Witch Hunt Online** on witchhunt.duckdns.org. Same **rules** (`@witch-hunt/shared`) when we run a table in Devvit; the **UI** is post-sized and intentional, not a port of the web canvas.
 
-Think **full game, smaller shell** — not a demo that hides rules.
+See **[LADDER_CLIENT.md](./LADDER_CLIENT.md)** for the full pivot. The UI lab at `/devvit-ui-lab/` is where we compose those screens before they ship in the Devvit bundle.
 
 ---
 

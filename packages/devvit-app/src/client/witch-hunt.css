@@ -845,3 +845,25 @@ input.display-name {
   color: #9a8a92;
   text-align: center;
 }
+
+.devvit-ui-lab-nav--sub {
+  margin-top: -0.35rem;
+}
+
+.devvit-ui-lab-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.62rem;
+  line-height: 1.4;
+  padding: 0.35rem 0.5rem;
+  border: 1px dashed var(--wh-muted);
+}
+
+.devvit-ladder-cta {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.devvit-ladder-cta-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.62rem;
+}
