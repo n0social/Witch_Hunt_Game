@@ -28,11 +28,165 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
   padding: 1rem;
   min-height: 100vh;
   text-align: center;
+}
+
+.devvit-game-layout {
+  width: min(100%, 24rem);
+  margin-inline: auto;
+  padding-top: 0.5rem;
+  padding-bottom: 3.5rem;
+}
+
+.devvit-flow-header {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.devvit-flow-plaque {
+  flex: 1;
+  text-align: center;
+}
+
+.devvit-flow-loading {
+  margin-top: 2rem;
+}
+
+.devvit-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: center;
+}
+
+.devvit-screen-kicker {
+  margin: 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wh-gold);
+}
+
+.devvit-screen-title {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+
+.devvit-screen-lead {
+  max-width: 20rem;
+  line-height: 1.4;
+}
+
+.devvit-screen-foot {
+  margin-top: 0.5rem;
+  font-size: 0.62rem;
+}
+
+.devvit-screen-error {
+  margin: 0;
+  color: #ffb0b0;
+  font-size: 0.68rem;
+}
+
+.devvit-screen-primary {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.devvit-panel {
+  width: 100%;
+  border: 2px solid var(--wh-border);
+  background: rgba(18, 8, 16, 0.55);
+  padding: 0.85rem 0.9rem;
+  text-align: left;
+}
+
+.devvit-splash-panel {
+  margin-top: 0.25rem;
+}
+
+.devvit-splash-lead {
+  max-width: 18rem;
+}
+
+.devvit-splash-signed {
+  margin: 0 0 0.65rem;
+  font-size: 0.65rem;
+}
+
+.devvit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+  font-size: 0.68rem;
+}
+
+.devvit-field-label {
+  color: var(--wh-muted);
+  letter-spacing: 0.04em;
+}
+
+.devvit-field-input {
+  width: 100%;
+}
+
+.devvit-accent-name {
+  color: var(--wh-gold);
+  font-weight: inherit;
+}
+
+.devvit-lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.devvit-optional-block {
+  width: 100%;
+  margin-top: 0.5rem;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.35rem 0.5rem;
+  border-radius: 2px;
+}
+
+.devvit-optional-summary {
+  cursor: pointer;
+  font-size: 0.65rem;
+  color: var(--wh-muted);
+  list-style: none;
+}
+
+.devvit-optional-summary::-webkit-details-marker {
+  display: none;
+}
+
+.devvit-optional-block[open] .devvit-global-chat {
+  margin-top: 0.5rem;
+}
+
+.devvit-match-shell.shell {
+  justify-content: flex-start;
+  min-height: 18rem;
+  padding-top: 0.75rem;
+}
+
+.devvit-match-countdown {
+  margin: 0;
 }
 
 .plaque {
@@ -250,7 +404,9 @@ input.display-name {
 .devvit-splash-shell.shell {
   min-height: 18rem;
   justify-content: flex-start;
-  padding-top: 1.25rem;
+  padding-top: 1rem;
+  width: min(100%, 22rem);
+  margin: 0 auto;
 }
 
 .devvit-splash-feedback {

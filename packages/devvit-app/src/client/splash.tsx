@@ -101,10 +101,13 @@ function Splash() {
 
   const enterGame = (ev: React.MouseEvent<HTMLButtonElement>) => {
     playMenuClick();
-    const parsed = validateDisplayName(displayName);
-    if (parsed.ok) {
-      writeStoredDisplayName(parsed.name);
+    const parsed = validateDisplayName(settingsName.trim());
+    if (!parsed.ok) {
+      setSettingsNameError(displayNameErrorHint(parsed.code));
+      return;
     }
+    writeStoredDisplayName(parsed.name);
+    setDisplayName(parsed.name);
     requestExpandedMode(ev.nativeEvent, "game");
   };
 
@@ -122,32 +125,56 @@ function Splash() {
       <div className="plaque">
         <h1 className="title">WITCH HUNT ONLINE</h1>
       </div>
-      <p className="muted">Eight pilgrims. One circle. Reddit Devvit shell.</p>
-      {initLoading && <p className="muted">Loading your pilgrim name…</p>}
+      <p className="muted devvit-splash-lead">Eight pilgrims. One circle. Tap below to open the board.</p>
+      {initLoading && <p className="muted">Loading…</p>}
       {initError && <p className="muted devvit-splash-init-error">{initError}</p>}
-      <p className="devvit-splash-name" aria-live="polite">
-        {displayName ? (
-          <>
-            Playing as <strong>{displayName}</strong>
-          </>
-        ) : (
-          <>Signed in as {redditUser}</>
-        )}
-      </p>
 
-      <nav className="devvit-intro-menu" aria-label="Splash menu">
-        <button
-          type="button"
-          className="kit-btn kit-btn--gold"
-          disabled={initLoading}
-          onClick={enterGame}
-        >
-          Enter the circle
-        </button>
-        <button type="button" className="kit-btn" onClick={openSettings}>
-          Settings
-        </button>
-      </nav>
+      <div className="devvit-panel devvit-splash-panel pixel-text">
+        <p className="muted devvit-splash-signed">
+          Reddit: <strong>{redditUser}</strong>
+        </p>
+        <label className="devvit-field">
+          <span className="devvit-field-label">Display name (saved for this device)</span>
+          <input
+            className="display-name devvit-field-input"
+            type="text"
+            maxLength={20}
+            autoComplete="nickname"
+            spellCheck={false}
+            disabled={initLoading}
+            value={settingsName}
+            onChange={(e) => {
+              setSettingsName(e.target.value);
+              setSettingsNameError(null);
+            }}
+            onBlur={() => {
+              const parsed = validateDisplayName(settingsName);
+              if (parsed.ok) {
+                writeStoredDisplayName(parsed.name);
+                setDisplayName(parsed.name);
+              }
+            }}
+          />
+        </label>
+        {settingsNameError && (
+          <p className="settings-name-error" role="alert">
+            {settingsNameError}
+          </p>
+        )}
+        <nav className="devvit-intro-menu" aria-label="Splash menu">
+          <button
+            type="button"
+            className="kit-btn kit-btn--gold devvit-screen-primary"
+            disabled={initLoading || !validateDisplayName(settingsName.trim()).ok}
+            onClick={enterGame}
+          >
+            Enter the circle
+          </button>
+          <button type="button" className="kit-btn" onClick={openSettings}>
+            Audio &amp; name
+          </button>
+        </nav>
+      </div>
 
       <dialog
         ref={dialogRef}
