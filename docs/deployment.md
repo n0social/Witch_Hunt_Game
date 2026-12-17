@@ -139,7 +139,8 @@ Stub: [packages/embed-facebook/README.md](../packages/embed-facebook/README.md)
 
 **Implementation:** [`packages/devvit-app`](../packages/devvit-app/README.md) — Devvit Web (splash → expanded game), lobby/match on **Redis** + **realtime** (no browser WebSocket to the droplet).
 
-Research: [docs/research/devvit-reddit-games-packaging.md](./research/devvit-reddit-games-packaging.md)
+Research: [docs/research/devvit-reddit-games-packaging.md](./research/devvit-reddit-games-packaging.md)  
+Implementation record (playtest, upload, pitfalls): [docs/devvit-research-implementation/](./devvit-research-implementation/)
 
 ### Playtest checklist (moderators)
 
@@ -199,7 +200,7 @@ npm run devvit:playtest -- r/YourTestSub
 
 `npm run dev` / `devvit:playtest` run a full **build** before playtest so `dist/client` entrypoints exist even on a fresh clone.
 
-- **Default playtest sub** in this repo: `PlayWitchHuntOnline` (`devvit.json` → `dev.subreddit`). Override with `npm run dev -- your_sub` (no `r/` prefix) or pass `r/YourModeratedSub` from the monorepo script. Playtest URL shape: `https://www.reddit.com/r/<sub>/?playtest=witch-hunt`.
+- **Default playtest sub** in this repo: `PlayWitchHuntOnline` (`devvit.json` → `dev.subreddit`). Override with `npm run dev -- your_sub` (no `r/` prefix) or pass `r/YourModeratedSub` from the monorepo script. Playtest URL shape: `https://www.reddit.com/r/<sub>/?playtest=witch-hunt-online`.
 - **Monorepo note:** `devvit.json` `scripts.build` must be `npm run build` (not bare `vite build`) so the CLI uses Vite **8** from `@witch-hunt/devvit-app`, not hoisted Vite 5 from the monorepo `node_modules`.
 
 **On the test sub**
@@ -225,7 +226,7 @@ Player-facing `packages/devvit-app/README.md` is required for publish.
 
 | Item | Value |
 | --- | --- |
-| App name | `witch-hunt` |
+| App name | `witch-hunt-online` |
 | Post entrypoints | `splash.html` (inline default), `game.html` |
 | Server | `dist/server/index.cjs` |
 | Permissions | `redis`, `realtime` |

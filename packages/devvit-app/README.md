@@ -110,5 +110,6 @@ Compact intro shell before expand: **`GET /api/init`** prefills the Reddit-valid
 
 ## Docs
 
-- [docs/research/devvit-reddit-games-packaging.md](../../docs/research/devvit-reddit-games-packaging.md)
+- **[docs/devvit-research-implementation/](../../docs/devvit-research-implementation/)** — how playtest/upload actually works, build gates, failures we hit (read this before rewriting the mini-game)
+- [docs/research/devvit-reddit-games-packaging.md](../../docs/research/devvit-reddit-games-packaging.md) — platform research
 - [docs/deployment.md#reddit-devvit-path](../../docs/deployment.md)

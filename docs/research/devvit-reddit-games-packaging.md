@@ -2,6 +2,7 @@
 
 **Audience:** Engineering lead deciding how to ship Witch Hunt on Reddit.  
 **Date:** 2025-12-16  
+**Implementation runbook (playtest, upload, WebView bundle):** [devvit-research-implementation/](../devvit-research-implementation/)  
 **Sources:** [developers.reddit.com](https://developers.reddit.com/), [github.com/reddit/devvit](https://github.com/reddit/devvit), in-repo [deployment.md](../deployment.md), [platform.md](../platform.md), [social-games-platform.md](../design/references/social-games-platform.md).
 
 ---
