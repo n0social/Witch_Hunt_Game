@@ -9,6 +9,7 @@
     "build:watch": "npm run copy:teen-sprites && vite build --watch",
     "copy:teen-sprites": "node scripts/copy-teen-day-sprites.mjs",
     "playtest:dry": "npm run build",
+    "verify:build": "node scripts/verify-devvit-build.mjs",
     "build:devvit": "npm --prefix ../.. run build:devvit",
     "dev": "npm run build && devvit playtest",
     "deploy": "npm run build && devvit upload",

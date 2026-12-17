@@ -19,10 +19,15 @@ Run each block **in order**. Stop when something errors and read the message.
 
 ### 1. Folder and dependencies
 
+See **[DEBUG_CMD.md](./DEBUG_CMD.md)** for the full copy-paste CMD list and how to read **`[WH-DEBUG-BUILD]`** / **`[WH-DEBUG]`** lines.
+
 ```cmd
-cd C:\Users\donav\Documents\Witch_Hunt_Game
-git pull
+cd C:\path\to\Witch_Hunt_Game
+git fetch origin
 git checkout cursor/witch-hunt-docs-4676
+git pull origin cursor/witch-hunt-docs-4676
+git log -1 --oneline
+git rev-parse --short HEAD
 npm install
 ```
 

@@ -1,6 +1,9 @@
 import "./witch-hunt.css";
 
+import { installPlaytestDebug, playtestDebug } from "./debug-playtest.js";
 import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
+
+installPlaytestDebug();
 import { context, requestExpandedMode } from "@devvit/web/client";
 import { useEffect, useRef, useState } from "react";
 import { mountShell } from "./mount-shell.js";
@@ -51,7 +54,9 @@ function Splash() {
         setInitError(null);
       } catch (e) {
         if (cancelled) return;
-        setInitError(e instanceof Error ? e.message : "Could not load profile");
+        const message = e instanceof Error ? e.message : "Could not load profile";
+        playtestDebug("api.init.failed", { message });
+        setInitError(message);
         if (!readStoredDisplayName()) {
           const fallback = validateDisplayName(redditUser);
           if (fallback.ok) {
@@ -203,8 +208,12 @@ const shell = document.getElementById("app-mount");
 if (shell) {
   try {
     mountShell(shell, <Splash />);
+    playtestDebug("react.mount.ok", { target: "app-mount" });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not start splash";
+    playtestDebug("react.mount.failed", { message: msg });
     shell.innerHTML = `<p style="color:#ffb0b0;font-family:ui-monospace,monospace;padding:1rem">${msg}</p>`;
   }
+} else {
+  playtestDebug("react.mount.failed", { message: "missing #app-mount" });
 }
