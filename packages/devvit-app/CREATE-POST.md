@@ -30,3 +30,15 @@ When the app is installed fresh on the sub, **onAppInstall** also tries to creat
 ## Reinstall app on the sub
 
 [developers.reddit.com](https://developers.reddit.com) → **witch-hunt-online** → uninstall from **PlayWitchHuntOnline**, then run `npm run dev` again and use the mod menu once install finishes.
+
+## After uninstall or archiving the sub
+
+**Archived subreddit:** Reddit limits posting and mod tools on archived communities. **Unarchive** first: r/PlayWitchHuntOnline → **Mod Tools** → **Community settings** → turn off **Archive posts** (wording may vary), or use a different playtest sub (&lt;200 members, you are mod) and set `dev.subreddit` in `devvit.json` / `npm run dev -- YourSubName`.
+
+**App uninstalled:** Playtest alone does not always re-add the app after a manual uninstall.
+
+1. [developers.reddit.com](https://developers.reddit.com) → your apps → **witch-hunt-online** → **Install** → choose **r/PlayWitchHuntOnline** (playtest / development install).
+2. On Windows, from `packages\devvit-app`: `npm run dev` (wait for **Playtest ready**).
+3. As mod on the **unarchived** sub: **Mod Tools** → **Create Witch Hunt Online post**.
+
+You do not need the old post; install + mod menu creates a fresh one.
