@@ -1,4 +1,5 @@
 import { redis } from "@devvit/web/server";
+import { playtestServerError, playtestServerLog } from "../debug/playtest-log.js";
 import { isValidPlayerId, validateDisplayName, type ChatLineMessage } from "@witch-hunt/shared";
 
 const DEFAULT_WEB_ORIGIN = "https://witchhunt.duckdns.org";
@@ -111,7 +112,9 @@ export async function fetchWebGlobalChatHistory(): Promise<ChatLineMessage[]> {
     const body = (await res.json()) as { lines?: ChatLineMessage[] };
     return Array.isArray(body.lines) ? body.lines : [];
   } catch (e) {
-    console.warn("[global-chat] history fetch failed:", formatWebFetchError(e));
+    const message = formatWebFetchError(e);
+    playtestServerError("global_chat.bridge.history", { message });
+    console.warn("[global-chat] history fetch failed:", message);
     return [];
   }
 }
@@ -141,10 +144,12 @@ export async function postWebGlobalChat(
   try {
     session = await ensureWebSession(userId, nameCheck.name);
   } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not open global chat session";
+    playtestServerError("global_chat.bridge.session", { message });
     return {
       ok: false,
       code: "session_failed",
-      message: e instanceof Error ? e.message : "Could not open global chat session",
+      message,
     };
   }
 
@@ -160,10 +165,12 @@ export async function postWebGlobalChat(
       }),
     });
   } catch (e) {
+    const message = formatWebFetchError(e);
+    playtestServerError("global_chat.bridge.send", { message });
     return {
       ok: false,
       code: "send_failed",
-      message: formatWebFetchError(e),
+      message,
     };
   }
   const body = (await res.json().catch(() => ({}))) as {

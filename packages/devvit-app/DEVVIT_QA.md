@@ -29,4 +29,4 @@ Or from `packages\devvit-app`: `npm run debug:audit` (build + audit + vitest).
 - [ ] **Match chat** + vote/abilities through a full match to win overlay
 - [ ] Audio in Reddit client
 
-Use post URL with `?playtest=witch-hunt-online` for console `[WH-DEBUG]` lines in CMD.
+Use post URL with `?playtest=witch-hunt-online` for **`[WH-DEBUG]`** (client) and **`[WH-DEBUG-SERVER]`** (API/bridge) lines in CMD. Event catalog: [DEBUG_PLAYTEST.md](./DEBUG_PLAYTEST.md).

@@ -1,5 +1,6 @@
 import type { PrivateEnvelope, PublicEnvelope, PublicSeat } from "@witch-hunt/shared";
 import { displaySeatIndex, teenSpriteKey } from "@witch-hunt/shared";
+import { playtestDebug, playtestDebugError } from "./debug-playtest.js";
 import { seatTileVariant } from "./match/vote-interaction.js";
 
 type SeatRingProps = {
@@ -86,6 +87,20 @@ export function SeatRing({
                   alt={seat.displayName ?? "Seat"}
                   loading="lazy"
                   decoding="async"
+                  onLoad={() =>
+                    playtestDebug("sprite.img.ok", {
+                      src: spriteSrc,
+                      seatIndex: seat.seatIndex,
+                      teenId: seat.teenId,
+                    })
+                  }
+                  onError={() =>
+                    playtestDebugError("sprite.img.fail", {
+                      src: spriteSrc,
+                      seatIndex: seat.seatIndex,
+                      teenId: seat.teenId,
+                    })
+                  }
                 />
               ) : (
                 <span className="devvit-seat-initial">{label}</span>

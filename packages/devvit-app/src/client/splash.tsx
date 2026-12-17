@@ -1,9 +1,13 @@
 import "./witch-hunt.css";
 
-import { installPlaytestDebug, playtestDebug } from "./debug-playtest.js";
+import {
+  installPlaytestDebug,
+  playtestDebug,
+  playtestDebugError,
+} from "./debug-playtest.js";
 import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
 
-installPlaytestDebug();
+installPlaytestDebug("splash");
 import { context, requestExpandedMode } from "@devvit/web/client";
 import { useEffect, useRef, useState } from "react";
 import { mountShell } from "./mount-shell.js";
@@ -108,7 +112,16 @@ function Splash() {
     }
     writeStoredDisplayName(parsed.name);
     setDisplayName(parsed.name);
-    requestExpandedMode(ev.nativeEvent, "game");
+    playtestDebug("expanded.request", { entry: "game", displayName: parsed.name });
+    try {
+      requestExpandedMode(ev.nativeEvent, "game");
+      playtestDebug("expanded.request.sent", { entry: "game" });
+    } catch (e) {
+      playtestDebugError("expanded.request.fail", {
+        message: e instanceof Error ? e.message : String(e),
+      });
+      throw e;
+    }
   };
 
   return (

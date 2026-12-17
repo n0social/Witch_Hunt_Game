@@ -30,7 +30,7 @@ git checkout origin/cursor/witch-hunt-docs-4676 -- packages/devvit-app/package.j
 
 If you see **`[WH-DEBUG-BUILD] ERR`** or **`FAILED`**, fix that before playtest.
 
-In the **browser embed** (with `?playtest=witch-hunt-online` on the **post** URL), Devvit streams console lines to CMD. Look for:
+In the **browser embed** (with `?playtest=witch-hunt-online` on the **post** URL), Devvit streams console lines to CMD. Look for **`[WH-DEBUG]`** and **`[WH-DEBUG-SERVER]`** (full event list: [DEBUG_PLAYTEST.md](./DEBUG_PLAYTEST.md)). Legacy tags:
 
 ```text
 [WH-DEBUG] boot { clientVersion, gitRev, ... }

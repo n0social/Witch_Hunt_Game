@@ -1,7 +1,18 @@
 import "./witch-hunt.css";
 
-import { CLIENT_VERSION, validateDisplayName } from "@witch-hunt/shared";
-import { useState } from "react";
+import {
+  CLIENT_VERSION,
+  displaySeatIndex,
+  teenSpriteKey,
+  validateDisplayName,
+} from "@witch-hunt/shared";
+import { useEffect, useRef, useState } from "react";
+import {
+  installPlaytestDebug,
+  playtestDebug,
+  playtestDebugWarn,
+  playtestProbeImage,
+} from "./debug-playtest.js";
 import { mountShell } from "./mount-shell.js";
 import { useGlobalChat } from "./hooks/useGlobalChat.js";
 import { useAbilityArm } from "./hooks/useAbilityArm.js";
@@ -11,6 +22,8 @@ import { isAudioMuted, setAudioMuted } from "./match-audio.js";
 import { GameArrivalScreen } from "./screens/GameArrivalScreen.js";
 import { GameLobbyScreen } from "./screens/GameLobbyScreen.js";
 import { GameMatchScreen } from "./screens/GameMatchScreen.js";
+
+installPlaytestDebug("game");
 
 type Flow = "loading" | "arrival" | "lobby" | "match";
 
@@ -63,6 +76,55 @@ function Game() {
   const countdown = usePhaseCountdown(match);
 
   const flow = flowFromSession(loading, init, joined, match, privateState);
+  const prevFlow = useRef<Flow | null>(null);
+  const prevPhase = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (prevFlow.current !== flow) {
+      playtestDebug("flow.screen", {
+        from: prevFlow.current,
+        to: flow,
+        joined,
+        phase: match?.phase ?? null,
+      });
+      prevFlow.current = flow;
+    }
+  }, [flow, joined, match?.phase]);
+
+  useEffect(() => {
+    const phase = match?.phase ?? null;
+    if (phase && phase !== prevPhase.current) {
+      playtestDebug("match.phase", {
+        phase,
+        round: match?.round,
+        winner: match?.winner ?? null,
+        daySubphase: match?.day.subphase,
+        voteDayNumber: match?.voteDayNumber,
+      });
+      if (match?.winner) {
+        playtestDebug("match.win", {
+          winner: match.winner,
+          cantorTail: match.cantorLog.slice(-2),
+        });
+      }
+      prevPhase.current = phase;
+    }
+  }, [match]);
+
+  useEffect(() => {
+    if (flow !== "lobby" || !match || privateState?.seatIndex == null) return;
+    const seat = match.seats.find((s) => s.seatIndex === privateState.seatIndex);
+    if (!seat?.teenId) {
+      playtestDebugWarn("sprite.lobby.no_teen", {
+        displayName,
+        seatIndex: privateState.seatIndex,
+        seatCount: match.seats.length,
+      });
+      return;
+    }
+    const probeUrl = `./${teenSpriteKey(seat.teenId, displaySeatIndex(seat.seatIndex))}`;
+    void playtestProbeImage(probeUrl);
+  }, [flow, match, displayName, privateState?.seatIndex]);
 
   return (
     <div className="shell pixel-text devvit-match-shell devvit-game-layout">

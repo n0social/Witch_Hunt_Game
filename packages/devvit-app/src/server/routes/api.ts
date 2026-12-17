@@ -52,6 +52,7 @@ import {
   securityErrorResponse,
 } from "../security/http-guards.js";
 import { wsPayloadTooLarge } from "../security/http-limits.js";
+import { playtestServerError, playtestServerLog } from "../debug/playtest-log.js";
 
 export const api = new Hono();
 
@@ -100,6 +101,7 @@ api.get("/global/chat", async (c) => {
   const limited = await enforceUserRateLimit(c, "match_msg", context.userId ?? "anon", context.postId ?? "global-read");
   if (limited) return limited;
   const lines = await fetchWebGlobalChatHistory();
+  playtestServerLog("global_chat.history", { lineCount: lines.length });
   return c.json<GlobalChatHistoryResponse>({ type: "global_chat_history", lines });
 });
 
@@ -130,6 +132,11 @@ api.post("/global/chat", async (c) => {
 
   const result = await postWebGlobalChat(userId, displayName, text);
   if (!result.ok) {
+    playtestServerError("global_chat.post", {
+      ok: false,
+      code: result.code,
+      message: result.message,
+    });
     return c.json<GlobalChatResponse>({
       type: "global_chat",
       ok: false,
@@ -137,6 +144,7 @@ api.post("/global/chat", async (c) => {
       message: result.message,
     });
   }
+  playtestServerLog("global_chat.post", { ok: true, textLen: text.length });
   return c.json<GlobalChatResponse>({
     type: "global_chat",
     ok: true,
@@ -171,9 +179,11 @@ api.post("/lobby/join", async (c) => {
 
   const result = await joinLobbySeat(postId, userId, validated.name);
   if (!result.ok) {
+    playtestServerError("lobby.join", { ok: false, message: result.message });
     return c.json<ApiError>({ status: "error", message: result.message }, 400);
   }
 
+  playtestServerLog("lobby.join", { ok: true, displayName: result.displayName });
   await trySealLobby(postId);
   await broadcastMatchState(postId);
   const snapshot = await readLobbySnapshot(postId);
@@ -301,8 +311,10 @@ api.post("/match/ready", async (c) => {
   });
 
   if (!ok) {
+    playtestServerError("match.ready", { ok: false, message: message ?? "ready_failed" });
     return c.json<ApiError>({ status: "error", message: message ?? "ready_failed" }, 400);
   }
+  playtestServerLog("match.ready", { ok: true, postId });
   return c.json<MatchReadyResponse>({ type: "match_ready", ok: true });
 });
 
@@ -354,6 +366,12 @@ api.post("/match/action", async (c) => {
   );
 
   if (!ok) {
+    playtestServerError("match.action", {
+      ok: false,
+      actionType: (message as ClientMessage).type,
+      code: code ?? "rejected",
+      message: errMsg,
+    });
     return c.json<MatchActionResponse>(
       {
         type: "match_action",
@@ -365,6 +383,7 @@ api.post("/match/action", async (c) => {
     );
   }
 
+  playtestServerLog("match.action", { ok: true, actionType: (message as ClientMessage).type });
   let privateSnap: MatchPrivateResponse | undefined;
   if (privateRefresh && engine) {
     privateSnap = toMatchPrivateResponse(
@@ -386,6 +405,7 @@ api.get("/match/chat", async (c) => {
     return c.json<ApiError>({ status: "error", message: "post and user required" }, 401);
   }
   const lines = await handleReadChat(postId, userId);
+  playtestServerLog("match_chat.history", { lineCount: lines.length, postId });
   return c.json<MatchChatHistoryResponse>({ type: "match_chat_history", lines });
 });
 
@@ -404,6 +424,11 @@ api.post("/match/chat", async (c) => {
   const text = typeof body?.text === "string" ? body.text : "";
   const result = await handlePostChat(postId, userId, text);
   if (!result.ok) {
+    playtestServerError("match_chat.post", {
+      ok: false,
+      code: result.code,
+      message: result.message,
+    });
     return c.json<MatchChatResponse>(
       {
         type: "match_chat",
@@ -414,6 +439,7 @@ api.post("/match/chat", async (c) => {
       400
     );
   }
+  playtestServerLog("match_chat.post", { ok: true, textLen: text.length, postId });
   return c.json<MatchChatResponse>({
     type: "match_chat",
     ok: true,

@@ -9,6 +9,7 @@ import {
   type ServerMessage,
 } from "@witch-hunt/shared";
 import { devvitChatVisibleInView } from "../devvit-chat-filter.js";
+import { playtestDebug, playtestDebugError, playtestDebugWarn } from "../debug-playtest.js";
 import type { createDevvitMatchTransport } from "../transport/match-transport.js";
 
 type DevvitTransport = ReturnType<typeof createDevvitMatchTransport>;
@@ -52,6 +53,11 @@ export function useMatchClient(transport: MatchTransport) {
       onServerMessage: (msg: ServerMessage) => {
         if (msg.type !== "chat_line") return;
         if (!devvitChatVisibleInView(msg, viewRef.current)) return;
+        playtestDebug("match_chat.line", {
+          channel: msg.channel,
+          sender: msg.senderName,
+          textLen: msg.text.length,
+        });
         setState((s) => ({
           ...s,
           chatLines: mergeChatLine(s.chatLines, msg),
@@ -80,6 +86,9 @@ export function useMatchClient(transport: MatchTransport) {
         }));
       } catch (e) {
         if (cancelled) return;
+        playtestDebugError("match.init.fail", {
+          message: e instanceof Error ? e.message : "Init failed",
+        });
         setState((s) => ({
           ...s,
           loading: false,
@@ -145,7 +154,15 @@ export function useMatchClient(transport: MatchTransport) {
         },
       }));
       await refreshChat();
+      playtestDebug("match.join.ok", {
+        displayName: state.displayName,
+        phase: publicSnap?.phase,
+        seatIndex: privateSnap?.seatIndex,
+      });
     } catch (e) {
+      playtestDebugError("match.join.fail", {
+        message: e instanceof Error ? e.message : "Join failed",
+      });
       setState((s) => ({
         ...s,
         loading: false,
@@ -157,6 +174,7 @@ export function useMatchClient(transport: MatchTransport) {
   const ready = useCallback(async () => {
     const res = await transport.sendReady();
     if (!res.ok && res.reason !== "not_supported") {
+      playtestDebugWarn("match.ready.fail", { reason: res.reason, code: res.code });
       setState((s) => ({
         ...s,
         error:
@@ -164,6 +182,10 @@ export function useMatchClient(transport: MatchTransport) {
       }));
     } else if (res.ok) {
       const publicSnap = (await transport.fetchPublicState?.()) ?? null;
+      playtestDebug("match.ready.ok", {
+        phase: publicSnap?.phase,
+        readyCount: publicSnap?.lobby.readyCount,
+      });
       setState((s) => ({
         ...s,
         view: { ...s.view, public: publicSnap ?? s.view.public },
@@ -212,6 +234,20 @@ export function useMatchClient(transport: MatchTransport) {
     async (msg: ClientMessage): Promise<MatchActionResult> => {
       const res = await transport.sendClientMessage(msg);
       if (!res.ok) {
+        if (msg.type === "chat") {
+          playtestDebugError("match_chat.send.fail", {
+            code: res.code,
+            message: res.message,
+            reason: res.reason,
+          });
+        } else {
+          playtestDebugWarn("match.action.fail", {
+            type: msg.type,
+            code: res.code,
+            message: res.message,
+            reason: res.reason,
+          });
+        }
         if (res.reason === "rejected") {
           setState((s) => ({
             ...s,
@@ -219,6 +255,11 @@ export function useMatchClient(transport: MatchTransport) {
           }));
         }
         return res;
+      }
+      if (msg.type === "chat") {
+        playtestDebug("match_chat.send.ok", { textLen: msg.text.length });
+      } else if (msg.type !== "leave_match") {
+        playtestDebug("match.action.ok", { type: msg.type });
       }
       if (msg.type === "leave_match") {
         setState((s) => ({
