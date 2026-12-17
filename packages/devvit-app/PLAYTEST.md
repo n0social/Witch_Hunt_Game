@@ -94,7 +94,7 @@ This uploads a dev build to that sub and watches for changes.
 
 In Reddit:
 
-1. **Find the game post** on r/PlayWitchHuntOnline (title: *Witch Hunt Online — join the circle*).
+1. **Create/open the game post** — see [CREATE-POST.md](./CREATE-POST.md) (mod menu **Create Witch Hunt Online post**; the `?playtest=` URL alone is not a game post).
    - First install creates one automatically.
    - If that post was **deleted**, mod menu → **Create Witch Hunt Online post** recreates it and opens the post (moderators only).
 2. Open that **custom post** → splash (title + **Enter the circle**). The `?playtest=…` sub URL alone is not a game post.

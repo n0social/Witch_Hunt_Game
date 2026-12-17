@@ -1,7 +1,7 @@
 import type { TriggerResponse } from "@devvit/web/shared";
 import { context } from "@devvit/web/server";
 import { Hono } from "hono";
-import { ensureWelcomePost } from "../core/welcome-post.js";
+import { clearWelcomePostRecord, ensureWelcomePost } from "../core/welcome-post.js";
 
 export const triggers = new Hono();
 
@@ -10,6 +10,9 @@ async function handleWelcomePostTrigger(
   label: string
 ): Promise<Response> {
   try {
+    if (label === "install") {
+      await clearWelcomePostRecord();
+    }
     const { id, created } = await ensureWelcomePost();
     return c.json<TriggerResponse>(
       {

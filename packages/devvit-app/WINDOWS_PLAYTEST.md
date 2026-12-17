@@ -67,7 +67,7 @@ npm run dev
 - Terminal says playtest is running (not exit code 2).
 - A URL like `https://www.reddit.com/r/PlayWitchHuntOnline/?playtest=witch-hunt-online`
 
-Open r/PlayWitchHuntOnline and look for the post **Witch Hunt Online — join the circle**. If you deleted it, sub **⋯** → **Create Witch Hunt Online post** (mod only) — that recreates/opens the welcome post.
+**Make the game post:** see [CREATE-POST.md](./CREATE-POST.md). Short version: on **r/PlayWitchHuntOnline** open **Mod Tools** → **Create Witch Hunt Online post** (not Reddit’s normal “Create Post”).
 
 **`Updating... Error` / `Failed to prepare deployment for upgrade check`:** stop playtest (Ctrl+C), `npx devvit login`, then `npm run dev` again. If it repeats, remove the app from **r/PlayWitchHuntOnline** in [developers.reddit.com](https://developers.reddit.com) (app **witch-hunt-online**) and run `npm run dev` for a clean install.
 

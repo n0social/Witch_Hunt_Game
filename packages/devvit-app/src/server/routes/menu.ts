@@ -1,21 +1,28 @@
 import type { UiResponse } from "@devvit/web/shared";
 import { context } from "@devvit/web/server";
 import { Hono } from "hono";
-import { ensureWelcomePost } from "../core/welcome-post.js";
+import { createNewGamePost, normalizePostId } from "../core/welcome-post.js";
 
 export const menu = new Hono();
 
 menu.post("/post-create", async (c) => {
   try {
-    const { id } = await ensureWelcomePost();
+    const { id } = await createNewGamePost();
+    const sub = context.subredditName ?? "PlayWitchHuntOnline";
+    const postId = normalizePostId(id);
     return c.json<UiResponse>(
       {
-        navigateTo: `https://www.reddit.com/r/${context.subredditName}/comments/${id}`,
+        navigateTo: `https://www.reddit.com/r/${sub}/comments/${postId}/`,
+        showToast: "Witch Hunt Online post created — opening…",
       },
       200
     );
   } catch (error) {
-    console.error("menu post-create failed", error);
-    return c.json<UiResponse>({ showToast: "Failed to create Witch Hunt Online post" }, 400);
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("menu post-create failed", detail, error);
+    return c.json<UiResponse>(
+      { showToast: `Could not create post: ${detail.slice(0, 120)}` },
+      400
+    );
   }
 });
