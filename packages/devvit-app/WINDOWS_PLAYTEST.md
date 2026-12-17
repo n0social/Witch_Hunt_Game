@@ -71,6 +71,14 @@ Open that URL → mod menu → **Create Witch Hunt post** → open post → **En
 
 Leave the CMD window **open** while testing.
 
+If CMD prints **`disconnected`** right after **`connected`**, Reddit will often show a **blank grey** game area until playtest is running again. Fix:
+
+1. Run `npm run dev` and wait for **`Playtest ready`** (do not close CMD).
+2. Hard-refresh the sub or post in the browser.
+3. Open a **Witch Hunt Online** custom post (mod menu → **Create Witch Hunt Online post**), not only the sub feed URL.
+
+After `git pull`, run `npm run build` then `npm run dev` so v0.0.1.x includes the latest splash fallback (you should at least see **WITCH HUNT ONLINE / Loading…** on dark purple, not flat grey).
+
 ---
 
 ## Helper script
@@ -93,3 +101,4 @@ Copy the **exact last 15 lines** from CMD (including the error) and send them. C
 - `app doesn't exist` → `register-app` not run or failed
 - Subreddit errors → not mod, wrong name, or sub too large
 - Developer account → finish at [developers.reddit.com](https://developers.reddit.com)
+- **Grey blank post** → playtest CMD closed/disconnected; or old post before latest upload — create a **new** post after a successful upload

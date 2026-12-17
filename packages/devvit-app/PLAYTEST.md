@@ -88,11 +88,18 @@ cd packages/devvit-app
 npm run dev -- your_playtest_sub
 ```
 
-This uploads a dev build to that sub and watches for changes. In Reddit:
+This uploads a dev build to that sub and watches for changes.
 
-1. Open the sub → use mod menu **Create Witch Hunt post** (or install flow from README).
-2. Open the post → **Enter the circle** on splash → expanded game.
-3. Exercise: display name, global chat bridge, take seat, lobby chat, ready, match flow.
+**Keep this terminal open.** If playtest **disconnects**, Reddit often shows a **grey blank** embed until you run `npm run dev` again and refresh.
+
+In Reddit:
+
+1. Open the sub → use mod menu **Create Witch Hunt Online post** (or install flow from README).
+2. Open that **custom post** → you should see the splash (title + **Enter the circle**). Open only the sub feed URL if you have not created a post yet.
+3. **Enter the circle** → expanded game.
+4. Exercise: display name, global chat bridge, take seat, lobby chat, ready, match flow.
+
+If the embed is grey after upload: confirm CMD still says playtest is connected, `git pull` + rebuild, then create a **new** post (older posts keep old server snapshot).
 
 Optional: set default sub in `devvit.json`:
 
