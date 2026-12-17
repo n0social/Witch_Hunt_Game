@@ -14,6 +14,7 @@
     "deploy": "npm run build && devvit upload",
     "launch": "npm run deploy && devvit publish",
     "login": "devvit login",
+    "register-app": "devvit init --force",
     "test:types": "tsc -p tsconfig.check.json"
   },
   "engines": {

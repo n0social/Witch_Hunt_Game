@@ -18,18 +18,33 @@ npm install
 
 ## 2. Smoke build (no Reddit)
 
-From the top of your clone:
-
-```bash
-bash scripts/devvit-smoke.sh
-```
-
-Or:
+**Top-level clone folder** (`Witch_Hunt_Game`):
 
 ```bash
 npm run build:devvit
-npm test   # optional full monorepo tests
 ```
+
+**From `packages/devvit-app`** (calls the same monorepo script):
+
+```bash
+npm run build:devvit
+```
+
+Or only the Devvit bundle (after shared is already built):
+
+```bash
+npm run build
+```
+
+Windows (CMD), start in `Witch_Hunt_Game`:
+
+```cmd
+npm run build:devvit
+cd packages\devvit-app
+npm run dev
+```
+
+`npm audit` / `npm audit fix --force` are optional; do not run `--force` before playtest unless you accept breaking dependency bumps.
 
 ## 3. Log in to Devvit (once per machine)
 
@@ -38,6 +53,23 @@ cd packages/devvit-app
 npx devvit login
 npx devvit whoami
 ```
+
+## 3b. Register the app with Reddit (once per machine / app name)
+
+Playtest fails with **“Your app doesn't exist yet”** until Reddit knows the `name` in `devvit.json` (`witch-hunt`). From `packages/devvit-app`:
+
+```bash
+npx devvit init --force
+```
+
+Windows CMD:
+
+```cmd
+cd packages\devvit-app
+npx devvit init --force
+```
+
+Or `npm run register-app`. Complete any browser prompts. Then run `npm run dev` again.
 
 ## 4. Playtest on your sub
 
