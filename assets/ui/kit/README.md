@@ -7,7 +7,7 @@ Canonical paths for the **open shell** (intro / pre-lobby), in-match canvas stag
 | File | Size (px) | Usage |
 | --- | --- | --- |
 | `intro-room-bg.jpg` | 1024×576 | Full-bleed open shell + match canvas (`#shell-open-backdrop` / `canvas#room`; attic sanctum play layout) |
-| `witch-hunt-logo.png` | 184×50 | Intro title — **WITCH HUNT** baked on wooden board (8-bit) |
+| `witch-hunt-logo.png` | 142×84 | Intro title — **WITCH HUNT ONLINE** (stacked) on wooden board (8-bit) |
 | `title-plaque.png` | 166×22 | Blank wooden bar — lobby list rows + chat header chrome |
 | `favicon.ico` / `favicon-32.png` / `favicon-16.png` | 32 / 16 | Browser tab icon — **WH** on board |
 | `name-entry-plaque.png` | — | Large center plaque for `#shell-name` — **Enter A Player Name:** + input |

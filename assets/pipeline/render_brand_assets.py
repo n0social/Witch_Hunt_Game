@@ -99,11 +99,18 @@ def _render_devvit_icon():
 
 def main():
     UI_KIT.mkdir(parents=True, exist_ok=True)
-    plaque = _board(166,22)
+    plaque = _board(166, 22)
     scale = 2
-    tw = sum(6*scale if c != ' ' else 3*scale for c in 'WITCH HUNT') - scale
-    logo = _board(tw+72, 7*scale+36)
-    _text(logo, 'WITCH HUNT', 36, 18, scale)
+    line_h = 7 * scale
+    gap = 3
+    title_lines = ["WITCH", "HUNT", "ONLINE"]
+    block_h = len(title_lines) * line_h + (len(title_lines) - 1) * gap
+    max_tw = max(_text_width(line, scale) for line in title_lines)
+    logo = _board(max_tw + 72, block_h + 36)
+    start_y = 18
+    cx = logo.width // 2
+    for i, line in enumerate(title_lines):
+        _text(logo, line, 0, start_y + i * (line_h + gap), scale, center_x=cx)
     fav = _board(32,32)
     _text(fav, 'WH', (32 - (6*2+6*2+1*2))//2, 5, 2)
     fav16 = fav.resize((16,16), Image.Resampling.NEAREST)
