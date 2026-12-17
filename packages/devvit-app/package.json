@@ -5,7 +5,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "npm run copy:teen-sprites && vite build",
+    "build": "npm run copy:teen-sprites && vite build && node scripts/bundle-devvit-entries.mjs",
     "build:watch": "npm run copy:teen-sprites && vite build --watch",
     "copy:teen-sprites": "node scripts/copy-teen-day-sprites.mjs",
     "playtest:dry": "npm run build",

@@ -4,18 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Witch Hunt Online</title>
+    <script>
+      window.addEventListener("error", function (ev) {
+        var m = document.getElementById("boot-fallback");
+        if (!m) return;
+        var msg = (ev && ev.message) || "Script failed to load";
+        m.innerHTML =
+          '<p style="margin:0;font-size:0.8rem">WITCH HUNT ONLINE</p><p style="margin:0.5rem 0 0;color:#ffb0b0;font-size:0.72rem">' +
+          msg +
+          "</p>";
+      });
+      window.addEventListener("unhandledrejection", function (ev) {
+        var m = document.getElementById("boot-fallback");
+        if (!m) return;
+        var reason = ev && ev.reason;
+        var msg = reason && reason.message ? reason.message : String(reason || "Load failed");
+        m.innerHTML =
+          '<p style="margin:0;font-size:0.8rem">WITCH HUNT ONLINE</p><p style="margin:0.5rem 0 0;color:#ffb0b0;font-size:0.72rem">' +
+          msg +
+          "</p>";
+      });
+    </script>
   </head>
   <body style="margin:0;background:#1a1218;color:#f5ebe0">
-    <div id="app-mount" style="min-height:18rem">
-      <div
-        class="devvit-splash-fallback pixel-text"
-        id="splash-fallback"
-        style="margin:0;min-height:18rem;padding:1rem;background:#1a1218;color:#f5ebe0;font-family:ui-monospace,monospace;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem"
-      >
-        <p style="margin:0;letter-spacing:0.15em;font-size:0.8rem">WITCH HUNT ONLINE</p>
-        <p style="margin:0;color:#b8a8b0;font-size:0.72rem">Loading…</p>
-      </div>
+    <div
+      id="boot-fallback"
+      style="margin:0;min-height:18rem;padding:1rem;background:#1a1218;color:#f5ebe0;font-family:ui-monospace,monospace;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem"
+    >
+      <p style="margin:0;letter-spacing:0.15em;font-size:0.8rem">WITCH HUNT ONLINE</p>
+      <p style="margin:0;color:#b8a8b0;font-size:0.72rem">Loading…</p>
     </div>
+    <div id="app-mount" style="min-height:18rem"></div>
     <script type="module" src="./splash.tsx"></script>
   </body>
 </html>

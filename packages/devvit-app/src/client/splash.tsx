@@ -21,7 +21,11 @@ const DEFAULT_FEEDBACK_URL =
   "https://github.com/n0social/Witch_Hunt_Game/issues/new/choose";
 
 function Splash() {
-  const redditUser = context.username ?? "pilgrim";
+  useEffect(() => {
+    document.getElementById("boot-fallback")?.remove();
+  }, []);
+
+  const redditUser = context?.username ?? "pilgrim";
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [initLoading, setInitLoading] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
