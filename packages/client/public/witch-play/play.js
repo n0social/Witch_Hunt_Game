@@ -1,5 +1,6 @@
 const canvas = document.getElementById("view");
-if (!canvas) throw new Error("missing #view");
+const witch = document.getElementById("witch");
+if (!canvas || !witch) throw new Error("missing stage");
 
 const ctx = canvas.getContext("2d");
 
@@ -8,7 +9,6 @@ const DISPLAY_H = 132;
 const RUN = 150;
 const GRAV = 520;
 const JUMP_V = -280;
-const CAST_SEC = 3;
 
 const PLAY = ["idle", "run", "jump", "cast"];
 
@@ -19,8 +19,6 @@ let footY = GROUND;
 let vy = 0;
 let grounded = true;
 let mode = "idle";
-let casting = false;
-let castLeft = 0;
 
 window.addEventListener("keydown", (e) => {
   if ([" ", "ArrowUp", "ArrowLeft", "ArrowRight", "e", "E"].includes(e.key)) e.preventDefault();
@@ -68,10 +66,9 @@ async function loadVerifiedGif(spec) {
   return { img, url };
 }
 
-let manifest;
 const clips = {};
 try {
-  manifest = await (await fetch("./gifs/manifest.json?v=3")).json();
+  const manifest = await (await fetch("./gifs/manifest.json?v=4")).json();
   for (const key of PLAY) {
     const spec = manifest.animations[key];
     if (!spec) throw new Error(`manifest missing ${key}`);
@@ -89,11 +86,10 @@ try {
 let lastMode = "";
 
 function show(name) {
+  mode = name;
   if (lastMode === name) return;
   lastMode = name;
-  const clip = clips[name];
-  clip.img.src = "";
-  clip.img.src = clip.url;
+  witch.src = clips[name].url;
 }
 
 function drawBg() {
@@ -108,21 +104,23 @@ function drawBg() {
   ctx.fillRect(0, GROUND, canvas.width, canvas.height - GROUND);
   ctx.fillStyle = "#4d7354";
   ctx.fillRect(0, GROUND - 4, canvas.width, 6);
+  ctx.fillStyle = "#c8b8d0";
+  ctx.font = "14px ui-monospace, monospace";
+  ctx.fillText(`${mode} gif  ·  A/D run  Space jump  hold E to cast and keep moving`, 16, 28);
 }
 
-function drawWitch() {
-  const img = clips[mode].img;
-  if (!img.naturalWidth) return;
-  const scale = DISPLAY_H / img.naturalHeight;
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
-  const top = footY - dh;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.translate(Math.round(x), 0);
-  ctx.scale(facing, 1);
-  ctx.drawImage(img, Math.round(-dw / 2), Math.round(top), Math.round(dw), Math.round(dh));
-  ctx.restore();
+function placeWitch() {
+  const pre = clips[mode].img;
+  if (!pre.naturalWidth) return;
+  const scale = DISPLAY_H / pre.naturalHeight;
+  const dw = pre.naturalWidth * scale;
+  const dh = pre.naturalHeight * scale;
+  const view = canvas.clientWidth / canvas.width;
+  witch.style.width = `${dw * view}px`;
+  witch.style.height = `${dh * view}px`;
+  witch.style.left = `${(x - dw / 2) * view}px`;
+  witch.style.top = `${(footY - dh) * view}px`;
+  witch.style.transform = facing < 0 ? "scaleX(-1)" : "scaleX(1)";
 }
 
 let last = performance.now();
@@ -130,66 +128,42 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
-  if (casting) {
-    castLeft -= dt;
-    if (castLeft <= 0) {
-      casting = false;
-      lastMode = "";
-      mode = grounded ? (wantsLeft() || wantsRight() ? "run" : "idle") : "jump";
-    }
+  let dir = 0;
+  if (wantsLeft()) dir -= 1;
+  if (wantsRight()) dir += 1;
+  if (dir !== 0) facing = dir;
+
+  if (grounded && wantsJump()) {
+    vy = JUMP_V;
+    grounded = false;
   }
 
-  if (!casting) {
-    if (wantsCast() && grounded) {
-      casting = true;
-      castLeft = CAST_SEC;
-      mode = "cast";
-      show("cast");
-    } else if (grounded) {
-      let dir = 0;
-      if (wantsLeft()) dir -= 1;
-      if (wantsRight()) dir += 1;
-      if (dir !== 0) facing = dir;
-      if (wantsJump()) {
-        vy = JUMP_V;
-        grounded = false;
-        mode = "jump";
-        show("jump");
-      } else if (dir !== 0) {
-        mode = "run";
-        x += dir * RUN * dt;
-        x = Math.max(70, Math.min(canvas.width - 70, x));
-        show("run");
-      } else {
-        mode = "idle";
-        show("idle");
-      }
-    }
-  }
-
-  if (!grounded && !casting) {
+  if (!grounded) {
     vy += GRAV * dt;
     footY += vy * dt;
     if (footY >= GROUND) {
       footY = GROUND;
       vy = 0;
       grounded = true;
-      lastMode = "";
-      mode = wantsLeft() || wantsRight() ? "run" : "idle";
-      show(mode);
     } else {
-      mode = "jump";
       show("jump");
     }
   }
 
+  if (grounded) {
+    if (dir !== 0) {
+      x += dir * RUN * dt;
+      x = Math.max(70, Math.min(canvas.width - 70, x));
+      show(wantsCast() ? "cast" : "run");
+    } else if (wantsCast()) {
+      show("cast");
+    } else {
+      show("idle");
+    }
+  }
+
   drawBg();
-  drawWitch();
-
-  ctx.fillStyle = "#c8b8d0";
-  ctx.font = "14px ui-monospace, monospace";
-  ctx.fillText(`${mode}  ·  A/D run  Space jump  E cast`, 16, 28);
-
+  placeWitch();
   requestAnimationFrame(tick);
 }
 
