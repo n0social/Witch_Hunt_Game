@@ -43,10 +43,10 @@ function loadImage(src) {
   });
 }
 
-const meta = await (await fetch("./clips/clips.json?v=stand")).json();
+const meta = await (await fetch("./clips/clips.json?v=idlegif")).json();
 const sheets = {};
 for (const key of Object.keys(meta)) {
-  sheets[key] = await loadImage("./clips/" + meta[key].file + "?v=stand");
+  sheets[key] = await loadImage("./clips/" + meta[key].file + "?v=idlegif");
 }
 
 function hop(index) {
@@ -120,10 +120,9 @@ function tick(now) {
     x = Math.max(70, Math.min(canvas.width - 70, x));
   }
 
-  if (mode === "idle") frame = 0;
   const clip = meta[mode];
-  acc += mode === "idle" ? 0 : dt * 1000;
-  while (mode !== "idle" && acc >= clip.ms) {
+  acc += dt * 1000;
+  while (acc >= clip.ms) {
     acc -= clip.ms;
     frame += 1;
     if (mode === "jump" && frame >= clip.count) {
@@ -148,7 +147,7 @@ function tick(now) {
 
   ctx.fillStyle = "#c8b8d0";
   ctx.font = "14px ui-monospace, monospace";
-  const label = mode === "jump" ? "jump" : mode === "walk" ? (facing < 0 ? "walk back" : "walk") : "idle";
+  const label = mode === "jump" ? "jump gif" : mode === "walk" ? "walk gif" : "idle gif";
   ctx.fillText(label + "  ·  frame " + (frame + 1), 16, 28);
   requestAnimationFrame(tick);
 }
