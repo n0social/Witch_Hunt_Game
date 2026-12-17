@@ -43,10 +43,10 @@ function loadImage(src) {
   });
 }
 
-const meta = await (await fetch("./clips/clips.json")).json();
+const meta = await (await fetch("./clips/clips.json?v=stand")).json();
 const sheets = {};
 for (const key of Object.keys(meta)) {
-  sheets[key] = await loadImage("./clips/" + meta[key].file);
+  sheets[key] = await loadImage("./clips/" + meta[key].file + "?v=stand");
 }
 
 function hop(index) {
@@ -120,9 +120,10 @@ function tick(now) {
     x = Math.max(70, Math.min(canvas.width - 70, x));
   }
 
+  if (mode === "idle") frame = 0;
   const clip = meta[mode];
-  acc += dt * 1000;
-  while (acc >= clip.ms) {
+  acc += mode === "idle" ? 0 : dt * 1000;
+  while (mode !== "idle" && acc >= clip.ms) {
     acc -= clip.ms;
     frame += 1;
     if (mode === "jump" && frame >= clip.count) {
