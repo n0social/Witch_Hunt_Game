@@ -21,6 +21,14 @@ https://witchhuntonline.duckdns.org/minigame-preview/
 - **Minimap** click — jump camera  
 - **Auto-scroll** — tour the full ~360-tile width  
 
+## Regenerate placeholder tiles
+
+```bash
+python3 assets/minigame/render_graveyard_tileset.py
+```
+
+Outputs sheet + `tile_grass_left_cap.png` (first-map tile) — see [docs/minigame/TILESET.md](../../docs/minigame/TILESET.md).
+
 ## Sync into web client build
 
 From the top-level clone:

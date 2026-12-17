@@ -32,6 +32,9 @@ const PAL = {
 };
 
 let LEVEL;
+let MANIFEST = null;
+let TILESET_IMG = null;
+let useTileset = true;
 
 function inRange(x, a, b) {
   return x >= a && x <= b;
@@ -54,6 +57,31 @@ function surfaceRow(tileX) {
   return LEVEL.groundRow;
 }
 
+function pitAt(tileX) {
+  for (const [x0, x1] of LEVEL.pits) {
+    if (inRange(tileX, x0, x1)) return true;
+  }
+  return false;
+}
+
+/** Tile id in graveyard-tileset.png — see docs/minigame/TILESET.md */
+function groundTileId(tileX) {
+  if (tileX >= LEVEL.bossArenaStartTile) return 10;
+  if (pitAt(tileX)) return 9;
+  const row = surfaceRow(tileX);
+  if (row == null) return 9;
+  for (const p of LEVEL.platforms) {
+    if (inRange(tileX, p.x0, p.x1)) return 6;
+  }
+  for (const [x0, x1] of LEVEL.pits) {
+    if (tileX === x0 - 1) return 7;
+    if (tileX === x1 + 1) return 8;
+  }
+  if (tileX === 0) return 0;
+  if (tileX === LEVEL.widthTiles - 1) return 2;
+  return 1;
+}
+
 function drawRect(ctx, x, y, w, h, fill) {
   ctx.fillStyle = fill;
   ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
@@ -64,8 +92,27 @@ function drawTileColumn(ctx, tileX, cameraX) {
   const x = tileX * TILE - cameraX;
   if (x < -TILE || x > VIEW_W + TILE) return;
 
+  if (useTileset && TILESET_IMG && MANIFEST) {
+    const id = groundTileId(tileX);
+    const meta = MANIFEST.tiles[id];
+    if (meta) {
+      const yOff = row != null ? (row - LEVEL.groundRow) * TILE : 0;
+      ctx.drawImage(
+        TILESET_IMG,
+        meta.sheetX * TILE,
+        meta.sheetY * TILE,
+        TILE,
+        TILE,
+        x,
+        yOff,
+        TILE,
+        TILE
+      );
+    }
+    return;
+  }
+
   const boss = tileX >= LEVEL.bossArenaStartTile;
-  const topSky = 0;
 
   if (row == null) {
     drawRect(ctx, x, (LEVEL.groundRow - 2) * TILE, TILE, (LEVEL.heightTiles - LEVEL.groundRow + 2) * TILE, PAL.pit);
@@ -238,9 +285,27 @@ function drawMinimap(mctx, cameraX, playerTileX) {
   mctx.strokeRect(vx0, 0, vw, mh);
 }
 
+async function loadTileset() {
+  try {
+    const manRes = await fetch(new URL("./assets/tileset-manifest.json", import.meta.url));
+    MANIFEST = await manRes.json();
+    TILESET_IMG = new Image();
+    TILESET_IMG.src = new URL("./assets/graveyard-tileset.png", import.meta.url).href;
+    await new Promise((resolve, reject) => {
+      TILESET_IMG.onload = () => resolve();
+      TILESET_IMG.onerror = () => reject(new Error("tileset load failed"));
+    });
+  } catch {
+    MANIFEST = null;
+    TILESET_IMG = null;
+    useTileset = false;
+  }
+}
+
 export async function mountLevelPreview(mountNode) {
   const res = await fetch(new URL("./level-01.json", import.meta.url));
   LEVEL = await res.json();
+  await loadTileset();
 
   mountNode.innerHTML = `
     <div class="mgpv-shell">
@@ -253,17 +318,27 @@ export async function mountLevelPreview(mountNode) {
         <label>Scroll <input type="range" class="mgpv-slider" min="0" max="${LEVEL.widthTiles * TILE - VIEW_W}" value="0" /></label>
         <span class="mgpv-hint">A/D or ←/→ · tile <span class="mgpv-tile">0</span></span>
         <button type="button" class="mgpv-btn">Auto-scroll</button>
+        <label class="mgpv-tileset-toggle"><input type="checkbox" class="mgpv-use-tileset" checked /> Pixel tileset</label>
       </div>
     </div>
   `;
 
-  const canvas = hostEl.querySelector(".mgpv-canvas");
-  const mcanvas = hostEl.querySelector(".mgpv-minimap");
+  const canvas = mountNode.querySelector(".mgpv-canvas");
+  const mcanvas = mountNode.querySelector(".mgpv-minimap");
   const ctx = canvas.getContext("2d");
   const mctx = mcanvas.getContext("2d");
-  const slider = hostEl.querySelector(".mgpv-slider");
-  const tileEl = hostEl.querySelector(".mgpv-tile");
-  const autoBtn = hostEl.querySelector(".mgpv-btn");
+  const slider = mountNode.querySelector(".mgpv-slider");
+  const tileEl = mountNode.querySelector(".mgpv-tile");
+  const autoBtn = mountNode.querySelector(".mgpv-btn");
+  const tilesetToggle = mountNode.querySelector(".mgpv-use-tileset");
+  if (tilesetToggle && !TILESET_IMG) {
+    tilesetToggle.checked = false;
+    tilesetToggle.disabled = true;
+    useTileset = false;
+  }
+  tilesetToggle?.addEventListener("change", () => {
+    useTileset = Boolean(tilesetToggle.checked);
+  });
 
   let cameraX = 0;
   let playerTileX = LEVEL.playerSpawnTileX;

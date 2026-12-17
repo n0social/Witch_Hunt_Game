@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "copy:minigame-preview": "rm -rf public/minigame-preview && mkdir -p public/minigame-preview && cp -r ../minigame-preview/index.html ../minigame-preview/viewer.js ../minigame-preview/level-01.json public/minigame-preview/",
+    "copy:minigame-preview": "rm -rf public/minigame-preview && mkdir -p public/minigame-preview && cp -r ../minigame-preview/index.html ../minigame-preview/viewer.js ../minigame-preview/level-01.json public/minigame-preview/ && cp -r ../minigame-preview/assets public/minigame-preview/ 2>/dev/null || true",
     "prebuild": "npm run copy:minigame-preview",
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
