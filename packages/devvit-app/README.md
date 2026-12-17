@@ -25,8 +25,9 @@ From `packages/devvit-app`:
 ```bash
 npm run login         # devvit login (browser)
 npx devvit whoami     # verify Reddit CLI session
+npm run register-app  # once: build + devvit init --force (registers devvit.json name)
 npm run playtest:dry  # build only
-npm run dev -- r/YourTestSub   # devvit playtest (&lt;200-member mod sub)
+npm run dev -- r/YourTestSub   # build + devvit playtest (&lt;200-member mod sub)
 npm run deploy        # build + devvit upload
 npm run launch        # deploy + devvit publish (review)
 ```
