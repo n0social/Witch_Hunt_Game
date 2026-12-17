@@ -256,7 +256,7 @@ async function main(): Promise<void> {
         ws.on("message", (data) => {
           try {
             const m = JSON.parse(data.toString()) as { type?: string; text?: string };
-            if (m.type === "chat_line" && m.text?.includes("netcheck-ping")) {
+            if (m.type === "chat_line" && m.text?.includes("__wh_netcheck__")) {
               clearTimeout(t);
               resolve();
             }
@@ -267,7 +267,7 @@ async function main(): Promise<void> {
       }
     });
     sockets[0]!.send(
-      JSON.stringify({ type: "chat", text: `netcheck-ping ${Date.now()}` })
+      JSON.stringify({ type: "chat", text: `__wh_netcheck__ ${Date.now()}` })
     );
     await chatHeard;
     for (const ws of sockets) ws.close();

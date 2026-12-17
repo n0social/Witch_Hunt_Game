@@ -16,4 +16,10 @@ describe("validateChatText", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe("moderated");
   });
+
+  it("rejects automated smoke/bridge probe text", () => {
+    const r = validateChatText("devvit smoke test");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe("moderated");
+  });
 });

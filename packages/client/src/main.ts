@@ -28,6 +28,7 @@ import {
   stageSeatPixel,
   teenSpriteKey,
   teenSilhouetteKey,
+  isAutomatedProbeChatLine,
   validateDisplayName,
   validateChatText,
   type DisplayNameErrorCode,
@@ -824,6 +825,7 @@ function appendChatLine(
   target: "shell" | "match" | "graveyard",
   line: Pick<ChatLineMessage, "senderName" | "text">
 ): void {
+  if (target === "shell" && isAutomatedProbeChatLine(line)) return;
   const log =
     target === "shell"
       ? shellChatLog

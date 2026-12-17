@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatLineMessage } from "@witch-hunt/shared";
 import type { GlobalChatHistoryResponse, GlobalChatResponse } from "../../shared/api.js";
-import { validateDisplayName } from "@witch-hunt/shared";
+import { filterPublicChatLines, validateDisplayName } from "@witch-hunt/shared";
 import { playtestDebug, playtestDebugError, playtestDebugWarn } from "../debug-playtest.js";
 
 const POLL_MS = 3_000;
@@ -38,7 +38,8 @@ export function useGlobalChat(enabled: boolean, displayName: string) {
         lastPollCount.current = count;
       }
       if (body.type === "global_chat_history" && body.lines?.length) {
-        setLines((prev) => mergeLines(prev, body.lines));
+        const visible = filterPublicChatLines(body.lines);
+        if (visible.length) setLines((prev) => mergeLines(prev, visible));
       }
     } catch (e) {
       playtestDebugError("global_chat.poll.fail", {

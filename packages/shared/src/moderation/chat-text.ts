@@ -1,4 +1,5 @@
 import { isModeratedText } from "./blocklist.js";
+import { isAutomatedProbeChatText } from "./public-chat-probe.js";
 
 export const CHAT_MESSAGE_MAX = 500;
 
@@ -17,5 +18,6 @@ export function validateChatText(raw: unknown): ValidateChatTextResult {
   if (!text) return { ok: false, code: "empty" };
   if (text.length > CHAT_MESSAGE_MAX) return { ok: false, code: "too_long" };
   if (isModeratedText(text)) return { ok: false, code: "moderated" };
+  if (isAutomatedProbeChatText(text)) return { ok: false, code: "moderated" };
   return { ok: true, text };
 }

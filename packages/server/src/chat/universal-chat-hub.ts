@@ -2,6 +2,8 @@ import type WebSocket from "ws";
 import {
   validateDisplayName,
   validateChatText,
+  filterPublicChatLines,
+  isAutomatedProbeDisplayName,
   type ChatLineMessage,
   type ClientMessage,
   type ServerMessage,
@@ -45,7 +47,7 @@ export class UniversalChatHub {
       msgRate: new PerConnectionRateLimit(UNIVERSAL_WS_RATE_MAX),
     };
     this.peers.set(playerId, peer);
-    for (const line of this.history) {
+    for (const line of filterPublicChatLines(this.history)) {
       ws.send(JSON.stringify(line));
     }
     ws.on("message", (data) => {
@@ -127,6 +129,13 @@ export class UniversalChatHub {
         message: "Set a valid display name to chat",
       };
     }
+    if (isAutomatedProbeDisplayName(displayName)) {
+      return {
+        ok: false,
+        code: "moderated_chat",
+        message: "Message blocked by sanctum moderation.",
+      };
+    }
     const parsed = validateChatText(rawText);
     if (!parsed.ok) {
       return {
@@ -154,7 +163,7 @@ export class UniversalChatHub {
   }
 
   readHistory(): ChatLineMessage[] {
-    return [...this.history];
+    return filterPublicChatLines(this.history);
   }
 
   private broadcast(line: ChatLineMessage): void {

@@ -1,5 +1,6 @@
 import { parseDisplayName, type ParseDisplayNameError } from "../display-name.js";
 import { isModeratedText, normalizeForModeration } from "./blocklist.js";
+import { isAutomatedProbeDisplayName } from "./public-chat-probe.js";
 
 export type DisplayNameErrorCode = ParseDisplayNameError | "moderated";
 
@@ -17,7 +18,7 @@ export function isModeratedDisplayName(name: string): boolean {
 export function validateDisplayName(raw: unknown): ValidateDisplayNameResult {
   const parsed = parseDisplayName(raw);
   if (!parsed.ok) return parsed;
-  if (isModeratedDisplayName(parsed.name)) {
+  if (isModeratedDisplayName(parsed.name) || isAutomatedProbeDisplayName(parsed.name)) {
     return { ok: false, code: "moderated" };
   }
   return { ok: true, name: parsed.name };

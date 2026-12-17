@@ -1,6 +1,11 @@
 import { redis } from "@devvit/web/server";
 import { playtestServerError, playtestServerLog } from "../debug/playtest-log.js";
-import { isValidPlayerId, validateDisplayName, type ChatLineMessage } from "@witch-hunt/shared";
+import {
+  filterPublicChatLines,
+  isValidPlayerId,
+  validateDisplayName,
+  type ChatLineMessage,
+} from "@witch-hunt/shared";
 
 const DEFAULT_WEB_ORIGIN = "https://witchhunt.duckdns.org";
 const SESSION_TTL_SEC = 50 * 60;
@@ -110,7 +115,7 @@ export async function fetchWebGlobalChatHistory(): Promise<ChatLineMessage[]> {
     const res = await fetch(`${origin}/api/chat/universal`);
     if (!res.ok) return [];
     const body = (await res.json()) as { lines?: ChatLineMessage[] };
-    return Array.isArray(body.lines) ? body.lines : [];
+    return Array.isArray(body.lines) ? filterPublicChatLines(body.lines) : [];
   } catch (e) {
     const message = formatWebFetchError(e);
     playtestServerError("global_chat.bridge.history", { message });

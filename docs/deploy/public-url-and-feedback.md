@@ -41,6 +41,8 @@ Hosting a separate “feedback database” on the droplet is unnecessary. **GitH
 
 **Optional later:** [GitHub Discussions](https://docs.github.com/en/discussions) for informal chat; keep Issues for actionable bugs.
 
+**Monitoring:** Use read-only `scripts/ops/devvit-bridge-check.sh` (GET `/health` + GET chat history). Do **not** post “smoke test” or bridge ping messages into universal chat — that room is player-visible on the title screen.
+
 ## Facebook / Reddit embeds
 
 Those platforms require **allowlisting your API/WebSocket host**. When you move from IP → hostname, update the allowlist to the same host Caddy serves (not `localhost`).

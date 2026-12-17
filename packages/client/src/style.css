@@ -537,8 +537,8 @@ body {
   min-width: 0;
 }
 
-.shell-corner-dock:has(.chat-stack--shell.chat-open) .intro-support-text {
-  display: none;
+.shell-corner-dock:has(.chat-stack--shell.chat-open) .intro-support {
+  display: none !important;
 }
 
 .intro-support-btn {
