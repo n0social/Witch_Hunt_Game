@@ -1,32 +1,26 @@
 # Minigame witch GIF checklist
 
-Before wiring gameplay again, confirm these three files in your `.7z`:
+Source archive (v2): `assets/minigame/player/witch_character_gifs_v2.7z`
 
-| Role | Expected filename | Must look like |
+| Role | Filename | In-game use |
 | --- | --- | --- |
-| **Idle** | `witch_idle.gif` | Feet planted; little or no leg travel (breath/hair only is fine). |
-| **Move** | `witch_walking_slightly_faster.gif` | Clear walk cycle when played as a GIF. |
-| **Jump** | `witch_jumping.gif` | Crouch → air → land. |
+| **Idle** | `witch_idle.gif` | Keys up, on ground |
+| **Walk** | `witch_walking_slightly_faster.gif` | A/D (or arrows) held |
+| **Jump** | `witch_jumping.gif` | While airborne after Space |
+| **Cast** | `witch_casting.gif` | Fireball / attack (F in play test) |
+| **Defeated** | `witch_defeated.gif` | Loss / possession stinger |
 
-Do **not** ship `witch_walking_slow.gif` as idle if it is the same bytes as idle (previous upload was duplicate).
+Legacy (not used for idle anymore):
 
-Optional later:
+- `witch_walking_slow.gif` — slow walk loop; was mistakenly used as idle in v1
 
-- `witch_casting.gif` — fireball cast (not movement)
-- Boss / props under `assets/minigame/`
+## Verify
 
-## Verify in browser
+[https://witchhuntonline.duckdns.org/witch-play/](https://witchhuntonline.duckdns.org/witch-play/) — GIF previews + canvas play test.
 
-https://witchhuntonline.duckdns.org/witch-play/
-
-Shows each GIF playing natively (no sprite sheet). Character code is removed until files are confirmed.
-
-## Repo paths after upload
+## Repo paths
 
 ```
-assets/minigame/player/gifs/witch_idle.gif
-assets/minigame/player/gifs/witch_walking_slightly_faster.gif
-assets/minigame/player/gifs/witch_jumping.gif
+assets/minigame/player/gifs/*.gif
+packages/client/public/witch-play/gifs/*.gif
 ```
-
-Copied to `packages/client/public/witch-play/gifs/` on build.

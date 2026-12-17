@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Witch — asset check (minigame)</title>
+    <title>Witch — minigame movement test</title>
     <style>
       html, body {
         margin: 0;
@@ -38,11 +38,10 @@
         background: #2a2430;
         border: 1px solid #4a3d55;
       }
-      canvas#scene {
+      canvas#view {
         width: 100%;
         max-width: 960px;
         display: block;
-        margin-top: 1rem;
         border: 2px solid #4a3d55;
         image-rendering: pixelated;
       }
@@ -50,42 +49,56 @@
     </style>
   </head>
   <body>
-    <h1>Minigame — witch GIF check</h1>
+    <h1>Minigame — witch GIFs (v2)</h1>
     <p class="note">
-      Character gameplay is <strong>removed</strong> until the three GIFs are correct. Below you see each file
-      playing exactly as the browser reads it (native GIF animation). When idle looks like standing still,
-      upload a fixed zip and we wire movement again.
+      New idle, casting, and defeated from Sky’s 7z. Previews play natively; the canvas uses the same files
+      (idle when still, walk only with A/D, jump physics with jump GIF in air). <strong>F</strong> cast,
+      <strong>X</strong> defeated preview.
     </p>
     <p id="dup-warn" class="note warn" hidden></p>
 
     <section>
-      <h2>1. Idle (standing still)</h2>
-      <p class="meta">File: <code>gifs/witch_idle.gif</code> — used when no move keys are held.</p>
-      <img id="prev-idle" class="preview" alt="idle gif preview" />
+      <h2>Play test</h2>
+      <canvas id="view" width="960" height="540"></canvas>
+    </section>
+
+    <section>
+      <h2>1. Idle</h2>
+      <p class="meta"><code>witch_idle.gif</code> — no move keys.</p>
+      <img id="prev-idle" class="preview" alt="idle" />
       <p class="meta" id="meta-idle"></p>
     </section>
 
     <section>
-      <h2>2. Move (walk)</h2>
-      <p class="meta">File: <code>gifs/witch_walking_slightly_faster.gif</code> — used only while A/D (or arrows) held.</p>
-      <img id="prev-walk" class="preview" alt="walk gif preview" />
+      <h2>2. Walk</h2>
+      <p class="meta"><code>witch_walking_slightly_faster.gif</code> — A/D held.</p>
+      <img id="prev-walk" class="preview" alt="walk" />
       <p class="meta" id="meta-walk"></p>
     </section>
 
     <section>
       <h2>3. Jump</h2>
-      <p class="meta">File: <code>gifs/witch_jumping.gif</code> — used on Space.</p>
-      <img id="prev-jump" class="preview" alt="jump gif preview" />
+      <p class="meta"><code>witch_jumping.gif</code> — in air after Space.</p>
+      <img id="prev-jump" class="preview" alt="jump" />
       <p class="meta" id="meta-jump"></p>
     </section>
 
     <section>
-      <h2>Level shell (no character)</h2>
-      <p class="meta">Zoomed-out placeholder only — sky + ground line.</p>
-      <canvas id="scene" width="960" height="540"></canvas>
+      <h2>4. Cast</h2>
+      <p class="meta"><code>witch_casting.gif</code> — minigame fireball (F in play test).</p>
+      <img id="prev-cast" class="preview" alt="cast" />
+      <p class="meta" id="meta-cast"></p>
     </section>
 
-    <p class="note"><a href="/minigame-preview/">Level layout preview</a> · <a href="/">Main game</a></p>
+    <section>
+      <h2>5. Defeated</h2>
+      <p class="meta"><code>witch_defeated.gif</code> — possession / game over stinger (X in play test).</p>
+      <img id="prev-defeated" class="preview" alt="defeated" />
+      <p class="meta" id="meta-defeated"></p>
+    </section>
+
+    <p class="note"><a href="/minigame-preview/">Level layout</a> · <a href="/">Main game</a></p>
     <script type="module" src="./verify.js"></script>
+    <script type="module" src="./play.js"></script>
   </body>
 </html>
