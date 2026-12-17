@@ -1,13 +1,13 @@
 {
-  "version": 2,
-  "note": "Idle is witch_idle.gif from witch_character_gifs_v2.7z — never witch_walking_slow.gif.",
+  "version": 3,
+  "note": "Play uses only these four. Idle is the v2 standing gif, not walking_slow.",
   "animations": {
     "idle": {
       "file": "witch_idle.gif",
       "sha256": "431a864f1d458ede25366f16011e5b123b9091fb3a2c30f39159762d5f466f78",
       "bytes": 2194264
     },
-    "walk": {
+    "run": {
       "file": "witch_walking_slightly_faster.gif",
       "sha256": "2992e6ad277669ea638d0aee5558530fb9ee73af8944570d692064f9fd7f0e90",
       "bytes": 2034616
@@ -21,16 +21,6 @@
       "file": "witch_casting.gif",
       "sha256": "b397e1c77c88a2a6591bbd690a4421b45abd2c729624f7043450e27e2b0e6c5c",
       "bytes": 1779788
-    },
-    "defeated": {
-      "file": "witch_defeated.gif",
-      "sha256": "36bd780563bfd397667e9fe7f4c51af263fb215f30c4fcc720e794d4e598d491",
-      "bytes": 2079427
     }
-  },
-  "forbiddenAsIdle": {
-    "file": "witch_walking_slow.gif",
-    "sha256": "c4d50f1f61abdc6f51da7d8e9b0d7ccd4d88081613207aa6e75f594be8db385f",
-    "bytes": 2071162
   }
 }

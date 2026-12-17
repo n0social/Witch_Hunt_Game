@@ -5,9 +5,12 @@ const ctx = canvas.getContext("2d");
 
 const GROUND = 430;
 const DISPLAY_H = 132;
-const MOVE = 96;
+const RUN = 150;
 const GRAV = 520;
 const JUMP_V = -280;
+const CAST_SEC = 3;
+
+const PLAY = ["idle", "run", "jump", "cast"];
 
 const keys = new Set();
 let facing = 1;
@@ -16,12 +19,11 @@ let footY = GROUND;
 let vy = 0;
 let grounded = true;
 let mode = "idle";
-let locked = false;
-let lockTimer = 0;
-let idleHashLabel = "";
+let casting = false;
+let castLeft = 0;
 
 window.addEventListener("keydown", (e) => {
-  if ([" ", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+  if ([" ", "ArrowUp", "ArrowLeft", "ArrowRight", "e", "E"].includes(e.key)) e.preventDefault();
   keys.add(e.key.toLowerCase());
   if (e.code === "Space") keys.add(" ");
 });
@@ -39,6 +41,9 @@ function wantsRight() {
 function wantsJump() {
   return keys.has(" ") || keys.has("w") || keys.has("arrowup");
 }
+function wantsCast() {
+  return keys.has("e");
+}
 
 async function sha256(buf) {
   const hash = await crypto.subtle.digest("SHA-256", buf);
@@ -46,66 +51,49 @@ async function sha256(buf) {
 }
 
 async function loadVerifiedGif(spec) {
-  const url = `./gifs/${spec.file}?h=${spec.sha256.slice(0, 12)}`;
-  const res = await fetch(url);
+  const res = await fetch(`./gifs/${spec.file}?h=${spec.sha256.slice(0, 12)}`);
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${spec.file}`);
   const buf = await res.arrayBuffer();
   const got = await sha256(buf);
-  if (got !== spec.sha256) {
-    throw new Error(
-      `${spec.file} hash mismatch (got ${got.slice(0, 16)}…, expected v2 idle from 7z). Wrong or cached file.`
-    );
+  if (got !== spec.sha256 || (spec.bytes && buf.byteLength !== spec.bytes)) {
+    throw new Error(`${spec.file} is not the v2 file`);
   }
-  if (spec.bytes && buf.byteLength !== spec.bytes) {
-    throw new Error(`${spec.file} size ${buf.byteLength} != expected ${spec.bytes}`);
-  }
+  const url = URL.createObjectURL(new Blob([buf], { type: "image/gif" }));
   const img = new Image();
   await new Promise((resolve, reject) => {
     img.onload = resolve;
     img.onerror = () => reject(new Error(`decode ${spec.file}`));
-    img.src = URL.createObjectURL(new Blob([buf], { type: "image/gif" }));
+    img.src = url;
   });
-  return { img, spec };
+  return { img, url };
 }
 
 let manifest;
-let imgs = {};
+const clips = {};
 try {
-  manifest = await (await fetch("./gifs/manifest.json?v=2")).json();
-  for (const [key, spec] of Object.entries(manifest.animations)) {
-    const loaded = await loadVerifiedGif(spec);
-    imgs[key] = loaded.img;
-    if (key === "idle") idleHashLabel = spec.sha256.slice(0, 12);
-  }
-  const bad = manifest.forbiddenAsIdle;
-  const badRes = await fetch(`./gifs/${bad.file}`);
-  if (badRes.ok) {
-    const badBuf = await badRes.arrayBuffer();
-    const idleSpec = manifest.animations.idle;
-    const idleGot = await sha256(await (await fetch(`./gifs/${idleSpec.file}?h=${idleSpec.sha256.slice(0, 12)}`)).arrayBuffer());
-    if (idleGot === bad.sha256) {
-      throw new Error("witch_idle.gif is still the old slow-walk bytes — replace with v2 zip idle.");
-    }
+  manifest = await (await fetch("./gifs/manifest.json?v=3")).json();
+  for (const key of PLAY) {
+    const spec = manifest.animations[key];
+    if (!spec) throw new Error(`manifest missing ${key}`);
+    clips[key] = await loadVerifiedGif(spec);
   }
 } catch (err) {
   ctx.fillStyle = "#1a1424";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#e8a0a0";
   ctx.font = "15px ui-monospace, monospace";
-  ctx.fillText("Witch assets failed verification:", 16, 36);
-  ctx.fillStyle = "#c8b8d0";
-  ctx.fillText(String(err.message), 16, 64, canvas.width - 32);
+  ctx.fillText(String(err.message), 16, 40);
   throw err;
 }
 
 let lastMode = "";
 
-function setAnim(name) {
+function show(name) {
   if (lastMode === name) return;
   lastMode = name;
-  const spec = manifest.animations[name];
-  const img = imgs[name];
-  img.src = `./gifs/${spec.file}?h=${spec.sha256.slice(0, 12)}&t=${performance.now()}`;
+  const clip = clips[name];
+  clip.img.src = "";
+  clip.img.src = clip.url;
 }
 
 function drawBg() {
@@ -123,8 +111,8 @@ function drawBg() {
 }
 
 function drawWitch() {
-  const img = imgs[mode];
-  if (!img?.naturalWidth) return;
+  const img = clips[mode].img;
+  if (!img.naturalWidth) return;
   const scale = DISPLAY_H / img.naturalHeight;
   const dw = img.naturalWidth * scale;
   const dh = img.naturalHeight * scale;
@@ -137,39 +125,26 @@ function drawWitch() {
   ctx.restore();
 }
 
-const labels = {
-  idle: "idle (v2 gif)",
-  walk: "walk gif",
-  jump: "jump gif",
-  cast: "cast gif (F)",
-  defeated: "defeated gif",
-};
-
 let last = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
-  if (locked) {
-    lockTimer -= dt;
-    if (lockTimer <= 0) {
-      locked = false;
+  if (casting) {
+    castLeft -= dt;
+    if (castLeft <= 0) {
+      casting = false;
       lastMode = "";
-      mode = grounded ? "idle" : "jump";
+      mode = grounded ? (wantsLeft() || wantsRight() ? "run" : "idle") : "jump";
     }
   }
 
-  if (!locked && mode !== "defeated") {
-    if (keys.has("x")) {
-      mode = "defeated";
-      locked = true;
-      lockTimer = 3;
-      setAnim("defeated");
-    } else if (keys.has("f") && grounded) {
+  if (!casting) {
+    if (wantsCast() && grounded) {
+      casting = true;
+      castLeft = CAST_SEC;
       mode = "cast";
-      locked = true;
-      lockTimer = 3;
-      setAnim("cast");
+      show("cast");
     } else if (grounded) {
       let dir = 0;
       if (wantsLeft()) dir -= 1;
@@ -179,35 +154,32 @@ function tick(now) {
         vy = JUMP_V;
         grounded = false;
         mode = "jump";
-        setAnim("jump");
+        show("jump");
       } else if (dir !== 0) {
-        mode = "walk";
-        x += dir * MOVE * dt;
+        mode = "run";
+        x += dir * RUN * dt;
         x = Math.max(70, Math.min(canvas.width - 70, x));
-        setAnim("walk");
+        show("run");
       } else {
         mode = "idle";
-        setAnim("idle");
+        show("idle");
       }
     }
   }
 
-  if (!grounded) {
+  if (!grounded && !casting) {
     vy += GRAV * dt;
     footY += vy * dt;
     if (footY >= GROUND) {
       footY = GROUND;
       vy = 0;
       grounded = true;
-      if (!locked) {
-        lastMode = "";
-        mode = wantsLeft() || wantsRight() ? "walk" : "idle";
-        setAnim(mode);
-      }
-    }
-    if (!locked) {
+      lastMode = "";
+      mode = wantsLeft() || wantsRight() ? "run" : "idle";
+      show(mode);
+    } else {
       mode = "jump";
-      setAnim("jump");
+      show("jump");
     }
   }
 
@@ -216,13 +188,10 @@ function tick(now) {
 
   ctx.fillStyle = "#c8b8d0";
   ctx.font = "14px ui-monospace, monospace";
-  ctx.fillText(
-    `${labels[mode] || mode}  ·  idle sha ${idleHashLabel}  ·  A/D  Space  F  X`,
-    16,
-    28
-  );
+  ctx.fillText(`${mode}  ·  A/D run  Space jump  E cast`, 16, 28);
 
   requestAnimationFrame(tick);
 }
 
+show("idle");
 requestAnimationFrame(tick);
