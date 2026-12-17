@@ -31,7 +31,8 @@ Boss and enemies (same sprite style):
 | Enemy: Two-by-Two Witness | `assets/minigame/enemies/two-by-two-witness.png` |
 | Enemy: Seer | `assets/minigame/enemies/seer.png` |
 | Extra props | `assets/minigame/props-8bit/` iron fence, dead tree, mausoleum, wood cross |
-| Witch (approve before more frames) | `assets/minigame/player/witch.png` |
+| Witch cast pose | `assets/minigame/player/witch.png` |
+| Witch standing idle | `assets/minigame/player/witch-idle.png` |
 | Witch at layout size | `assets/minigame/player/witch-scale-on-layout.png` |
 | Fireball cast / motion / impact | `assets/minigame/player/fireball-cast.png`, `fireball-motion.png`, `fireball-impact.png` |
 
