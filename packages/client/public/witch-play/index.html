@@ -3,17 +3,89 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Witch — movement test</title>
+    <title>Witch — asset check (minigame)</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #120e16; color: #e8e0d4; font-family: ui-monospace, monospace; }
-      body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; }
-      canvas { width: min(100vw, 960px); height: auto; background: #000; image-rendering: pixelated; image-rendering: crisp-edges; border: 2px solid #4a3d55; touch-action: none; }
-      p { margin: 0; font-size: 0.78rem; text-align: center; max-width: 40rem; line-height: 1.4; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #120e16;
+        color: #e8e0d4;
+        font-family: ui-monospace, "Courier New", monospace;
+      }
+      body {
+        padding: 1rem;
+        max-width: 52rem;
+        margin: 0 auto;
+      }
+      h1 { font-size: 1rem; font-weight: 700; margin: 0 0 0.5rem; }
+      .note { font-size: 0.78rem; color: #c8b8d0; line-height: 1.5; margin-bottom: 1rem; }
+      .warn { color: #e8a0a0; }
+      section {
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        border: 2px solid #4a3d55;
+        background: #1a1424;
+      }
+      section h2 { margin: 0 0 0.35rem; font-size: 0.9rem; }
+      .meta { font-size: 0.72rem; color: #9a8aa8; margin-bottom: 0.5rem; }
+      .preview {
+        display: block;
+        max-width: 220px;
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        background: #2a2430;
+        border: 1px solid #4a3d55;
+      }
+      canvas#scene {
+        width: 100%;
+        max-width: 960px;
+        display: block;
+        margin-top: 1rem;
+        border: 2px solid #4a3d55;
+        image-rendering: pixelated;
+      }
+      a { color: #c9a86c; }
     </style>
   </head>
   <body>
-    <canvas id="view" width="960" height="540"></canvas>
-    <p>A / D or arrows walk. Left mirrors the walk GIF. Space plays the jump GIF.</p>
-    <script type="module" src="./play.js"></script>
+    <h1>Minigame — witch GIF check</h1>
+    <p class="note">
+      Character gameplay is <strong>removed</strong> until the three GIFs are correct. Below you see each file
+      playing exactly as the browser reads it (native GIF animation). When idle looks like standing still,
+      upload a fixed zip and we wire movement again.
+    </p>
+    <p id="dup-warn" class="note warn" hidden></p>
+
+    <section>
+      <h2>1. Idle (standing still)</h2>
+      <p class="meta">File: <code>gifs/witch_idle.gif</code> — used when no move keys are held.</p>
+      <img id="prev-idle" class="preview" alt="idle gif preview" />
+      <p class="meta" id="meta-idle"></p>
+    </section>
+
+    <section>
+      <h2>2. Move (walk)</h2>
+      <p class="meta">File: <code>gifs/witch_walking_slightly_faster.gif</code> — used only while A/D (or arrows) held.</p>
+      <img id="prev-walk" class="preview" alt="walk gif preview" />
+      <p class="meta" id="meta-walk"></p>
+    </section>
+
+    <section>
+      <h2>3. Jump</h2>
+      <p class="meta">File: <code>gifs/witch_jumping.gif</code> — used on Space.</p>
+      <img id="prev-jump" class="preview" alt="jump gif preview" />
+      <p class="meta" id="meta-jump"></p>
+    </section>
+
+    <section>
+      <h2>Level shell (no character)</h2>
+      <p class="meta">Zoomed-out placeholder only — sky + ground line.</p>
+      <canvas id="scene" width="960" height="540"></canvas>
+    </section>
+
+    <p class="note"><a href="/minigame-preview/">Level layout preview</a> · <a href="/">Main game</a></p>
+    <script type="module" src="./verify.js"></script>
   </body>
 </html>
