@@ -26,7 +26,7 @@ Boss and enemies (same sprite style):
 | Piece | File |
 | --- | --- |
 | Red boss sky | `assets/minigame/layers/graveyard-sky-boss-red-moon.jpg` |
-| Village Hag face (right side, looks left) | `assets/minigame/boss/village-hag-face.png` |
+| Final boss: Twisted Minister face (right side, profile looking left) | `assets/minigame/boss/minister-face.png` |
 | Enemy: Two-by-Two Witness | `assets/minigame/enemies/two-by-two-witness.png` |
 | Enemy: Seer | `assets/minigame/enemies/seer.png` |
 | Extra props | `assets/minigame/props-8bit/` iron fence, dead tree, mausoleum, wood cross |
