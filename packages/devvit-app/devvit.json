@@ -1,6 +1,9 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "witch-hunt",
+  "dev": {
+    "subreddit": "WitchHunt"
+  },
   "post": {
     "dir": "dist/client",
     "entrypoints": {
