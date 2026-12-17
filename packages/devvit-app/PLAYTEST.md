@@ -36,13 +36,17 @@ Or only the Devvit bundle (after shared is already built):
 npm run build
 ```
 
-Windows (CMD), start in `Witch_Hunt_Game`:
+**Windows (CMD) — first-time order** (start in top-level `Witch_Hunt_Game`):
 
 ```cmd
-npm run build:devvit
+npm install
 cd packages\devvit-app
+npm run login
+npm run register-app
 npm run dev
 ```
+
+`register-app` and `dev` each run `npm run build` first (Vite writes `dist\client\splash.html` + `game.html` required by `devvit.json`). Skip `npx devvit init --force` unless you already ran `register-app`.
 
 `npm audit` / `npm audit fix --force` are optional; do not run `--force` before playtest unless you accept breaking dependency bumps.
 
@@ -59,19 +63,19 @@ npx devvit whoami
 Playtest fails with **“Your app doesn't exist yet”** until Reddit knows the `name` in `devvit.json` (`witch-hunt`). From `packages/devvit-app`:
 
 ```bash
-npx devvit init --force
+npm run register-app
 ```
 
-Windows CMD:
+Windows CMD (same script, or run `scripts\devvit-register.cmd`):
 
 ```cmd
 cd packages\devvit-app
-npx devvit init --force
+npm run register-app
 ```
 
-Or `npm run register-app` (runs **build first**, then `devvit init --force`). Complete any browser prompts.
+That runs **build** (creates `dist/client/splash.html` + `game.html`), then `devvit init --force`. Complete any browser prompts.
 
-If `init` says splash.html / game.html are missing, run `npm run build` once, then `npm run register-app` again.
+Do **not** run bare `npx devvit init --force` before a build — the CLI fails if those HTML paths are missing.
 
 ## 4. Playtest on your sub
 

@@ -156,6 +156,17 @@ cd packages/devvit-app
 npx devvit whoami
 ```
 
+**Register app name with Reddit** (once per machine; before first `devvit playtest`)
+
+```bash
+cd packages/devvit-app
+npm run register-app   # npm run build, then devvit init --force
+```
+
+Windows CMD: `cd packages\devvit-app` then `npm run register-app` (or `packages\devvit-app\scripts\devvit-register.cmd`).
+
+Playtest without this step fails with **“Your app doesn't exist yet”**. Running `devvit init --force` before `dist/client/splash.html` and `game.html` exist fails with missing-file errors — `register-app` builds first.
+
 **Build without upload** (CI / offline)
 
 ```bash
@@ -168,19 +179,27 @@ npm run playtest:dry -w @witch-hunt/devvit-app
 **Upload + playtest** (local machine with browser)
 
 ```bash
-npm run build:devvit          # monorepo top level
+npm run build:devvit          # monorepo top level (optional; dev/register-app also build)
 cd packages/devvit-app
-npm run deploy                # build + devvit upload (note version in CLI output)
-npm run dev -- r/YourTestSub  # playtest; CLI may prompt for sub if omitted
+npm run register-app          # once: build + devvit init --force
+npm run dev -- r/YourTestSub  # build + devvit playtest (then build:watch on changes)
 ```
 
-Or from monorepo top level after login:
+Pre-release upload only:
+
+```bash
+npm run deploy                # build + devvit upload (note version in CLI output)
+```
+
+Or from monorepo top level after `login` + `register-app`:
 
 ```bash
 npm run devvit:playtest -- r/YourTestSub
 ```
 
-- **Subreddit name** is **not** stored in repo — pass `r/YourModeratedSub` on the CLI (or answer the prompt). Playtest URL shape: `https://www.reddit.com/r/<sub>/?playtest=witch-hunt`.
+`npm run dev` / `devvit:playtest` run a full **build** before playtest so `dist/client` entrypoints exist even on a fresh clone.
+
+- **Default playtest sub** in this repo: `PlayWitchHuntOnline` (`devvit.json` → `dev.subreddit`). Override with `npm run dev -- your_sub` (no `r/` prefix) or pass `r/YourModeratedSub` from the monorepo script. Playtest URL shape: `https://www.reddit.com/r/<sub>/?playtest=witch-hunt`.
 - **Monorepo note:** `devvit.json` `scripts.build` must be `npm run build` (not bare `vite build`) so the CLI uses Vite **8** from `@witch-hunt/devvit-app`, not hoisted Vite 5 from the monorepo `node_modules`.
 
 **On the test sub**
