@@ -57,13 +57,13 @@ See [facebook-mafia-ui.md](../../../docs/design/references/facebook-mafia-ui.md)
 #shell-open-backdrop
 └── .intro-room-bg → intro-room-bg.jpg (single cover layer for intro + lobby)
 
-#shell-intro
+#play (title; DOM `#shell-intro`)
 ├── .intro-title → witch-hunt-logo.png
 ├── .intro-menu → btn-play | btn-settings | btn-quit
 └── .intro-portrait → portrait-frame-circle + sprite layer
-#shell-name (same backdrop)
+#name (same backdrop; DOM `#shell-name`)
 └── .name-entry-plaque → name-entry-plaque.png + prompt + Continue (btn-play)
-#shell-lobby (lobby browser — no portrait)
+#lobbies (lobby browser; DOM `#shell-lobby`)
 ├── .lobby-list → title-plaque.png rows + pixel fill text
 └── .lobby-actions → Play | Cancel (Create hidden in v1; `?dev=1` only)
 
@@ -72,7 +72,7 @@ See [facebook-mafia-ui.md](../../../docs/design/references/facebook-mafia-ui.md)
 ├── .chat-stack-toggle → btn-chat.png
 └── #shell-back-btn — compact text Back (lobby → name → intro confirm leave)
 
-#shell-match (in-match)
+#match (in-match; DOM `#shell-match`)
 ├── canvas#room (sanctum)
 └── .right-rail → Cantor | .chat-stack (Lobby) | Vote
 ```

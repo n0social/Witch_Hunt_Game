@@ -615,6 +615,33 @@ function bannerForPhase(): string {
 
 type ShellView = "intro" | "name" | "lobby" | "match";
 
+const SHELL_ROUTE_HASH: Record<ShellView, string> = {
+  intro: "#play",
+  name: "#name",
+  lobby: "#lobbies",
+  match: "#match",
+};
+
+/** Old bookmarks from pre–flat-hash URLs. */
+const LEGACY_SHELL_HASH: Record<string, ShellView> = {
+  "#shell-intro": "intro",
+  "#shell-name": "name",
+  "#shell-lobby": "lobby",
+  "#shell-match": "match",
+};
+
+function shellHashForView(view: ShellView): string {
+  return SHELL_ROUTE_HASH[view];
+}
+
+function shellViewFromHash(raw: string): ShellView | null {
+  const hash = raw.trim().toLowerCase() || "#play";
+  for (const view of Object.keys(SHELL_ROUTE_HASH) as ShellView[]) {
+    if (hash === SHELL_ROUTE_HASH[view]) return view;
+  }
+  return LEGACY_SHELL_HASH[hash] ?? null;
+}
+
 function updateShellBackButton(): void {
   shellBackBtn.disabled = false;
   switch (currentShell) {
@@ -644,14 +671,7 @@ function showShell(view: ShellView): void {
   shellCornerDock.hidden = view === "match";
   toggleShellChat(false);
   shellChatStack.classList.remove("chat-open");
-  const hash =
-    view === "intro"
-      ? "#shell-intro"
-      : view === "name"
-        ? "#shell-name"
-        : view === "lobby"
-          ? "#shell-lobby"
-          : "#shell-match";
+  const hash = shellHashForView(view);
   if (location.hash !== hash) {
     history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
   }
@@ -690,6 +710,35 @@ function showMatchShell(): void {
   matchPlayerWasAlive = true;
   setChatChannel("lobby");
   matchChatStack.classList.remove("chat-collapsed");
+}
+
+function openShellFromLocationHash(): void {
+  const target = shellViewFromHash(location.hash);
+  if (!target) {
+    showIntroShell();
+    return;
+  }
+  switch (target) {
+    case "intro":
+      showIntroShell();
+      break;
+    case "name":
+      showNameShell();
+      break;
+    case "lobby":
+      if (hasValidDisplayName()) showLobbyShell();
+      else showNameShell();
+      break;
+    case "match":
+      if (playerToken && lobbyId) {
+        connect();
+      } else if (hasValidDisplayName()) {
+        showLobbyShell();
+      } else {
+        showIntroShell();
+      }
+      break;
+  }
 }
 
 function toggleShellChat(open?: boolean): void {
@@ -2282,10 +2331,15 @@ if (playerToken && lobbyId) {
 } else if (runVoteUiPreview()) {
   /* dev vote UI preview */
 } else {
-  showIntroShell();
+  openShellFromLocationHash();
   if (hasValidDisplayName()) {
     reconnectUniversalChat();
   } else {
     ensureUniversalChat();
   }
 }
+
+window.addEventListener("hashchange", () => {
+  if (playerToken && lobbyId && currentShell === "match") return;
+  openShellFromLocationHash();
+});
