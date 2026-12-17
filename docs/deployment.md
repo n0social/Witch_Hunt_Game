@@ -2,7 +2,7 @@
 
 Runbooks for **local dev**, **staging**, and **production**, plus **Facebook Instant Games** and **Reddit Devvit** integration steps (documentation only — no SDK implementation in this repo task).
 
-**See also:** [packaging-and-build.md](./packaging-and-build.md) · [architecture.md](./architecture.md) · [release-engineering.md](./release-engineering.md) · [platform.md](./platform.md)
+**See also:** [packaging-and-build.md](./packaging-and-build.md) · [architecture.md](./architecture.md) · [release-engineering.md](./release-engineering.md) · [platform.md](./platform.md) · [itch.io launcher](../packages/itch-launcher/README.md)
 
 ---
 

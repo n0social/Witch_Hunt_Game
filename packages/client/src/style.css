@@ -10,9 +10,15 @@
   --danger: #c45c5c;
   --tap-min: 48px;
   --rail-bg: rgba(10, 8, 14, 0.28);
-  --rail-width: min(300px, 40vw);
+  --rail-width: min(300px, 34vw);
   --chat-stack-width: var(--rail-width);
   --text-shadow-ui: 0 1px 0 #1a1210, 1px 0 0 #1a1210;
+  --shell-content-max: min(480px, 92vw);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
@@ -837,7 +843,7 @@ body {
 }
 
 .lobby-browser {
-  width: min(420px, 92vw);
+  width: var(--shell-content-max);
   max-width: 100%;
   text-align: center;
 }
@@ -1105,18 +1111,82 @@ body {
   background: #000;
 }
 
-@media (max-width: 720px) {
+/* Tablet portrait / large phone: stack chat rail under stage */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
+  .app.shell-match {
+    grid-template-columns: 1fr min(38vw, 240px);
+    grid-template-areas: "stage rail";
+    grid-template-rows: 1fr;
+  }
+
+  .match-rail {
+    max-height: 100%;
+  }
+
+  .match-stage {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 639px) {
   .app.shell-match {
     grid-template-columns: 1fr;
     grid-template-areas:
       "stage"
       "rail";
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .match-rail {
     position: relative;
     width: 100%;
-    max-height: 42vh;
+    max-height: min(46vh, 22rem);
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .match-stage {
+    min-height: min(54vh, 28rem);
+    padding: max(0.35rem, env(safe-area-inset-left, 0px))
+      max(0.35rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Tablet landscape + small desktop: tighter side rail */
+@media (min-width: 640px) and (max-width: 1023px) {
+  html {
+    --rail-width: min(272px, 30vw);
+    --shell-content-max: min(440px, 88vw);
+  }
+
+  .app.shell-match {
+    grid-template-columns: 1fr var(--rail-width);
+  }
+
+  .match-rail {
+    padding-right: max(0.55rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  html {
+    --rail-width: 300px;
+    --shell-content-max: 480px;
+  }
+
+  .app.shell-match {
+    max-width: 1600px;
+    margin-inline: auto;
+    box-shadow: 0 0 0 1px rgba(74, 61, 85, 0.35);
+  }
+
+  .intro-title-logo,
+  .intro-title-plaque {
+    width: min(100%, 400px);
+  }
+
+  .lobby-browser {
+    width: min(480px, 40vw);
   }
 }
 
@@ -1622,6 +1692,7 @@ button:disabled {
     --rail-width: min(100%, 100vw);
     --chat-stack-width: min(9.5rem, 42vw);
     --tap-min: 44px;
+    --shell-content-max: min(100%, 92vw);
   }
 
   .intro-title-logo,
@@ -1662,6 +1733,7 @@ button:disabled {
 @media (max-width: 380px) {
   html {
     --chat-stack-width: min(8.5rem, 46vw);
+    --shell-content-max: min(100%, 94vw);
   }
 
   .shell-corner-dock {
