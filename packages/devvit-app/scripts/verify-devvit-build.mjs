@@ -85,10 +85,28 @@ export function verifyDevvitBuild({ quiet = false, throttleMs = DEFAULT_THROTTLE
     info(`default.js size: ${defaultBytes} bytes`);
     if (defaultBytes >= MIN_DEFAULT_BYTES) ok("default.js is single-file bundle (~300KB)");
     else fail(`default.js too small (${defaultBytes}B) — jsx-runtime chunk likely not inlined; wait for [bundle-devvit-entries] after watch rebuild`);
-    const head = readFileSync(defaultPath, "utf8").slice(0, 400);
-    if (head.includes("jsx-runtime.js")) fail("default.js still imports jsx-runtime.js");
-    else ok("default.js does not import jsx-runtime.js");
+    const body = readFileSync(defaultPath, "utf8");
+    const chunkImport =
+      /from\s*["']\.\/(?:jsx-runtime|match-audio)\.js["']|import\s*["']\.\/(?:jsx-runtime|match-audio)\.js["']/;
+    if (chunkImport.test(body)) {
+      fail("default.js still imports split chunks (jsx-runtime / match-audio)");
+    } else ok("default.js is self-contained (no chunk imports)");
+    if (/^\s*import\s+[\w*{]/m.test(body.slice(0, 2000))) {
+      fail("default.js still has top-level ESM import statements");
+    } else ok("default.js is IIFE (no top-level import)");
   }
+
+  const splashPath = join(dist, "splash.html");
+  if (existsSync(splashPath)) {
+    const splash = readFileSync(splashPath, "utf8");
+    if (splash.includes('type="module"') || splash.includes('src="/default.js"')) {
+      fail("splash.html still uses module script or absolute /default.js");
+    } else ok("splash.html uses defer ./default.js");
+    if (splash.includes("modulepreload")) fail("splash.html still has modulepreload links");
+    else ok("splash.html has no modulepreload");
+    if (!splash.includes("wh-inline-styles")) fail("splash.html missing inlined CSS");
+    else ok("splash.html inlines CSS");
+  } else fail("missing splash.html");
 
   if (gameBytes == null) fail("missing game.js");
   else {
@@ -97,9 +115,10 @@ export function verifyDevvitBuild({ quiet = false, throttleMs = DEFAULT_THROTTLE
     else fail(`game.js too small (${gameBytes}B)`);
   }
 
-  const chunk = join(dist, "jsx-runtime.js");
-  if (existsSync(chunk)) fail("jsx-runtime.js still present (WebView may fail to load it)");
-  else ok("jsx-runtime.js removed (expected after inline bundle)");
+  for (const orphan of ["jsx-runtime.js", "match-audio.js"]) {
+    if (existsSync(join(dist, orphan))) fail(`${orphan} still present (WebView may fail to load it)`);
+    else ok(`${orphan} removed`);
+  }
 
   const stamp = {
     gitRev: rev,

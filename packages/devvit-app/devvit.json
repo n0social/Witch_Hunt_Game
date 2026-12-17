@@ -43,6 +43,6 @@
   },
   "scripts": {
     "dev": "npm run build:watch",
-    "build": "npm run build"
+    "build": "node scripts/devvit-playtest-build.mjs"
   }
 }

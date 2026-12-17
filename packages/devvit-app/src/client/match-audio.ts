@@ -1,7 +1,7 @@
 const MUTE_KEY = "wh-devvit-audio-muted";
 
-const MENU_CLICK_SRC = "/audio/menu-click.wav";
-const CHAT_POP_SRC = "/audio/chat-pop.wav";
+const MENU_CLICK_SRC = "./audio/menu-click.wav";
+const CHAT_POP_SRC = "./audio/chat-pop.wav";
 
 const MENU_CLICK_VOLUME = 0.26;
 const INGAME_CHAT_NOTIFY_VOLUME = 0.42;
