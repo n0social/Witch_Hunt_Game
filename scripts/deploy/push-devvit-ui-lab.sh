@@ -9,7 +9,7 @@ WORKSPACE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$WORKSPACE_DIR"
 
 UI_LAB_BASE="${UI_LAB_BASE:-/devvit-ui-lab}"
-PUBLIC_URL="${WITCH_HUNT_PUBLIC_URL:-https://witchhunt.duckdns.org}"
+PUBLIC_URL="${WITCH_HUNT_PUBLIC_URL:-https://witchhuntonline.duckdns.org}"
 
 # pragma: allowlist secret
 for v in WITCH_HUNT_DEPLOY_HOST WITCH_HUNT_DEPLOY_USER WITCH_HUNT_DEPLOY_SSH_PRIVATE_KEY; do
@@ -111,7 +111,7 @@ LAB_PATH="${UI_LAB_BASE%/}/ui-lab.html"
 echo "Checking ${PUBLIC_URL}${LAB_PATH} …"
 sleep 2
 HTML="$(curl -fsS --max-time 25 "${PUBLIC_URL}${LAB_PATH}")"
-echo "$HTML" | head -c 80
+printf '%s' "$HTML" | head -c 80 || true
 echo ""
 JS_PATH="$(printf '%s' "$HTML" | sed -n 's/.*src="\([^"]*\.js\)".*/\1/p' | head -1)"
 if [[ -z "$JS_PATH" ]]; then

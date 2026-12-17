@@ -292,4 +292,4 @@ export function labMatchFixture(phase: LabMatchPhase): {
 export const LAB_DISPLAY_NAME = "Sky";
 export const LAB_CLIENT_VERSION = CLIENT_VERSION;
 
-export const LADDER_CTA_URL = "https://witchhunt.duckdns.org/";
+export const LADDER_CTA_URL = "https://witchhuntonline.duckdns.org/";

@@ -28,7 +28,7 @@
     "realtime": true,
     "http": {
       "enable": true,
-      "domains": ["witchhunt.duckdns.org"]
+      "domains": ["witchhuntonline.duckdns.org", "witchhunt.duckdns.org"]
     }
   },
   "menu": {

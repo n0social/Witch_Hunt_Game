@@ -7,8 +7,9 @@ set -euo pipefail
 WORKSPACE_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$WORKSPACE_DIR"
 
-PUBLIC_HOST="witchhunt.duckdns.org"
-DUCKDNS_DOMAIN="witchhunt"
+CANONICAL_HOST="${WITCH_HUNT_PUBLIC_HOST:-witchhuntonline.duckdns.org}"
+LEGACY_HOST="${WITCH_HUNT_LEGACY_HOST:-witchhunt.duckdns.org}"
+DUCKDNS_DOMAINS="${WITCH_HUNT_DUCKDNS_DOMAINS:-witchhuntonline,witchhunt}"
 
 for v in WITCH_HUNT_DEPLOY_HOST WITCH_HUNT_DEPLOY_USER WITCH_HUNT_DEPLOY_SSH_PRIVATE_KEY; do
   if [[ -z "${!v:-}" ]]; then
@@ -39,12 +40,12 @@ SSH_LOGIN="${WITCH_HUNT_DEPLOY_USER}" # pragma: allowlist secret
 HOST="${WITCH_HUNT_DEPLOY_HOST}" # pragma: allowlist secret
 SSH_OPTS=(-i "$KEYFILE" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
 
-echo "Installing DuckDNS + Caddy for ${PUBLIC_HOST} on ${SSH_LOGIN}@${HOST} …"
+echo "Installing DuckDNS + Caddy for ${CANONICAL_HOST} on ${SSH_LOGIN}@${HOST} …"
 
 # DuckDNS official Linux flow: ~/duckdns/duck.sh + cron every 5 minutes
 ssh "${SSH_OPTS[@]}" "${SSH_LOGIN}@${HOST}" bash -s <<REMOTE
 set -euo pipefail
-DUCKDNS_DOMAIN='${DUCKDNS_DOMAIN}'
+DUCKDNS_DOMAINS='${DUCKDNS_DOMAINS}'
 DUCKDNS_TOKEN='${WITCH_HUNT_DUCKDNS_TOKEN}'
 
 command -v curl >/dev/null || { echo "curl missing on server" >&2; exit 1; }
@@ -52,7 +53,7 @@ command -v curl >/dev/null || { echo "curl missing on server" >&2; exit 1; }
 mkdir -p "\${HOME}/duckdns"
 cat >"\${HOME}/duckdns/duck.sh" <<EOS
 #!/bin/bash
-echo url="https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAIN}&token=\${DUCKDNS_TOKEN}&ip=" | curl -k -o ~/duckdns/duck.log -K -
+echo url="https://www.duckdns.org/update?domains=\${DUCKDNS_DOMAINS}&token=\${DUCKDNS_TOKEN}&ip=" | curl -k -o ~/duckdns/duck.log -K -
 EOS
 chmod 700 "\${HOME}/duckdns/duck.sh"
 
@@ -81,7 +82,7 @@ if [[ ! -f /etc/caddy/Caddyfile ]]; then
 fi
 REMOTE
 
-sed "s/__PUBLIC_HOST__/${PUBLIC_HOST}/g" \
+sed -e "s/__CANONICAL_HOST__/${CANONICAL_HOST}/g" -e "s/__LEGACY_HOST__/${LEGACY_HOST}/g" \
   "${WORKSPACE_DIR}/scripts/deploy/caddy-witchhunt-duckdns.conf" \
   > /tmp/witch-hunt-caddy-rendered.conf
 
@@ -98,12 +99,12 @@ REMOTE
 
 rm -f "$KEYFILE"
 
-echo "Checking https://${PUBLIC_HOST}/health …"
+echo "Checking https://${CANONICAL_HOST}/health …"
 sleep 3
-if curl -fsS --max-time 25 "https://${PUBLIC_HOST}/health" | head -c 120; then
+if curl -fsS --max-time 25 "https://${CANONICAL_HOST}/health" | head -c 120; then
   echo ""
-  echo "HTTPS OK — share https://${PUBLIC_HOST}/"
+  echo "HTTPS OK — share https://${CANONICAL_HOST}/"
 else
   echo "WARN: HTTPS check failed (DNS may need a few minutes or token/domain mismatch on duckdns.org)."
-  echo "Ensure DuckDNS subdomain is exactly: ${DUCKDNS_DOMAIN}"
+  echo "Ensure DuckDNS includes: ${DUCKDNS_DOMAINS}"
 fi

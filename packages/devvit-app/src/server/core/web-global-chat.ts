@@ -7,7 +7,7 @@ import {
   type ChatLineMessage,
 } from "@witch-hunt/shared";
 
-const DEFAULT_WEB_ORIGIN = "https://witchhunt.duckdns.org";
+const DEFAULT_WEB_ORIGIN = "https://witchhuntonline.duckdns.org";
 const SESSION_TTL_SEC = 50 * 60;
 
 let lastBridgeHealthy = true;

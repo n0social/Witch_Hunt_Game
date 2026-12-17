@@ -14,7 +14,7 @@ You do **not** need to buy a domain on a registrar to leave the raw IP:
 | **Cloudflare Tunnel** | Free tier | Yes | No open ports required; optional custom domain when you buy one later. |
 | **Buy a domain later** | Paid | Yes | Point A/AAAA at the droplet; same Caddy + Let’s Encrypt flow as `Caddyfile.example`. |
 
-**Production hostname:** `https://witchhunt.duckdns.org`
+**Production hostname:** `https://witchhuntonline.duckdns.org` (`witchhunt.duckdns.org` redirects to it)
 
 Step-by-step (sign-in, token, cron script): **[duckdns-setup.md](./duckdns-setup.md)**.
 
