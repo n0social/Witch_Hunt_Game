@@ -82,7 +82,7 @@ function Game() {
       </div>
 
       <div className="plaque">
-        <h1 className="title">WITCH HUNT</h1>
+        <h1 className="title">WITCH HUNT ONLINE</h1>
         {match && <p className="phase-banner">{bannerForPhase(match)}</p>}
       </div>
 

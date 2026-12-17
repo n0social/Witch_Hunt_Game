@@ -1,6 +1,8 @@
-# Witch Hunt — Reddit Devvit app (`@witch-hunt/devvit-app`)
+# Witch Hunt Online — Reddit Devvit app (`@witch-hunt/devvit-app`)
 
-Reddit **Devvit Web** package for Witch Hunt: splash → expanded game shell, `/api` lobby on **Redis**, **realtime** seat updates, and the shared **`MatchTransport`** from `@witch-hunt/shared` (same interface as the droplet WebSocket client).
+Reddit app slug: **`witch-hunt-online`** (distinct from the 2016 *Witch Hunt* board game).
+
+Reddit **Devvit Web** package for Witch Hunt Online: splash → expanded game shell, `/api` lobby on **Redis**, **realtime** seat updates, and the shared **`MatchTransport`** from `@witch-hunt/shared` (same interface as the droplet WebSocket client).
 
 Expanded `game.html` uses `useMatchClient` + Devvit HTTP/realtime; `@witch-hunt/client` exports `match-shell.ts` for future full shell mount.
 
@@ -101,7 +103,7 @@ Compact intro shell before expand: **`GET /api/init`** prefills the Reddit-valid
 ## Moderator setup
 
 1. Install the app on your subreddit (playtest or approved version).
-2. Use menu **Create Witch Hunt post** or install trigger to spawn a custom post.
+2. Use menu **Create Witch Hunt Online post** or install trigger to spawn a custom post.
 3. Players open the post → **Enter the circle** → take a seat (8 max per post).
 
 ## Docs

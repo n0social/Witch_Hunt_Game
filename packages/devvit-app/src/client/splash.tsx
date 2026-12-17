@@ -111,7 +111,7 @@ function Splash() {
       </a>
 
       <div className="plaque">
-        <h1 className="title">WITCH HUNT</h1>
+        <h1 className="title">WITCH HUNT ONLINE</h1>
       </div>
       <p className="muted">Eight pilgrims. One circle. Reddit Devvit shell.</p>
       {initLoading && <p className="muted">Loading your pilgrim name…</p>}
