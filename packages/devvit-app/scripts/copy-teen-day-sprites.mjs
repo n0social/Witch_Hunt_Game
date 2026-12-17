@@ -3,6 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import "./assert-monorepo-build.mjs";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const srcDir = join(pkg, "..", "client", "public", "assets", "teens");

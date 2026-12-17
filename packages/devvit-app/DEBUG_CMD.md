@@ -5,10 +5,27 @@ Copy-paste **one block at a time** into **CMD** (not PowerShell unless you prefe
 Expected **build** lines (after `npm run build` or each watch **Client rebuild**):
 
 ```text
-[bundle-devvit-entries] inlined default.js + game.js (300KB default)
-[WH-DEBUG-BUILD]      git commit on disk: <7-char sha>
-[WH-DEBUG-BUILD] OK   default.js is single-file bundle (~300KB)
+[WH-BUILD] @witch-hunt/devvit-app@0.1.0 git=<sha> — expect [WH-DEBUG-BUILD] after Vite finishes
+[bundle-devvit-entries] WebView bundle OK (default ~330KB IIFE, relative HTML)
+[WH-DEBUG-BUILD] OK   splash.html uses defer ./default.js
+[WH-DEBUG-BUILD] OK   splash.html inlines CSS
 [WH-DEBUG-BUILD] All checks passed. Safe to npm run dev / playtest.
+```
+
+If npm prints **`witch-hunt-online@0.0.0`** and you never see **`[WH-BUILD]`** / **`[WH-DEBUG-BUILD]`**, `devvit init` overwrote `package.json`. The build will **stop with `[WH-BUILD] ERROR`** until you fix it:
+
+```cmd
+cd C:\path\to\Witch_Hunt_Game\packages\devvit-app
+npm run repair:package
+npm install
+npm run build
+```
+
+Or restore from git:
+
+```cmd
+git fetch origin
+git checkout origin/cursor/witch-hunt-docs-4676 -- packages/devvit-app/package.json packages/devvit-app/vite.config.ts packages/devvit-app/devvit.json packages/devvit-app/scripts
 ```
 
 If you see **`[WH-DEBUG-BUILD] ERR`** or **`FAILED`**, fix that before playtest.
