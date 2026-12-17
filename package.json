@@ -11,6 +11,7 @@
     "build": "npm run build -w @witch-hunt/shared && npm run build -w @witch-hunt/server && npm run build -w @witch-hunt/client",
     "build:devvit": "npm run build -w @witch-hunt/shared && npm run build -w @witch-hunt/devvit-app",
     "devvit:smoke": "bash scripts/devvit-smoke.sh",
+    "devvit:audit": "npm run debug:audit -w @witch-hunt/devvit-app",
     "devvit:playtest": "npm run build:devvit && npm run dev -w @witch-hunt/devvit-app --",
     "test": "vitest run",
     "test:watch": "vitest",

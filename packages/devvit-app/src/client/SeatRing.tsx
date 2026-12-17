@@ -67,7 +67,7 @@ export function SeatRing({
           const canClick = clickable && Boolean(onSelectSeat);
           const spriteSrc =
             showSprite && seat.teenId
-              ? `/${teenSpriteKey(seat.teenId, displaySeatIndex(seat.seatIndex))}`
+              ? `./${teenSpriteKey(seat.teenId, displaySeatIndex(seat.seatIndex))}`
               : null;
 
           return (

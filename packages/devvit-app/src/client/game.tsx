@@ -65,7 +65,7 @@ function Game() {
   const flow = flowFromSession(loading, init, joined, match, privateState);
 
   return (
-    <div className="shell pixel-text devvit-match-shell devvit-flow-shell">
+    <div className="shell pixel-text devvit-match-shell devvit-game-layout">
       <header className="devvit-flow-header">
         <div className="plaque devvit-flow-plaque">
           <h1 className="title">WITCH HUNT ONLINE</h1>

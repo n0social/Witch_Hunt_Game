@@ -12,6 +12,7 @@
     "copy:teen-sprites": "node scripts/copy-teen-day-sprites.mjs",
     "playtest:dry": "npm run build",
     "verify:build": "node scripts/verify-devvit-build.mjs",
+    "debug:audit": "npm run build && node scripts/devvit-debug-audit.mjs",
     "repair:package": "node scripts/restore-devvit-package.mjs",
     "build:devvit": "npm --prefix ../.. run build:devvit",
     "dev": "npm run build && devvit playtest",
