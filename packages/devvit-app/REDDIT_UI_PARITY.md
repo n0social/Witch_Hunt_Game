@@ -1,5 +1,7 @@
 # Reddit Devvit vs witchhunt.duckdns.org (web client)
 
+**Strategy:** Build a dedicated [**fun-sized client**](./FUN_SIZED_CLIENT.md) for Reddit — same rules, smaller shell — not a wrapper around the website.
+
 ## What works today
 
 - **Match rules & transport interface** — `@witch-hunt/shared` (`MatchEngine`, messages, seats, chat types).
