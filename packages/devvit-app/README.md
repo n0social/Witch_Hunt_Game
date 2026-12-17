@@ -76,7 +76,9 @@ Reddit’s iframe **cannot** open droplet `wss://` (CSP). Devvit bridges global 
 | `GET /api/global/chat` | Poll droplet `GET /api/chat/universal` (history) |
 | `POST /api/global/chat` | Mint/cache `web` session (`rd-{userId}`), `POST` send to droplet |
 
-Set `WITCH_HUNT_WEB_ORIGIN` (default `https://witchhunt.duckdns.org`; `0` / `off` disables bridge). `/api/init` exposes `globalChatAvailable`.
+Set `WITCH_HUNT_WEB_ORIGIN` (default `https://witchhunt.duckdns.org`; `0` / `off` disables bridge). `/api/init` exposes `globalChatAvailable`. Outbound fetch requires `permissions.http.domains` in `devvit.json` (includes `witchhunt.duckdns.org`); republish/playtest upload after changing it.
+
+**Web UI parity:** see [REDDIT_UI_PARITY.md](./REDDIT_UI_PARITY.md) — shared game logic already; porting look/feel is incremental React/CSS work, not wrapping the whole SPA.
 
 - **Web (droplet):** universal + per-lobby match chat over WebSockets (+ HTTP universal for proxies).
 - **Reddit Devvit:** global chat via bridge above + **post-local** match chat (`POST /api/match/chat` + realtime).

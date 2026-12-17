@@ -56,11 +56,16 @@ async function mintWebSession(
   if (!origin) throw new Error("global_chat_disabled");
 
   const playerId = webPlayerId(userId);
-  const res = await fetch(`${origin}/api/auth/session`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ platform: "web", displayName, playerId }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${origin}/api/auth/session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: "web", displayName, playerId }),
+    });
+  } catch (e) {
+    throw new Error(formatWebFetchError(e));
+  }
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { message?: string };
     throw new Error(err.message ?? `session_http_${res.status}`);
@@ -89,13 +94,26 @@ async function ensureWebSession(
   return mintWebSession(userId, displayName);
 }
 
+function formatWebFetchError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (msg.includes("PERMISSION_DENIED") || msg.includes("not allowed")) {
+    return "Reddit blocked outbound HTTP to the website. Republish after devvit.json http.domains includes witchhunt.duckdns.org";
+  }
+  return msg;
+}
+
 export async function fetchWebGlobalChatHistory(): Promise<ChatLineMessage[]> {
   const origin = webOrigin();
   if (!origin) return [];
-  const res = await fetch(`${origin}/api/chat/universal`);
-  if (!res.ok) return [];
-  const body = (await res.json()) as { lines?: ChatLineMessage[] };
-  return Array.isArray(body.lines) ? body.lines : [];
+  try {
+    const res = await fetch(`${origin}/api/chat/universal`);
+    if (!res.ok) return [];
+    const body = (await res.json()) as { lines?: ChatLineMessage[] };
+    return Array.isArray(body.lines) ? body.lines : [];
+  } catch (e) {
+    console.warn("[global-chat] history fetch failed:", formatWebFetchError(e));
+    return [];
+  }
 }
 
 export async function postWebGlobalChat(
@@ -130,15 +148,24 @@ export async function postWebGlobalChat(
     };
   }
 
-  const res = await fetch(`${origin}/api/chat/universal`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sessionToken: session.sessionToken,
-      displayName: nameCheck.name,
-      text: rawText,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${origin}/api/chat/universal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionToken: session.sessionToken,
+        displayName: nameCheck.name,
+        text: rawText,
+      }),
+    });
+  } catch (e) {
+    return {
+      ok: false,
+      code: "send_failed",
+      message: formatWebFetchError(e),
+    };
+  }
   const body = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     line?: ChatLineMessage;

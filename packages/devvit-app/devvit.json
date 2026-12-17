@@ -25,7 +25,11 @@
   },
   "permissions": {
     "redis": true,
-    "realtime": true
+    "realtime": true,
+    "http": {
+      "enable": true,
+      "domains": ["witchhunt.duckdns.org"]
+    }
   },
   "menu": {
     "items": [
