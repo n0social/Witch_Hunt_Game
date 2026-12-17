@@ -28,7 +28,10 @@ Install **all** workspace packages from the **Witch_Hunt_Game** folder (required
 
 ```cmd
 npm install
+npm run build -w @witch-hunt/shared
 ```
+
+(`packages\devvit-app` `npm run build` also compiles shared automatically.)
 
 ---
 
