@@ -16,6 +16,13 @@ Sidescroller teaser for **Witch Hunt Online**: one graveyard level, skill-based 
 | [LEVEL_DESIGN.md](./LEVEL_DESIGN.md) | One-level layout, zones, spawn tables, boss arena, pacing (implementable numbers) |
 | [ART_AND_LEVEL_IMAGES.md](./ART_AND_LEVEL_IMAGES.md) | How to produce graveyard art: **one long image vs tiles vs hybrid** (recommended) |
 
+## Example level (view in browser)
+
+Placeholder **32×32 tile** layout from [LEVEL_DESIGN.md](./LEVEL_DESIGN.md):
+
+- **Live:** [https://witchhuntonline.duckdns.org/minigame-preview/](https://witchhuntonline.duckdns.org/minigame-preview/) (after deploy)
+- **Source:** [`packages/minigame-preview/`](../../packages/minigame-preview/)
+
 ---
 
 ## Working title
