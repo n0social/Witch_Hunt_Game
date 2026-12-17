@@ -21,4 +21,14 @@ The props to use with the minigame match the **high-school sitting sprite sheet*
 | Arm bones | `skeleton-arm.png` |
 | Loose bones | `skeleton-bones.png` |
 
+Boss and enemies (same sprite style):
+
+| Piece | File |
+| --- | --- |
+| Red boss sky | `assets/minigame/layers/graveyard-sky-boss-red-moon.jpg` |
+| Village Hag face (right side, looks left) | `assets/minigame/boss/village-hag-face.png` |
+| Enemy: Two-by-Two Witness | `assets/minigame/enemies/two-by-two-witness.png` |
+| Enemy: Seer | `assets/minigame/enemies/seer.png` |
+| Extra props | `assets/minigame/props-8bit/` iron fence, dead tree, mausoleum, wood cross |
+
 **In the game:** draw sky full-bleed, draw background aligned so its horizon sits above the walk line, then draw the dirt strip so its top edge is about **one third up from the bottom** of the view. Gaps in the dirt are the pits. Witch, goblins, and the demon stay separate sprites on top of the dirt and under any extra close foreground props.
