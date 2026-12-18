@@ -22,7 +22,7 @@ Terms of service URL
 https://witchhuntonline.duckdns.org/terms/
 
 Files in this folder
-logo.png       1024×1024  app icon, witch standing on the dirt
-featuring.png  1500×1000  featuring asset, in-game shot
-fallback.png   1500×1000  fallback asset, same in-game shot
-title.png      560×256    title tile, in-game shot
+logo.png       1024×1024  close-up of the witch casting on the dirt
+featuring.png  1500×1000  witch casting at the Minister
+fallback.png   1500×1000  same image as featuring.png
+title.png      560×256    the words Witch Hunt only
