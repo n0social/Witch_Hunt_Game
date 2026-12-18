@@ -1,26 +1,26 @@
 {
-  "version": 6,
-  "note": "Run is witch_walking_slightly_faster.gif. Jump starts at the takeoff crouch, without the sprint that opens the original jump GIF.",
+  "version": 7,
+  "note": "Cream background and pale outline removed. Run is witch_walking_slightly_faster.gif. Jump starts at the takeoff crouch. Idle is not scaled yet.",
   "animations": {
     "idle": {
       "file": "witch_idle.gif",
-      "sha256": "431a864f1d458ede25366f16011e5b123b9091fb3a2c30f39159762d5f466f78",
-      "bytes": 2194264
+      "sha256": "03edb747b79722de3815572348b599cd1b14b68077184dc26d6931d400aa0995",
+      "bytes": 2009517
     },
     "run": {
       "file": "witch_walking_slightly_faster.gif",
-      "sha256": "2992e6ad277669ea638d0aee5558530fb9ee73af8944570d692064f9fd7f0e90",
-      "bytes": 2034616
+      "sha256": "47b3bcca2cd4ac139c37d6d9c77eb86016f2df3e55e549dc5b5516a95503c638",
+      "bytes": 1101546
     },
     "jump": {
       "file": "witch_jumping_takeoff.gif",
-      "sha256": "1f1451fe867525b5fc5f1f5d772cec41ec5f1b8ed1c2f6692c5ebe735003501c",
-      "bytes": 1919361
+      "sha256": "18481c459dd8b4c979d487b08c202856d275bc79baa2ecbfdc9b45b479e00749",
+      "bytes": 605824
     },
     "cast": {
       "file": "witch_casting.gif",
-      "sha256": "b397e1c77c88a2a6591bbd690a4421b45abd2c729624f7043450e27e2b0e6c5c",
-      "bytes": 1779788
+      "sha256": "93257a6a96683817da8e5f8a4a0842ca190fde7de39fc12d5f8bce5554c614b6",
+      "bytes": 1092137
     }
   }
 }
