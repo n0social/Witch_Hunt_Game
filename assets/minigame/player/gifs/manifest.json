@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "note": "Run is the sprint at the start of the original jump GIF. Jump starts at the takeoff crouch so it follows that sprint.",
+  "version": 6,
+  "note": "Run is witch_walking_slightly_faster.gif. Jump starts at the takeoff crouch, without the sprint that opens the original jump GIF.",
   "animations": {
     "idle": {
       "file": "witch_idle.gif",
@@ -8,9 +8,9 @@
       "bytes": 2194264
     },
     "run": {
-      "file": "witch_running.gif",
-      "sha256": "842ebea860e911ab9ceae4cbd15a44091710dcabbb6d5e50ad6e34b894b4bb6a",
-      "bytes": 704389
+      "file": "witch_walking_slightly_faster.gif",
+      "sha256": "2992e6ad277669ea638d0aee5558530fb9ee73af8944570d692064f9fd7f0e90",
+      "bytes": 2034616
     },
     "jump": {
       "file": "witch_jumping_takeoff.gif",
