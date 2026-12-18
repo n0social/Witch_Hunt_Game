@@ -1,26 +1,26 @@
 {
-  "version": 7,
-  "note": "Cream background and pale outline removed. Run is witch_walking_slightly_faster.gif. Jump starts at the takeoff crouch. Idle is not scaled yet.",
+  "version": 8,
+  "note": "Cream matte removed. Pale outline and hair splotches recolored to the nearest sprite shade. Idle is not scaled yet.",
   "animations": {
     "idle": {
       "file": "witch_idle.gif",
-      "sha256": "03edb747b79722de3815572348b599cd1b14b68077184dc26d6931d400aa0995",
-      "bytes": 2009517
+      "sha256": "26def1ae56d8f34aa9ce0548f18ac86ec2c3f5134c0f97db7c407cc4bb2c0166",
+      "bytes": 1992952
     },
     "run": {
       "file": "witch_walking_slightly_faster.gif",
-      "sha256": "47b3bcca2cd4ac139c37d6d9c77eb86016f2df3e55e549dc5b5516a95503c638",
-      "bytes": 1101546
+      "sha256": "a5079d3d1bb928589094f63a993b3d72db490e42e65d92095558cc17f83069a7",
+      "bytes": 1083436
     },
     "jump": {
       "file": "witch_jumping_takeoff.gif",
-      "sha256": "18481c459dd8b4c979d487b08c202856d275bc79baa2ecbfdc9b45b479e00749",
-      "bytes": 605824
+      "sha256": "65a76b624be55e6d95404c46cc9e4f3e4f45bd99f2dce529b7c0c2d3bfac2d9e",
+      "bytes": 592114
     },
     "cast": {
       "file": "witch_casting.gif",
-      "sha256": "93257a6a96683817da8e5f8a4a0842ca190fde7de39fc12d5f8bce5554c614b6",
-      "bytes": 1092137
+      "sha256": "28b7aa87c4661b1c40c2c4884e80c75fa8cf05dac56cd41b70cea7f3910f1861",
+      "bytes": 1075052
     }
   }
 }
