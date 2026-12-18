@@ -158,9 +158,10 @@ let ministerHp = 45;
 let explodeT = 0;
 const sparks = [];
 const bgm = new Audio();
-bgm.preload = "none";
+bgm.preload = "auto";
 bgm.loop = true;
 bgm.src = "./audio/background_music.mp3";
+bgm.load();
 const castSfx = new Audio("./audio/spell_cast.mp3");
 const landSfx = new Audio("./audio/spell_landed.mp3");
 const lightningSfx = new Audio("./audio/lightning_effect.mp3");
@@ -173,7 +174,8 @@ function playSfx(audio) {
 }
 
 function resetBgm() {
-  bgm.pause();
+  musicOn = true;
+  bgm.muted = muteBox.checked;
   bgm.currentTime = 0;
   if (!muteBox.checked) bgm.play().catch(() => {});
 }
@@ -543,16 +545,27 @@ function tick(now) {
 }
 
 const muteBox = document.getElementById("mute");
+let musicOn = false;
+
 function syncMusic() {
   bgm.muted = muteBox.checked;
-  if (muteBox.checked) bgm.pause();
-  else if (phase !== "title") bgm.play().catch(() => {});
+  if (muteBox.checked) {
+    bgm.pause();
+    return;
+  }
+  if (musicOn) bgm.play().catch(() => {});
+}
+
+function ensureBgm() {
+  musicOn = true;
+  bgm.muted = muteBox.checked;
+  if (bgm.paused && !muteBox.checked) bgm.play().catch(() => {});
 }
 muteBox.addEventListener("change", syncMusic);
 document.getElementById("btn-play").addEventListener("click", () => {
   showCard("");
   phase = "countdown";
-  if (bgm.paused && !muteBox.checked) bgm.play().catch(() => {});
+  ensureBgm();
 });
 document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
