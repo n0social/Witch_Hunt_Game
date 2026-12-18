@@ -162,6 +162,44 @@ const introSupport = document.getElementById("intro-support")!;
 const shellOpenBackdrop = document.getElementById("shell-open-backdrop")!;
 const shellMatch = document.getElementById("shell-match")!;
 const introPlayBtn = document.getElementById("intro-play-btn") as HTMLButtonElement;
+
+type ReleasePost = {
+  title: string;
+  playUrl: string;
+  updates?: string[];
+  bugs?: string[];
+  fixes?: string[];
+};
+
+function fillReleaseList(title: string, items: string[] | undefined): string {
+  if (!items?.length) return "";
+  const safe = items.map((item) =>
+    item.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch] ?? ch)
+  );
+  return `<p>${title}</p><ul>${safe.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+}
+
+void fetch("/updates.json")
+  .then((res) => (res.ok ? res.json() : null))
+  .then((data: { posts?: ReleasePost[] } | null) => {
+    const post = data?.posts?.[0];
+    const card = document.getElementById("release-post");
+    if (!post || !card) return;
+    const title = document.getElementById("release-post-title");
+    const body = document.getElementById("release-post-body");
+    const play = document.getElementById("release-post-play") as HTMLAnchorElement | null;
+    if (title) title.textContent = post.title;
+    if (body) {
+      body.innerHTML = [
+        fillReleaseList("Updates", post.updates),
+        fillReleaseList("Bugs", post.bugs),
+        fillReleaseList("Fixes", post.fixes),
+      ].join("");
+    }
+    if (play && post.playUrl) play.href = post.playUrl;
+    card.hidden = false;
+  })
+  .catch(() => {});
 const introSettingsBtn = document.getElementById("intro-settings-btn") as HTMLButtonElement;
 const introQuitBtn = document.getElementById("intro-quit-btn") as HTMLButtonElement;
 const shellName = document.getElementById("shell-name")!;

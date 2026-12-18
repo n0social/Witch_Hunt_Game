@@ -1,0 +1,13 @@
+[Unit]
+Description=Publish a Witch Hunt Online update post (manual only)
+After=network.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/witch-hunt
+User=witch-hunt
+Group=witch-hunt
+ExecStart=/usr/bin/node scripts/release/publish-update.mjs --confirm-update
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/witch-hunt

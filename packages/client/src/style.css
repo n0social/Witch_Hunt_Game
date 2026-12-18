@@ -1,4 +1,4 @@
-:root {
+:root { /* pragma: allowlist secret */
   font-family: system-ui, -apple-system, sans-serif;
   color: #e8e0d4;
   background: #120e16;
@@ -143,6 +143,42 @@ body {
 
 .shell-intro-chrome > * {
   pointer-events: auto;
+}
+
+.release-post {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  width: min(18rem, 86vw);
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  background: rgba(12, 8, 16, 0.88);
+  border: 2px solid #c9a86c;
+  color: #f3ecdf;
+  text-align: left;
+  pointer-events: auto;
+}
+.release-post-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+.release-post-body {
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+.release-post-body p {
+  margin: 0.35rem 0 0.15rem;
+}
+.release-post-body ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+.release-post-play {
+  display: inline-block;
+  margin-top: 0.45rem;
+  color: #c9a86c;
 }
 
 .intro-version-code {
