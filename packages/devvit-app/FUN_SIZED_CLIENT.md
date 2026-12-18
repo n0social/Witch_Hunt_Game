@@ -66,7 +66,7 @@ We can still **match the vibe** (colors, typography, sprite circle, vote rail) w
 
 ## Current status
 
-- **Working:** playtest, splash, join/ready, match loop, simplified UI, global chat bridge (with `http.domains`).
+- **Working:** playtest, splash, join/ready, match loop, simplified UI. The website chat bridge is not included.
 - **Next (fun-sized polish):** lobby/circle layout closer to web, night/hint polish, ability affordances — still within embed constraints.
 
 See also [REDDIT_UI_PARITY.md](./REDDIT_UI_PARITY.md) for technical constraints (WebView, HTTP, WebSocket).

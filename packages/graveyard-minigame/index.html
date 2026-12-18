@@ -122,6 +122,17 @@
         color: #c8b8d0;
         cursor: pointer;
       }
+      #site-link {
+        position: absolute;
+        right: 1.4%;
+        bottom: 2.2%;
+        z-index: 7;
+        width: 36%;
+        height: 10%;
+        color: transparent;
+        font-size: 0;
+      }
+      #site-link[hidden] { display: none !important; }
       #witch {
         position: absolute;
         left: 0;
@@ -146,7 +157,6 @@
           <h1 class="banner">Witch Hunt</h1>
           <div class="panel">
             <button type="button" id="btn-play">Play</button>
-            <a class="btn" href="https://witchhuntonline.duckdns.org/" target="_blank" rel="noopener noreferrer">Visit Witch Hunt Online</a>
             <label><input type="checkbox" id="mute" /> Mute background music</label>
           </div>
         </div>
@@ -154,17 +164,16 @@
           <h1 class="banner">You Win!</h1>
           <div class="panel">
             <button type="button" id="btn-again">Play Again</button>
-            <a class="btn" href="https://witchhuntonline.duckdns.org/" target="_blank" rel="noopener noreferrer">Play Witch Hunt Online</a>
           </div>
         </div>
         <div class="card" id="card-lose">
           <h1 class="banner">You Lose!</h1>
           <div class="panel">
             <button type="button" id="btn-retry">Try Again?</button>
-            <a class="btn" href="https://witchhuntonline.duckdns.org/" target="_blank" rel="noopener noreferrer">Visit Witch Hunt Online</a>
           </div>
         </div>
       </div>
+      <a id="site-link" href="https://witchhuntonline.duckdns.org/" target="_blank" rel="noopener noreferrer" hidden>Visit the site</a>
     </div>
     <script src="./play.js" defer></script>
   </body>

@@ -14,7 +14,7 @@ Both implement the same game; the **presentation layer** diverged on purpose to 
 
 Universal chat on the website lives on the droplet (`/api/chat/universal`). Reddit can bridge to it **only if**:
 
-1. `devvit.json` allows `http.domains`: `witchhunt.duckdns.org`
+1. `devvit.json` does not list outbound `http.domains`. Match chat stays inside the post.
 2. You **upload/publish** a new app version after changing permissions (playtest picks it up on refresh after upload)
 
 Set `WITCH_HUNT_WEB_ORIGIN=0` on the Devvit host to disable the bridge and hide global chat in UI.
@@ -50,4 +50,4 @@ The **game logic stays in `@witch-hunt/shared`**; only UI and transport differ.
 
 ## Next step for Sky
 
-After `git pull`, restart playtest so **`http.domains`** is in the uploaded manifest. Confirm global chat polls without `PERMISSION_DENIED` in CMD. UI parity is a follow-up track (shared UI package + incremental screens).
+After `git pull`, restart playtest. The website chat bridge is not part of the upload. UI parity is a follow-up track (shared UI package + incremental screens).

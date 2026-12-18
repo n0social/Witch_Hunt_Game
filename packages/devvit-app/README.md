@@ -69,19 +69,12 @@ Full moderator playtest steps: [docs/deployment.md#playtest-checklist-moderators
 
 **Global / universal chat** on the standalone site uses droplet `platform: "web"` sessions + WebSocket (`/ws?channel=universal`) or HTTP (`GET/POST /api/chat/universal`). Session JWTs must allow `platform: "web"` in `@witch-hunt/shared` `isSessionClaims` (same fix as the droplet).
 
-Reddit’s iframe **cannot** open droplet `wss://` (CSP). Devvit bridges global chat server-side:
-
-| Route | Role |
-| --- | --- |
-| `GET /api/global/chat` | Poll droplet `GET /api/chat/universal` (history) |
-| `POST /api/global/chat` | Mint/cache `web` session (`rd-{userId}`), `POST` send to droplet |
-
-Set `WITCH_HUNT_WEB_ORIGIN` (default `https://witchhunt.duckdns.org`; `0` / `off` disables bridge). `/api/init` exposes `globalChatAvailable`. Outbound fetch requires `permissions.http.domains` in `devvit.json` (includes `witchhunt.duckdns.org`); republish/playtest upload after changing it.
+The Reddit app does not call the website. `devvit.json` has no `http.domains`, and the server does not send Reddit user ids, names, or chat text off Reddit. `/api/init` reports `globalChatAvailable: false`.
 
 **Web UI parity:** see [REDDIT_UI_PARITY.md](./REDDIT_UI_PARITY.md) — shared game logic already; porting look/feel is incremental React/CSS work, not wrapping the whole SPA.
 
 - **Web (droplet):** universal + per-lobby match chat over WebSockets (+ HTTP universal for proxies).
-- **Reddit Devvit:** global chat via bridge above + **post-local** match chat (`POST /api/match/chat` + realtime).
+- **Reddit Devvit:** post-local match chat only (`POST /api/match/chat` + realtime). That chat stays inside the Reddit post.
 
 ## HTTP security (parity with droplet)
 

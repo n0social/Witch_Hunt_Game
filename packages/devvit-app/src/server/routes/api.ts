@@ -18,17 +18,8 @@ import type {
   MatchProfileResponse,
   MatchReadyResponse,
   MatchStateResponse,
-  GlobalChatHistoryResponse,
-  GlobalChatRequest,
-  GlobalChatResponse,
 } from "../../shared/api.js";
 import { handlePostChat, handleReadChat } from "../core/match-chat-facade.js";
-import {
-  fetchWebGlobalChatHistory,
-  isWebGlobalChatBridgeHealthy,
-  isWebGlobalChatEnabled,
-  postWebGlobalChat,
-} from "../core/web-global-chat.js";
 import { buildLobbyOrEnginePrivateResponse } from "../core/lobby-private-envelope.js";
 import { fillPlaytestBotSeats } from "../core/playtest-bot-fill.js";
 import { joinLobbySeat, readLobbySnapshot } from "../core/lobby-store.js";
@@ -93,70 +84,7 @@ api.get("/init", async (c) => {
     lobbyStatus: snapshot.lobbyStatus,
     seatsFilled: snapshot.seatsFilled,
     seatsMax: snapshot.seatsMax,
-    globalChatAvailable: isWebGlobalChatEnabled(),
-  });
-});
-
-api.get("/global/chat", async (c) => {
-  if (!isWebGlobalChatEnabled()) {
-    return c.json<GlobalChatHistoryResponse>({ type: "global_chat_history", lines: [] });
-  }
-  const limited = await enforceUserRateLimit(c, "match_msg", context.userId ?? "anon", context.postId ?? "global-read");
-  if (limited) return limited;
-  const lines = await fetchWebGlobalChatHistory();
-  const bridgeOk = isWebGlobalChatBridgeHealthy();
-  playtestServerLog("global_chat.history", { lineCount: lines.length, bridgeOk });
-  return c.json<GlobalChatHistoryResponse>({
-    type: "global_chat_history",
-    lines,
-    bridgeOk: isWebGlobalChatEnabled() ? bridgeOk : false,
-  });
-});
-
-api.post("/global/chat", async (c) => {
-  const { postId, userId } = context;
-  if (!userId) {
-    return c.json<ApiError>({ status: "error", message: "user required" }, 401);
-  }
-  if (!isWebGlobalChatEnabled()) {
-    return c.json<GlobalChatResponse>({
-      type: "global_chat",
-      ok: false,
-      code: "global_chat_disabled",
-      message: "Global chat is unavailable",
-    });
-  }
-  const limited = await enforceUserRateLimit(c, "match_msg", userId, postId ?? "global-send");
-  if (limited) return limited;
-
-  const parsed = await readBoundedJsonBody(c);
-  if (!parsed.ok) return bodyParseErrorResponse(c, parsed.code);
-  const body = parsed.value as GlobalChatRequest;
-  const text = typeof body.text === "string" ? body.text : "";
-  const displayName =
-    typeof body.displayName === "string" && body.displayName.trim()
-      ? body.displayName.trim()
-      : "Pilgrim";
-
-  const result = await postWebGlobalChat(userId, displayName, text);
-  if (!result.ok) {
-    playtestServerError("global_chat.post", {
-      ok: false,
-      code: result.code,
-      message: result.message,
-    });
-    return c.json<GlobalChatResponse>({
-      type: "global_chat",
-      ok: false,
-      code: result.code,
-      message: result.message,
-    });
-  }
-  playtestServerLog("global_chat.post", { ok: true, textLen: text.length });
-  return c.json<GlobalChatResponse>({
-    type: "global_chat",
-    ok: true,
-    line: result.line,
+    globalChatAvailable: false,
   });
 });
 

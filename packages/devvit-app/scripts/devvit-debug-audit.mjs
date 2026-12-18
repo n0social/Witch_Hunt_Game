@@ -73,9 +73,10 @@ if (seatRing.includes("`/${teenSpriteKey")) {
 
 // devvit.json
 const devvit = JSON.parse(readFileSync(join(appDir, "devvit.json"), "utf8"));
-if (devvit.permissions?.http?.domains?.includes("witchhunt.duckdns.org")) {
-  ok("http.domains includes witchhunt.duckdns.org for global chat");
-} else fail("devvit.json missing http.domains for global chat bridge");
+const domains = devvit.permissions?.http?.domains ?? [];
+if (domains.length === 0 && !devvit.permissions?.http) {
+  ok("no outbound http domains (website chat bridge removed)");
+} else fail("devvit.json still lists outbound http domains");
 
 // Audio
 for (const f of ["menu-click.wav", "chat-pop.wav"]) {

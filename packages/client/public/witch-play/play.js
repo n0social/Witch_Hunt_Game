@@ -50,54 +50,33 @@ function wantsCast() {
   return keys.has("e");
 }
 
-async function sha256(buf) {
-  const hash = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+const GIF_FILES = {
+  idle: "witch_idle.gif",
+  run: "witch_walking_slightly_faster.gif",
+  jump: "witch_jumping_takeoff.gif",
+  cast: "witch_casting.gif",
+};
 
-async function loadVerifiedGif(spec) {
-  const res = await fetch(`./gifs/${spec.file}?h=${spec.sha256.slice(0, 12)}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${spec.file}`);
-  const buf = await res.arrayBuffer();
-  const got = await sha256(buf);
-  if (got !== spec.sha256 || (spec.bytes && buf.byteLength !== spec.bytes)) {
-    throw new Error(`${spec.file} is not the v2 file`);
-  }
-  const url = URL.createObjectURL(new Blob([buf], { type: "image/gif" }));
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = () => reject(new Error(`decode ${spec.file}`));
-    img.src = url;
+function loadGif(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ img, url: img.src });
+    img.onerror = () => reject(new Error(file));
+    img.src = `./gifs/${file}`;
   });
-  return { img, url };
 }
 
 const clips = {};
-try {
-  const manifest = await (await fetch("./gifs/manifest.json?v=10")).json();
-  for (const key of PLAY) {
-    const spec = manifest.animations[key];
-    if (!spec) throw new Error(`manifest missing ${key}`);
-    clips[key] = await loadVerifiedGif(spec);
-  }
-} catch (err) {
-  ctx.fillStyle = "#1a1424";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#e8a0a0";
-  ctx.font = "15px ui-monospace, monospace";
-  ctx.fillText(String(err.message), 16, 40);
-  throw err;
-}
-
 let lastMode = "";
 
 function show(name) {
   if (phase === "down") return;
   mode = name;
+  const clip = clips[name];
+  if (!clip) return;
   if (lastMode === name) return;
   lastMode = name;
-  witch.src = clips[name].url;
+  witch.src = clip.url;
 }
 
 const FOOT_ROW = { idle: 582, run: 582, cast: 542, jump: 555 };
@@ -129,12 +108,12 @@ function keyNearBlack(img, threshold = 16) {
   return c;
 }
 
-const sky = await loadLayer("./layers/sky.jpg?v=1");
-const background = keyNearBlack(await loadLayer("./layers/background.jpg?v=1"));
-const ground = keyNearBlack(await loadLayer("./layers/ground.jpg?v=1"), 8);
-const ministerClosed = keyNearBlack(await loadLayer("./boss/minister-closed.png?v=1"), 12);
-const ministerOpen = keyNearBlack(await loadLayer("./boss/minister-open.png?v=1"), 12);
-const fireballImg = keyNearBlack(await loadLayer("./fx/fireball.png?v=1"), 12);
+let sky = null;
+let background = null;
+let ground = null;
+let ministerClosed = null;
+let ministerOpen = null;
+let fireballImg = null;
 
 const FONT = {
   A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
@@ -161,6 +140,7 @@ const FONT = {
   W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
   Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
   "!": ["00100", "00100", "00100", "00100", "00100", "00000", "00100"],
+  ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
   " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
   1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
   2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
@@ -179,11 +159,9 @@ let ministerHp = 45;
 let explodeT = 0;
 const sparks = [];
 const bgm = new Audio();
-bgm.preload = "auto";
+bgm.preload = "none";
 bgm.loop = true;
 bgm.volume = 0.9;
-bgm.src = "./audio/background_music.mp3";
-bgm.load();
 
 const actx = new AudioContext();
 const sfxBuf = {};
@@ -263,6 +241,34 @@ function drawPixelText(text, cx, top, scale) {
     }
     left += glyphW + gap;
   }
+}
+
+const SITE = ["VISIT THE SITE", "WITCHHUNTONLINE.DUCKDNS.ORG"];
+
+function drawSiteLink() {
+  if (phase !== "title") return;
+  const scale = 2;
+  const gap = scale;
+  const glyphW = 5 * scale;
+  const lineH = 7 * scale + 6;
+  const right = canvas.width - 16;
+  const blockH = SITE.length * lineH;
+  uiCtx.fillStyle = "#ffffff";
+  SITE.forEach((line, i) => {
+    const width = line.length * glyphW + (line.length - 1) * gap;
+    let left = right - width;
+    const top = canvas.height - 18 - blockH + i * lineH;
+    for (const ch of line) {
+      const rows = FONT[ch];
+      if (!rows) continue;
+      for (let gy = 0; gy < rows.length; gy++) {
+        for (let gx = 0; gx < 5; gx++) {
+          if (rows[gy][gx] === "1") uiCtx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
+        }
+      }
+      left += glyphW + gap;
+    }
+  });
 }
 
 function drawHelp() {
@@ -357,8 +363,10 @@ function spawnExplosion() {
 
 function showCard(which) {
   const menu = document.getElementById("menu");
+  const site = document.getElementById("site-link");
   for (const card of menu.querySelectorAll(".card")) card.classList.remove("show");
   menu.style.display = "none";
+  if (site) site.hidden = which !== "title";
   if (!which) return;
   const card = document.getElementById("card-" + which);
   menu.style.display = "flex";
@@ -407,12 +415,14 @@ function drawBg() {
   ctx.fillStyle = "#070b18";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sky, 0, 0, canvas.width, canvas.height);
-  const scale = canvas.width / background.width;
-  const top = GROUND - PATH_ROW * scale;
-  ctx.drawImage(background, 0, top, background.width * scale, background.height * scale);
-  const groundTop = GROUND - GRASS_ROW * scale;
-  ctx.drawImage(ground, 0, groundTop, ground.width * scale, ground.height * scale);
+  if (sky) ctx.drawImage(sky, 0, 0, canvas.width, canvas.height);
+  if (background && ground) {
+    const scale = canvas.width / background.width;
+    const top = GROUND - PATH_ROW * scale;
+    ctx.drawImage(background, 0, top, background.width * scale, background.height * scale);
+    const groundTop = GROUND - GRASS_ROW * scale;
+    ctx.drawImage(ground, 0, groundTop, ground.width * scale, ground.height * scale);
+  }
 
   fxCtx.clearRect(0, 0, fx.width, fx.height);
   fxCtx.imageSmoothingEnabled = false;
@@ -430,6 +440,7 @@ function drawBg() {
     }
   }
   for (const ball of fireballs) {
+    if (!fireballImg) break;
     const bh = 36;
     const bw = bh * (fireballImg.width / fireballImg.height);
     fxCtx.save();
@@ -453,6 +464,7 @@ function drawBg() {
   const alpha = ministerAlpha();
   if (alpha > 0 && phase !== "explode" && phase !== "win") {
     const face = mouth === "open" ? ministerOpen : ministerClosed;
+    if (face) {
     const mScale = canvas.width / face.width;
     const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
     bossCtx.save();
@@ -464,6 +476,7 @@ function drawBg() {
       bossCtx.drawImage(face, MINISTER_X, bobY, face.width * mScale, face.height * mScale);
     }
     bossCtx.restore();
+    }
   }
 
   uiCtx.clearRect(0, 0, ui.width, ui.height);
@@ -480,6 +493,7 @@ function drawBg() {
     }
   }
   drawHelp();
+  drawSiteLink();
   if (phase === "fight") {
     uiCtx.fillStyle = "#3a2428";
     uiCtx.fillRect(canvas.width - 188, 18, 160, 12);
@@ -489,8 +503,8 @@ function drawBg() {
 }
 
 function placeWitch() {
-  const pre = clips[mode].img;
-  if (!pre.naturalWidth) return;
+  const pre = clips[mode]?.img;
+  if (!pre?.naturalWidth) return;
   const scale = DISPLAY_H / pre.naturalHeight;
   const dw = pre.naturalWidth * scale;
   const dh = pre.naturalHeight * scale;
@@ -661,6 +675,9 @@ function syncMusic() {
 }
 
 function ensureBgm() {
+  if (!bgm.getAttribute("src")) {
+    bgm.src = "./audio/background_music.mp3";
+  }
   musicOn = true;
   bgm.muted = muteBox.checked;
   if (actx.state === "suspended") actx.resume();
@@ -682,9 +699,24 @@ document.getElementById("btn-play").addEventListener("click", () => {
 document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
 
-show("idle");
+showCard("title");
 requestAnimationFrame(tick);
-setTimeout(() => {
-  if (phase === "title") showCard("title");
-}, 500);
+
+Promise.all([
+  loadLayer("./layers/sky.jpg?v=1").then((img) => { sky = img; }),
+  loadLayer("./layers/background.jpg?v=1").then((img) => { background = keyNearBlack(img); }),
+  loadLayer("./layers/ground.jpg?v=1").then((img) => { ground = keyNearBlack(img, 8); }),
+]).catch(() => {});
+
+Promise.all([
+  loadLayer("./boss/minister-closed.png?v=1").then((img) => { ministerClosed = keyNearBlack(img, 12); }),
+  loadLayer("./boss/minister-open.png?v=1").then((img) => { ministerOpen = keyNearBlack(img, 12); }),
+  loadLayer("./fx/fireball.png?v=1").then((img) => { fireballImg = keyNearBlack(img, 12); }),
+]).catch(() => {});
+
+Promise.all(PLAY.map(async (key) => {
+  clips[key] = await loadGif(GIF_FILES[key]);
+})).then(() => {
+  show(mode);
+}).catch(() => {});
 })();

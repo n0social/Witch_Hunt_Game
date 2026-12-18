@@ -1,13 +1,5 @@
-# Reddit HTTP fetch (global chat bridge)
+# Reddit HTTP fetch
 
-`devvit.json` lists `witchhunt.duckdns.org` under `permissions.http.domains`, but **Reddit must approve** the domain for your app ([HTTP Fetch docs](https://developers.reddit.com/docs/capabilities/http-fetch)).
+The website chat bridge was removed after app review. `devvit.json` does not list outbound domains, and the server does not call `witchhuntonline.duckdns.org` or `witchhunt.duckdns.org`.
 
-Until approval, CMD shows:
-
-```text
-PERMISSION_DENIED: HTTP request to domain: witchhunt.duckdns.org is not allowed
-```
-
-**In-post match chat still works** without the bridge. Global chat (website room) stays disabled until the domain shows as approved under [Developer Settings](https://developers.reddit.com/) for **witch-hunt-online**.
-
-Playtest: after `npm run dev` upload, request status in Developer Settings; expect **1–2 business days** for personal domains.
+In-post match chat stays on Reddit (`POST /api/match/chat` and realtime). Do not add those domains back to ship website chat inside the Reddit app.
