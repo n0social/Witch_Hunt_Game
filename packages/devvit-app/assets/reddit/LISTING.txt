@@ -18,6 +18,9 @@ Witch Hunt Minigame is a short graveyard duel you can play in a Reddit post. Mov
 Privacy policy URL
 https://witchhuntonline.duckdns.org/privacy/
 
+Terms of service URL
+https://witchhuntonline.duckdns.org/terms/
+
 Files in this folder
 logo.png       1024×1024  app icon (also packages/devvit-app/assets/icon.png)
 featuring.png  1500×1000  featuring asset
