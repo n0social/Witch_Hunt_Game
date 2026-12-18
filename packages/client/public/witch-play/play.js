@@ -489,7 +489,7 @@ function tick(now) {
         phase = "down";
         mouth = "open";
         beams.length = 0;
-        witch.src = "./gifs/witch_defeated.gif?v=1";
+        witch.src = "./gifs/witch_defeated.gif?v=once";
         lastMode = "defeated";
         showCard("lose");
       }
