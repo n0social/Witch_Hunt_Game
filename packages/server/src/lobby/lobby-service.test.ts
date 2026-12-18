@@ -26,7 +26,7 @@ describe("LobbyService", () => {
     service.configureLobbyPool(10, 32);
     const { created } = service.replenishOpenLobbyPool();
     expect(created).toBe(10);
-    expect(service.listBrowserLobbies(10)).toHaveLength(10);
+    expect(service.listBrowserLobbies(10)).toHaveLength(1);
     const again = service.replenishOpenLobbyPool();
     expect(again.created).toBe(0);
   });
@@ -41,7 +41,23 @@ describe("LobbyService", () => {
       await service.joinLobby(lobbyId, `P${i}`);
     }
     expect(registry.listLocalLobbyIds().length).toBeGreaterThanOrEqual(11);
-    expect(service.listBrowserLobbies(10).length).toBe(10);
+    expect(service.listBrowserLobbies(10)).toHaveLength(1);
+  });
+
+  it("lists occupied tables fullest first and one empty table", async () => {
+    const registry = new InMemoryRoomRegistry();
+    const service = new LobbyService(registry, "test-secret", null, auth);
+    const fuller = service.createLobby().lobbyId;
+    const thinner = service.createLobby().lobbyId;
+    service.createLobby();
+    for (let i = 0; i < 3; i++) await service.joinLobby(fuller, `A${i}`);
+    await service.joinLobby(thinner, "B0");
+    const listed = service.listBrowserLobbies(10);
+    expect(listed.map((row) => row.lobbyId)).toEqual([fuller, thinner, listed[2]!.lobbyId]);
+    expect(listed[0]!.fillCount).toBe(3);
+    expect(listed[1]!.fillCount).toBe(1);
+    expect(listed[2]!.fillCount).toBe(0);
+    expect(listed).toHaveLength(3);
   });
 
   it("leaveLobby vacates a staged seat in lobby phase", async () => {

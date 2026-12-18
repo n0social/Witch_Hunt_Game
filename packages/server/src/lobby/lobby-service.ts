@@ -244,13 +244,20 @@ export class LobbyService {
   }
 
   /**
-   * Browser list: not-full tables only, oldest first (Lobby 1 … Lobby 10), capped at browserCount.
+   * Browser list: occupied tables fullest-first, then a single empty table.
    */
   listBrowserLobbies(limit = this.browserCount): LobbyStatus[] {
-    return this.listOpenLobbies(64)
-      .filter((row) => row.fillCount < LOBBY_SIZE)
-      .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId))
-      .slice(0, limit);
+    const open = this.listOpenLobbies(64).filter((row) => row.fillCount < LOBBY_SIZE);
+    const occupied = open
+      .filter((row) => row.fillCount > 0)
+      .sort(
+        (a, b) => b.fillCount - a.fillCount || a.lobbyId.localeCompare(b.lobbyId)
+      );
+    const empty = open
+      .filter((row) => row.fillCount === 0)
+      .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
+    const shown = empty[0] ? [...occupied, empty[0]] : occupied;
+    return shown.slice(0, limit);
   }
 
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */

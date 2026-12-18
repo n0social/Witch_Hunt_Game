@@ -63,4 +63,40 @@ describe("MatchRoom lobby ghost seats", () => {
       room.dispose();
     }
   });
+
+  it("keeps an in-match seat until the reconnect grace ends", () => {
+    const room = new MatchRoom("ghost-match", auth);
+    const ws = mockWs();
+    try {
+      for (let i = 0; i < 8; i++) room.engine.join(`p${i}`, `P${i}`);
+      expect(room.engine.state.phase).not.toBe("lobby");
+      room.addConnection("p0", ws);
+      const seatIndex = room.engine.seatByPlayer("p0")!.seatIndex;
+      room.handleDisconnect("p0", ws);
+      expect(room.engine.state.seats[seatIndex]?.alive).toBe(true);
+      expect(room.engine.state.seats[seatIndex]?.playerId).toBe("p0");
+      vi.advanceTimersByTime(89_000);
+      expect(room.engine.state.seats[seatIndex]?.playerId).toBe("p0");
+      vi.advanceTimersByTime(2_000);
+      expect(room.engine.state.seats[seatIndex]?.playerId).toBeNull();
+      expect(room.engine.state.seats[seatIndex]?.alive).toBe(false);
+    } finally {
+      room.dispose();
+    }
+  });
+
+  it("drops an in-match seat immediately on leave", () => {
+    const room = new MatchRoom("leave-match", auth);
+    const ws = mockWs();
+    try {
+      for (let i = 0; i < 8; i++) room.engine.join(`p${i}`, `P${i}`);
+      room.addConnection("p0", ws);
+      const seatIndex = room.engine.seatByPlayer("p0")!.seatIndex;
+      room.handleMessage("p0", JSON.stringify({ type: "leave_match" }));
+      expect(room.engine.state.seats[seatIndex]?.playerId).toBeNull();
+      expect(room.engine.state.seats[seatIndex]?.alive).toBe(false);
+    } finally {
+      room.dispose();
+    }
+  });
 });

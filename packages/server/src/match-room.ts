@@ -53,6 +53,8 @@ export class MatchRoom {
   private readonly hooks: MatchRoomHooks;
   /** Seated in lobby with no active WebSocket — vacate after LOBBY_SEAT_GHOST_MS. */
   private lobbyGhostSince = new Map<string, number>();
+  /** In a match with no active WebSocket — leave after the same grace. */
+  private matchGhostSince = new Map<string, number>();
 
   constructor(matchId: string, auth: MatchRoomAuth, hooks: MatchRoomHooks = {}) {
     this.auth = auth;
@@ -90,6 +92,7 @@ export class MatchRoom {
     }
     this.connections.set(playerId, { ws, playerId, msgRate: new PerConnectionRateLimit() });
     this.lobbyGhostSince.delete(playerId);
+    this.matchGhostSince.delete(playerId);
   }
 
   removeConnection(playerId: string): void {
@@ -97,35 +100,42 @@ export class MatchRoom {
   }
 
   /**
-   * WS close / tab kill / leave_match — vacate lobby seat or eliminate in-match pilgrim.
-   * Ignores stale sockets after a newer connection replaced this one.
+   * WS close — lobby and in-match seats stay through LOBBY_SEAT_GHOST_MS.
+   * Explicit leave uses departPlayerNow. Ignores a socket replaced by a newer one.
    */
   handleDisconnect(playerId: string, ws: WebSocket): void {
     const conn = this.connections.get(playerId);
     if (!conn || conn.ws !== ws) return;
     this.removeConnection(playerId);
-    if (this.engine.state.phase === "lobby") {
+    if (this.engine.state.phase === "lobby" || this.engine.state.phase === "ended") {
       this.broadcast();
       return;
     }
+    if (!this.matchGhostSince.has(playerId)) {
+      this.matchGhostSince.set(playerId, Date.now());
+    }
+  }
+
+  /** Immediate leave. Does not wait out the reconnect grace. */
+  departPlayerNow(playerId: string): void {
+    this.lobbyGhostSince.delete(playerId);
+    this.matchGhostSince.delete(playerId);
+    const conn = this.connections.get(playerId);
+    if (conn) this.removeConnection(playerId);
     if (this.engine.playerDeparted(playerId)) {
       this.broadcast();
     }
   }
 
-  /** HTTP leave or client navigation away before WebSocket connects. */
+  /** HTTP leave. Closes a live socket and removes the seat immediately. */
   vacatePlayer(playerId: string): boolean {
     if (!this.engine.seatByPlayer(playerId)) return false;
     const conn = this.connections.get(playerId);
+    this.departPlayerNow(playerId);
     if (conn?.ws.readyState === WebSocket.OPEN) {
       conn.ws.close(4401, "left_lobby");
-      return true;
     }
-    if (this.engine.playerDeparted(playerId)) {
-      this.broadcast();
-      return true;
-    }
-    return false;
+    return true;
   }
 
   handleMessage(playerId: string, raw: string): void {
@@ -300,10 +310,7 @@ export class MatchRoom {
         break;
       }
       case "leave_match": {
-        const conn = this.connections.get(playerId);
-        if (conn) {
-          this.handleDisconnect(playerId, conn.ws);
-        }
+        this.departPlayerNow(playerId);
         break;
       }
       default:
@@ -350,8 +357,28 @@ export class MatchRoom {
     }
   }
 
+  private purgeMatchGhostSeats(): void {
+    if (this.engine.state.phase === "lobby" || this.engine.state.phase === "ended") {
+      this.matchGhostSince.clear();
+      return;
+    }
+    const now = Date.now();
+    let changed = false;
+    for (const [pid, since] of this.matchGhostSince) {
+      if (this.connections.has(pid)) {
+        this.matchGhostSince.delete(pid);
+        continue;
+      }
+      if (now - since < LOBBY_SEAT_GHOST_MS) continue;
+      this.matchGhostSince.delete(pid);
+      if (this.engine.playerDeparted(pid)) changed = true;
+    }
+    if (changed) this.broadcast();
+  }
+
   private onTimerTick(): void {
     this.purgeLobbyGhostSeats();
+    this.purgeMatchGhostSeats();
 
     if (this.engine.state.phaseTimerPaused) return;
 

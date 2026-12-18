@@ -199,6 +199,9 @@ const matchTransport = createWebSocketMatchTransport({
   },
 });
 let suppressMatchDisconnect = false;
+let matchReconnectUntil = 0;
+let matchReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+const MATCH_RECONNECT_MS = 90_000;
 
 function closeMatchSocketQuietly(): void {
   const socket = getMatchSocket();
@@ -207,7 +210,16 @@ function closeMatchSocketQuietly(): void {
   matchTransport.disconnect?.();
 }
 
+function clearMatchReconnect(): void {
+  matchReconnectUntil = 0;
+  if (matchReconnectTimer !== null) {
+    clearTimeout(matchReconnectTimer);
+    matchReconnectTimer = null;
+  }
+}
+
 function showLeftTheCircle(): void {
+  clearMatchReconnect();
   if (currentShell !== "match") return;
   publicState = null;
   privateState = null;
@@ -217,6 +229,26 @@ function showLeftTheCircle(): void {
   if (dialog && !dialog.open) dialog.showModal();
 }
 
+function beginMatchReconnect(): void {
+  if (!activeLobbyId || !activePlayerToken) {
+    showLeftTheCircle();
+    return;
+  }
+  if (!matchReconnectUntil) {
+    matchReconnectUntil = Date.now() + MATCH_RECONNECT_MS;
+    appendLog("Connection dropped. Reconnecting…");
+  }
+  if (matchReconnectTimer !== null) return;
+  matchReconnectTimer = setTimeout(() => {
+    matchReconnectTimer = null;
+    if (!matchReconnectUntil || Date.now() > matchReconnectUntil) {
+      showLeftTheCircle();
+      return;
+    }
+    connect();
+  }, 1500);
+}
+
 matchTransport.setListeners?.({
   onServerMessage: (msg) => handleMatchServerMessage(msg),
   onDisconnect: () => {
@@ -224,7 +256,7 @@ matchTransport.setListeners?.({
       suppressMatchDisconnect = false;
       return;
     }
-    showLeftTheCircle();
+    beginMatchReconnect();
   },
 });
 
@@ -234,6 +266,7 @@ function getMatchSocket(): WebSocket | undefined {
 
 function handleMatchServerMessage(msg: ServerMessage): void {
   if (msg.type === "state_snapshot") {
+    clearMatchReconnect();
     publicState = msg;
     preloadSpritesForSnapshot(msg.seats);
     syncCantorFromSnapshot(msg);
@@ -271,7 +304,9 @@ function handleMatchServerMessage(msg: ServerMessage): void {
   } else if (msg.type === "chat_line" && msg.channel === "graveyard") {
     appendChatLine("graveyard", msg);
   } else if (msg.type === "error") {
-    if (msg.code === "moderated_chat") {
+    if (msg.code === "lobby_full" || msg.code === "not_in_lobby") {
+      showLeftTheCircle();
+    } else if (msg.code === "moderated_chat") {
       showChatBlockedFeedback();
     } else if (
       msg.code === "night_chat_muted" ||
@@ -1187,8 +1222,13 @@ function connect(): void {
   }
 
   showMatchShell();
-  phaseBannerText.textContent = "Lobby";
-  updateChatStatus("Waiting for players…");
+  if (matchReconnectUntil) {
+    phaseBannerText.textContent = "Reconnecting…";
+    updateChatStatus("Reconnecting…");
+  } else {
+    phaseBannerText.textContent = "Lobby";
+    updateChatStatus("Waiting for players…");
+  }
   readyBtn.hidden = true;
   matchTransport.connectMatch?.({
     matchId: activeLobbyId,
