@@ -68,7 +68,7 @@ async function loadVerifiedGif(spec) {
 
 const clips = {};
 try {
-  const manifest = await (await fetch("./gifs/manifest.json?v=4")).json();
+  const manifest = await (await fetch("./gifs/manifest.json?v=5")).json();
   for (const key of PLAY) {
     const spec = manifest.animations[key];
     if (!spec) throw new Error(`manifest missing ${key}`);
