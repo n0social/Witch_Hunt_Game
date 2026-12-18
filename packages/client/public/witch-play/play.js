@@ -152,7 +152,12 @@ const COUNTDOWN = [
   { text: "1", hold: 0.62, gap: 0.28 },
 ];
 
-let phase = "countdown";
+let phase = "title";
+let ministerHp = 45;
+let explodeT = 0;
+const sparks = [];
+const bgm = new Audio("/audio/lobby-theme.mp3");
+bgm.loop = true;
 let stepI = 0;
 let stepT = 0;
 let showing = true;
@@ -214,6 +219,59 @@ function spawnFireball() {
   fireballs.push({ x: x + 36, y: footY - 78, vx: 540 });
 }
 
+function spawnExplosion() {
+  sparks.length = 0;
+  const cx = ministerFaceLeft() + 140;
+  const cy = 210;
+  const colors = ["#ffe08a", "#ff8a1e", "#e23b16", "#7a32b0", "#fff6e8"];
+  for (let i = 0; i < 80; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 50 + Math.random() * 260;
+    sparks.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 0.7 + Math.random() * 0.7,
+      size: 8 + Math.random() * 18,
+      color: colors[i % colors.length],
+    });
+  }
+}
+
+function showCard(which) {
+  const menu = document.getElementById("menu");
+  document.getElementById("card-title").hidden = which !== "title";
+  document.getElementById("card-win").hidden = which !== "win";
+  document.getElementById("card-lose").hidden = which !== "lose";
+  menu.style.display = which ? "flex" : "none";
+}
+
+function resetToTitle() {
+  phase = "title";
+  stepI = 0;
+  stepT = 0;
+  showing = true;
+  fade = 0;
+  mouth = "closed";
+  mouthT = 0.85;
+  hp = 5;
+  ministerHp = 45;
+  iframe = 0;
+  explodeT = 0;
+  beams.length = 0;
+  fireballs.length = 0;
+  sparks.length = 0;
+  x = 220;
+  footY = GROUND;
+  vy = 0;
+  grounded = true;
+  lastMode = "";
+  show("idle");
+  witch.style.filter = "none";
+  showCard("title");
+}
+
 function drawBg() {
   ctx.fillStyle = "#070b18";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -248,8 +306,17 @@ function drawBg() {
 
   bossCtx.clearRect(0, 0, boss.width, boss.height);
   bossCtx.imageSmoothingEnabled = false;
+  if (phase === "explode" || phase === "win") {
+    for (const s of sparks) {
+      bossCtx.globalAlpha = Math.max(0, s.life);
+      bossCtx.fillStyle = s.color;
+      bossCtx.fillRect(s.x, s.y, s.size, s.size);
+    }
+    bossCtx.globalAlpha = 1;
+  }
+
   const alpha = ministerAlpha();
-  if (alpha > 0) {
+  if (alpha > 0 && phase !== "explode" && phase !== "win") {
     const face = mouth === "open" ? ministerOpen : ministerClosed;
     const mScale = canvas.width / face.width;
     const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
@@ -271,11 +338,17 @@ function drawBg() {
     const blockH = 7 * textScale;
     drawPixelText(label, canvas.width / 2, canvas.height * 0.34 - blockH / 2, textScale);
   }
-  if (phase === "fight" || phase === "down") {
+  if (phase === "fight" || phase === "down" || phase === "explode") {
     for (let i = 0; i < 5; i++) {
       uiCtx.fillStyle = i < hp ? "#c44040" : "#3a2428";
       uiCtx.fillRect(18 + i * 22, 18, 16, 16);
     }
+  }
+  if (phase === "fight") {
+    uiCtx.fillStyle = "#3a2428";
+    uiCtx.fillRect(canvas.width - 188, 18, 160, 12);
+    uiCtx.fillStyle = "#c9a86c";
+    uiCtx.fillRect(canvas.width - 188, 18, 160 * (ministerHp / 45), 12);
   }
 }
 
@@ -324,6 +397,18 @@ function tick(now) {
       mouth = "closed";
       mouthT = 0.7 + Math.random() * 0.4;
     }
+  } else if (phase === "explode") {
+    explodeT += dt;
+    for (const s of sparks) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 80 * dt;
+      s.life -= dt * 0.7;
+    }
+    if (explodeT > 1.45) {
+      phase = "win";
+      showCard("win");
+    }
   } else if (phase === "fight") {
     mouthT -= dt;
     if (mouthT <= 0) {
@@ -338,7 +423,7 @@ function tick(now) {
     }
   }
 
-  const alive = phase !== "down";
+  const alive = phase === "countdown" || phase === "fade" || phase === "fight";
   let dir = 0;
   if (alive && wantsLeft()) dir -= 1;
   if (alive && wantsRight()) dir += 1;
@@ -367,15 +452,11 @@ function tick(now) {
   }
 
   const rightLimit = phase === "fight" || phase === "fade" ? ministerFaceLeft() - 24 : canvas.width - 70;
+  if (alive && dir !== 0) x += dir * RUN * dt;
   if (grounded && alive) {
-    if (dir !== 0) {
-      x += dir * RUN * dt;
-      show(wantsCast() ? "cast" : "run");
-    } else if (wantsCast()) {
-      show("cast");
-    } else {
-      show("idle");
-    }
+    if (dir !== 0) show(wantsCast() ? "cast" : "run");
+    else if (wantsCast()) show("cast");
+    else show("idle");
   }
   x = Math.max(70, Math.min(rightLimit, x));
 
@@ -383,9 +464,16 @@ function tick(now) {
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const ball = fireballs[i];
     if (ball.x > canvas.width + 40) fireballs.splice(i, 1);
-    else if (ministerAlpha() > 0.85 && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
+    else if (phase === "fight" && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
       ministerFlash = 0.15;
+      ministerHp -= 1;
       fireballs.splice(i, 1);
+      if (ministerHp <= 0) {
+        phase = "explode";
+        explodeT = 0;
+        beams.length = 0;
+        spawnExplosion();
+      }
     }
   }
 
@@ -400,8 +488,10 @@ function tick(now) {
       if (hp <= 0) {
         phase = "down";
         mouth = "open";
+        beams.length = 0;
         witch.src = "./gifs/witch_defeated.gif?v=1";
         lastMode = "defeated";
+        showCard("lose");
       }
     }
     if (beam.t >= beam.life) beams.splice(i, 1);
@@ -412,5 +502,21 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+const muteBox = document.getElementById("mute");
+function syncMusic() {
+  bgm.muted = muteBox.checked;
+  if (muteBox.checked) bgm.pause();
+  else if (phase !== "title") bgm.play().catch(() => {});
+}
+muteBox.addEventListener("change", syncMusic);
+document.getElementById("btn-play").addEventListener("click", () => {
+  showCard("");
+  phase = "countdown";
+  if (!muteBox.checked) bgm.play().catch(() => {});
+});
+document.getElementById("btn-again").addEventListener("click", resetToTitle);
+document.getElementById("btn-retry").addEventListener("click", resetToTitle);
+
 show("idle");
+showCard("title");
 requestAnimationFrame(tick);
