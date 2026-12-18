@@ -219,7 +219,7 @@ function playSfx(name) {
 function resetBgm() {
   musicOn = true;
   bgm.muted = muteBox.checked;
-  bgm.currentTime = 0;
+  try { bgm.currentTime = 0; } catch { /* not seekable yet */ }
   if (!muteBox.checked) bgm.play().catch(() => {});
 }
 let stepI = 0;
@@ -292,7 +292,7 @@ function drawHelp() {
 
 function ministerAlpha() {
   if (phase === "fade") return Math.min(1, fade / FADE_DUR);
-  if (phase === "fight" || phase === "down") return 1;
+  if (phase === "fight") return 1;
   return 0;
 }
 
@@ -351,8 +351,7 @@ function showCard(which) {
   requestAnimationFrame(() => card.classList.add("show"));
 }
 
-function resetToTitle() {
-  resetBgm();
+function resetArena() {
   phase = "title";
   stepI = 0;
   stepT = 0;
@@ -364,6 +363,7 @@ function resetToTitle() {
   ministerHp = 45;
   iframe = 0;
   explodeT = 0;
+  ministerFlash = 0;
   beams.length = 0;
   fireballs.length = 0;
   sparks.length = 0;
@@ -371,10 +371,22 @@ function resetToTitle() {
   footY = GROUND;
   vy = 0;
   grounded = true;
+  facing = 1;
   lastMode = "";
-  show("idle");
   witch.style.filter = "none";
+  witch.style.visibility = "hidden";
+  bossCtx.setTransform(1, 0, 0, 1, 0, 0);
+  bossCtx.globalAlpha = 1;
+  bossCtx.globalCompositeOperation = "source-over";
+  bossCtx.clearRect(0, 0, boss.width, boss.height);
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  show("idle");
+}
+
+function resetToTitle() {
+  resetArena();
   showCard("title");
+  try { resetBgm(); } catch { /* music can fail without blocking the reset */ }
 }
 
 function drawBg() {
@@ -644,9 +656,11 @@ function ensureBgm() {
 }
 muteBox.addEventListener("change", syncMusic);
 document.getElementById("btn-play").addEventListener("click", () => {
+  resetArena();
   ensureBgm();
   showCard("");
   phase = "countdown";
+  witch.style.visibility = "visible";
 });
 document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
