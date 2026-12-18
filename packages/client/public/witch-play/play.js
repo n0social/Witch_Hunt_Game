@@ -101,6 +101,7 @@ function show(name) {
 const FOOT_ROW = { idle: 582, run: 582, cast: 542, jump: 555 };
 const PATH_ROW = 468;
 const GRASS_ROW = 298;
+const MINISTER_X = 170;
 
 function loadLayer(src) {
   return new Promise((resolve, reject) => {
@@ -191,11 +192,16 @@ function ministerAlpha() {
   return 0;
 }
 
+function ministerFaceLeft() {
+  return 693 * (canvas.width / 1280) + MINISTER_X;
+}
+
 function spawnBeams() {
   const count = 1 + (Math.random() < 0.55 ? 1 : 0);
+  const maxX = Math.max(140, ministerFaceLeft() - 50);
   for (let i = 0; i < count; i++) {
     beams.push({
-      x: 70 + Math.random() * (canvas.width - 360),
+      x: 70 + Math.random() * (maxX - 70),
       w: 28 + Math.random() * 16,
       t: 0,
       life: 0.78,
@@ -223,22 +229,15 @@ function drawBg() {
   fxCtx.imageSmoothingEnabled = false;
   for (const beam of beams) {
     const striking = beam.t > 0.4;
-    fxCtx.fillStyle = striking ? "rgba(186, 214, 255, 0.35)" : "rgba(120, 140, 190, 0.18)";
-    fxCtx.fillRect(beam.x - beam.w / 2, 0, beam.w, GROUND);
+    const auraW = beam.w;
+    const coreW = beam.w * 0.42;
+    fxCtx.fillStyle = striking ? "rgba(92, 28, 150, 0.42)" : "rgba(64, 18, 110, 0.22)";
+    fxCtx.fillRect(beam.x - auraW / 2, 0, auraW, GROUND);
     if (striking) {
-      fxCtx.strokeStyle = "#f4f7ff";
-      fxCtx.lineWidth = 3;
-      fxCtx.beginPath();
-      let y = 8;
-      let lx = beam.x;
-      fxCtx.moveTo(lx, 0);
-      while (y < GROUND) {
-        lx = beam.x + Math.sin(y * 0.15 + beam.x) * (beam.w * 0.35);
-        fxCtx.lineTo(lx, y);
-        y += 18;
-      }
-      fxCtx.lineTo(beam.x, GROUND);
-      fxCtx.stroke();
+      fxCtx.fillStyle = "#241038";
+      fxCtx.fillRect(beam.x - coreW / 2, 0, coreW, GROUND);
+      fxCtx.fillStyle = "#6b2d96";
+      fxCtx.fillRect(beam.x - coreW * 0.28, 0, coreW * 0.56, GROUND);
     }
   }
   for (const ball of fireballs) {
@@ -256,11 +255,11 @@ function drawBg() {
     const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
     bossCtx.save();
     bossCtx.globalAlpha = alpha;
-    bossCtx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+    bossCtx.drawImage(face, MINISTER_X, bobY, face.width * mScale, face.height * mScale);
     if (ministerFlash > 0) {
       bossCtx.globalCompositeOperation = "lighter";
       bossCtx.globalAlpha = alpha * Math.min(1, ministerFlash * 5);
-      bossCtx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+      bossCtx.drawImage(face, MINISTER_X, bobY, face.width * mScale, face.height * mScale);
     }
     bossCtx.restore();
   }
@@ -367,7 +366,7 @@ function tick(now) {
     spawnFireball();
   }
 
-  const rightLimit = phase === "fight" || phase === "fade" ? canvas.width - 250 : canvas.width - 70;
+  const rightLimit = phase === "fight" || phase === "fade" ? ministerFaceLeft() - 24 : canvas.width - 70;
   if (grounded && alive) {
     if (dir !== 0) {
       x += dir * RUN * dt;
@@ -384,7 +383,7 @@ function tick(now) {
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const ball = fireballs[i];
     if (ball.x > canvas.width + 40) fireballs.splice(i, 1);
-    else if (ministerAlpha() > 0.85 && ball.x > canvas.width - 290 && ball.y < GROUND - 30) {
+    else if (ministerAlpha() > 0.85 && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
       ministerFlash = 0.15;
       fireballs.splice(i, 1);
     }
