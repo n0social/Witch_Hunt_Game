@@ -92,6 +92,7 @@ try {
 let lastMode = "";
 
 function show(name) {
+  if (phase === "down") return;
   mode = name;
   if (lastMode === name) return;
   lastMode = name;
@@ -216,7 +217,8 @@ function spawnBeams() {
 }
 
 function spawnFireball() {
-  fireballs.push({ x: x + 36, y: footY - 78, vx: 540 });
+  const dir = facing < 0 ? -1 : 1;
+  fireballs.push({ x: x + dir * 36, y: footY - 78, vx: dir * 540 });
 }
 
 function spawnExplosion() {
@@ -303,7 +305,11 @@ function drawBg() {
   for (const ball of fireballs) {
     const bh = 36;
     const bw = bh * (fireballImg.width / fireballImg.height);
-    fxCtx.drawImage(fireballImg, ball.x - bw * 0.7, ball.y - bh / 2, bw, bh);
+    fxCtx.save();
+    fxCtx.translate(ball.x, ball.y);
+    if (ball.vx < 0) fxCtx.scale(-1, 1);
+    fxCtx.drawImage(fireballImg, -bw * 0.75, -bh / 2, bw, bh);
+    fxCtx.restore();
   }
 
   bossCtx.clearRect(0, 0, boss.width, boss.height);
@@ -367,7 +373,8 @@ function placeWitch() {
   witch.style.height = `${dh * view}px`;
   witch.style.left = `${(x - dw / 2) * view}px`;
   witch.style.top = `${(footY - dh + inset) * view}px`;
-  witch.style.filter = iframe > 0 && Math.floor(iframe * 16) % 2 === 0 ? "brightness(2.4)" : "none";
+  witch.style.visibility = phase === "title" ? "hidden" : "visible";
+  witch.style.filter = iframe > 0 && phase !== "down" && Math.floor(iframe * 16) % 2 === 0 ? "brightness(2.4)" : "none";
   witch.style.transform = facing < 0 ? "scaleX(-1)" : "scaleX(1)";
 }
 
@@ -465,7 +472,7 @@ function tick(now) {
   for (const ball of fireballs) ball.x += ball.vx * dt;
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const ball = fireballs[i];
-    if (ball.x > canvas.width + 40) fireballs.splice(i, 1);
+    if (ball.x < -80 || ball.x > canvas.width + 80) fireballs.splice(i, 1);
     else if (phase === "fight" && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
       ministerFlash = 0.15;
       ministerHp -= 1;
@@ -491,7 +498,7 @@ function tick(now) {
         phase = "down";
         mouth = "open";
         beams.length = 0;
-        witch.src = "./gifs/witch_defeated.gif?v=once";
+        witch.src = `./gifs/witch_defeated.gif?once=${Date.now()}`;
         lastMode = "defeated";
         showCard("lose");
       }
