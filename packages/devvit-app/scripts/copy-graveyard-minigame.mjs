@@ -31,7 +31,9 @@ if (existsCopiedSplash(splashPath)) {
   writeFileSync(join(clientDist, "circle.html"), readFileSync(splashPath));
 }
 writeFileSync(splashPath, page);
-console.log("[graveyard] inline splash.html is Graveyard Run; assets in dist/client/graveyard/");
+writeFileSync(join(clientDist, "game.html"), page);
+rmSync(join(clientDist, "assets", "teens"), { recursive: true, force: true });
+console.log("[graveyard] splash.html and game.html are Graveyard Run; assets in dist/client/graveyard/");
 
 function existsCopiedSplash(path) {
   try {

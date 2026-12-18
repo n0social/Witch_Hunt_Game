@@ -34,8 +34,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create Witch Hunt Online post",
-        "description": "Spawn an interactive Witch Hunt Online circle post",
+        "label": "Create Graveyard Run post",
+        "description": "Post the Witch Hunt minigame",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"

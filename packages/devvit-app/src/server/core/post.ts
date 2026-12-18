@@ -3,10 +3,10 @@ import type { Post } from "@devvit/reddit";
 
 export async function createWitchHuntPost(): Promise<Post> {
   const opts = {
-    title: "Witch Hunt Online — join the circle",
+    title: "Witch Hunt — Graveyard Run",
     entry: "default" as const,
     textFallback: {
-      text: "Witch Hunt Online — open this post and tap Enter the circle.",
+      text: "Witch Hunt minigame — open this post to play Graveyard Run.",
     },
     styles: {
       backgroundColor: "#1a1218ff",

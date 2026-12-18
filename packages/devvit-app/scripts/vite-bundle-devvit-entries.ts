@@ -9,6 +9,8 @@ export function bundleDevvitEntriesPlugin(): Plugin {
   return {
     name: "bundle-devvit-entries",
     closeBundle() {
+      const envName = this.environment?.name;
+      if (envName && envName !== "client") return;
       const r = spawnSync(process.execPath, [script], { stdio: "inherit" });
       if (r.status !== 0) {
         throw new Error("bundle-devvit-entries failed");
