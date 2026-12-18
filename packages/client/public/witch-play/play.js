@@ -160,17 +160,40 @@ const sparks = [];
 const bgm = new Audio();
 bgm.preload = "auto";
 bgm.loop = true;
+bgm.volume = 0.55;
 bgm.src = "./audio/background_music.mp3";
 bgm.load();
-const castSfx = new Audio("./audio/spell_cast.mp3");
-const landSfx = new Audio("./audio/spell_landed.mp3");
-const lightningSfx = new Audio("./audio/lightning_effect.mp3");
-const mouthSfx = new Audio("./audio/minister_myaah.mp3");
 
-function playSfx(audio) {
-  audio.pause();
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
+const actx = new AudioContext();
+const sfxBuf = {};
+const sfxNode = {};
+const sfxLoad = Promise.all(
+  [
+    ["cast", "./audio/spell_cast.mp3"],
+    ["land", "./audio/spell_landed.mp3"],
+    ["lightning", "./audio/lightning_effect.mp3"],
+    ["mouth", "./audio/minister_myaah.mp3"],
+  ].map(async ([name, url]) => {
+    const res = await fetch(url);
+    sfxBuf[name] = await actx.decodeAudioData(await res.arrayBuffer());
+  })
+);
+
+function playSfx(name) {
+  const buf = sfxBuf[name];
+  if (!buf) return;
+  if (actx.state === "suspended") actx.resume();
+  const prev = sfxNode[name];
+  if (prev) {
+    try { prev.stop(); } catch { /* already ended */ }
+  }
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  const gain = actx.createGain();
+  gain.gain.value = 0.62;
+  src.connect(gain).connect(actx.destination);
+  src.start(0);
+  sfxNode[name] = src;
 }
 
 function resetBgm() {
@@ -240,7 +263,7 @@ function spawnBeams() {
 function spawnFireball() {
   const dir = facing < 0 ? -1 : 1;
   fireballs.push({ x: x + dir * 36, y: footY - 78, vx: dir * 540 });
-  playSfx(castSfx);
+  playSfx("cast");
 }
 
 function spawnExplosion() {
@@ -406,10 +429,6 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   bob += dt;
-  if (!lightningSfx.paused && lightningSfx.currentTime >= 2) {
-    lightningSfx.pause();
-    lightningSfx.currentTime = 0;
-  }
   iframe = Math.max(0, iframe - dt);
   castCd = Math.max(0, castCd - dt);
   ministerFlash = Math.max(0, ministerFlash - dt);
@@ -451,7 +470,7 @@ function tick(now) {
       if (mouth === "closed") {
         mouth = "open";
         mouthT = 0.38 + Math.random() * 0.22;
-        playSfx(mouthSfx);
+        playSfx("mouth");
         spawnBeams();
       } else {
         mouth = "closed";
@@ -504,7 +523,7 @@ function tick(now) {
     else if (phase === "fight" && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
       ministerFlash = 0.15;
       ministerHp -= 1;
-      playSfx(landSfx);
+      playSfx("land");
       fireballs.splice(i, 1);
       if (ministerHp <= 0) {
         phase = "explode";
@@ -520,7 +539,7 @@ function tick(now) {
     beam.t += dt;
     if (beam.cue && !beam.cued && beam.t > 0.4) {
       beam.cued = true;
-      playSfx(lightningSfx);
+      playSfx("lightning");
     }
     const striking = beam.t > 0.4 && beam.t < beam.life;
     if (striking && !beam.hit && iframe <= 0 && Math.abs(beam.x - x) < beam.w / 2 + 26) {
@@ -559,6 +578,7 @@ function syncMusic() {
 function ensureBgm() {
   musicOn = true;
   bgm.muted = muteBox.checked;
+  if (actx.state === "suspended") actx.resume();
   if (bgm.paused && !muteBox.checked) bgm.play().catch(() => {});
 }
 muteBox.addEventListener("change", syncMusic);
