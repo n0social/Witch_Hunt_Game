@@ -140,7 +140,27 @@ const FONT = {
   D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
   E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
   R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+  J: ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
+  K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
   Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  "!": ["00100", "00100", "00100", "00100", "00100", "00000", "00100"],
+  " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
   1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
   2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
   3: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
@@ -160,7 +180,7 @@ const sparks = [];
 const bgm = new Audio();
 bgm.preload = "auto";
 bgm.loop = true;
-bgm.volume = 0.55;
+bgm.volume = 0.9;
 bgm.src = "./audio/background_music.mp3";
 bgm.load();
 
@@ -217,6 +237,15 @@ let ministerFlash = 0;
 const fireballs = [];
 const beams = [];
 
+const HELP = [
+  "PRESS A TO MOVE LEFT",
+  "PRESS D TO MOVE RIGHT",
+  "PRESS E TO CAST FIREBALL",
+  "PRESS W TO JUMP",
+  "AVOID THE DARK ENERGY BEAMS",
+  "DEFEAT THE MINISTER!",
+];
+
 function drawPixelText(text, cx, top, scale) {
   uiCtx.fillStyle = "#f3ecdf";
   const gap = Math.round(scale * 0.7);
@@ -233,6 +262,32 @@ function drawPixelText(text, cx, top, scale) {
     }
     left += glyphW + gap;
   }
+}
+
+function drawHelp() {
+  if (phase !== "countdown" && phase !== "fade" && phase !== "fight") return;
+  const scale = 2;
+  const gap = scale;
+  const glyphW = 5 * scale;
+  const lineH = 7 * scale + 8;
+  const floatY = Math.sin((bob / 2.9) * Math.PI * 2) * -9;
+  const right = (phase === "fight" || phase === "fade" ? ministerFaceLeft() : canvas.width) - 16;
+  uiCtx.fillStyle = "#ffffff";
+  HELP.forEach((line, i) => {
+    const width = line.length * glyphW + (line.length - 1) * gap;
+    let left = right - width;
+    const top = 22 + i * lineH + floatY;
+    for (const ch of line) {
+      const rows = FONT[ch];
+      if (!rows) continue;
+      for (let gy = 0; gy < rows.length; gy++) {
+        for (let gx = 0; gx < 5; gx++) {
+          if (rows[gy][gx] === "1") uiCtx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
+        }
+      }
+      left += glyphW + gap;
+    }
+  });
 }
 
 function ministerAlpha() {
@@ -398,6 +453,7 @@ function drawBg() {
       uiCtx.fillRect(18 + i * 22, 18, 16, 16);
     }
   }
+  drawHelp();
   if (phase === "fight") {
     uiCtx.fillStyle = "#3a2428";
     uiCtx.fillRect(canvas.width - 188, 18, 160, 12);
@@ -579,13 +635,18 @@ function ensureBgm() {
   musicOn = true;
   bgm.muted = muteBox.checked;
   if (actx.state === "suspended") actx.resume();
-  if (bgm.paused && !muteBox.checked) bgm.play().catch(() => {});
+  if (muteBox.checked) return;
+  const start = () => {
+    if (musicOn && !muteBox.checked) bgm.play().catch(() => {});
+  };
+  start();
+  if (bgm.readyState < 2) bgm.addEventListener("canplay", start, { once: true });
 }
 muteBox.addEventListener("change", syncMusic);
 document.getElementById("btn-play").addEventListener("click", () => {
+  ensureBgm();
   showCard("");
   phase = "countdown";
-  ensureBgm();
 });
 document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
