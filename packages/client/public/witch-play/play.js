@@ -318,7 +318,8 @@ function spawnBeams() {
 
 function spawnFireball() {
   const dir = facing < 0 ? -1 : 1;
-  fireballs.push({ x: x + dir * 36, y: footY - 78, vx: dir * 540 });
+  // Casting GIF: outstretched hand sits about 66px above the boots and 34px ahead of her center.
+  fireballs.push({ x: x + dir * 34, y: footY - 66, vx: dir * 540 });
   playSfx("cast");
 }
 

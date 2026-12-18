@@ -318,7 +318,7 @@ function spawnBeams() {
 
 function spawnFireball() {
   const dir = facing < 0 ? -1 : 1;
-  fireballs.push({ x: x + dir * 36, y: footY - 78, vx: dir * 540 });
+  fireballs.push({ x: x + dir * 34, y: footY - 66, vx: dir * 540 });
   playSfx("cast");
 }
 
