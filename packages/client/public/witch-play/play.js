@@ -241,10 +241,12 @@ function spawnExplosion() {
 
 function showCard(which) {
   const menu = document.getElementById("menu");
-  document.getElementById("card-title").hidden = which !== "title";
-  document.getElementById("card-win").hidden = which !== "win";
-  document.getElementById("card-lose").hidden = which !== "lose";
-  menu.style.display = which ? "flex" : "none";
+  for (const card of menu.querySelectorAll(".card")) card.classList.remove("show");
+  menu.style.display = "none";
+  if (!which) return;
+  const card = document.getElementById("card-" + which);
+  menu.style.display = "flex";
+  requestAnimationFrame(() => card.classList.add("show"));
 }
 
 function resetToTitle() {
@@ -518,5 +520,7 @@ document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
 
 show("idle");
-showCard("title");
 requestAnimationFrame(tick);
+setTimeout(() => {
+  if (phase === "title") showCard("title");
+}, 500);

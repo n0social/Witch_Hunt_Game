@@ -49,14 +49,14 @@
         position: absolute;
         inset: 0;
         z-index: 6;
-        display: flex;
+        display: none;
         align-items: center;
         justify-content: center;
         pointer-events: none;
       }
       #menu .card {
+        display: none;
         pointer-events: auto;
-        display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.7rem;
@@ -65,6 +65,14 @@
         border: 3px solid #c9a86c;
         min-width: 16rem;
         text-align: center;
+      }
+      #menu .card.show {
+        display: flex;
+        animation: card-in 0.45s ease both;
+      }
+      @keyframes card-in {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
       }
       #menu h1 {
         margin: 0;
@@ -127,12 +135,12 @@
           <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
           <label><input type="checkbox" id="mute" /> Mute background music</label>
         </div>
-        <div class="card" id="card-win" hidden>
+        <div class="card" id="card-win">
           <h1>You Win!</h1>
           <button type="button" id="btn-again">Play Again</button>
           <a class="btn" href="https://witchhuntonline.duckdns.org/">Play Witch Hunt Online</a>
         </div>
-        <div class="card" id="card-lose" hidden>
+        <div class="card" id="card-lose">
           <h1>You Lose!</h1>
           <button type="button" id="btn-retry">Try Again?</button>
           <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
