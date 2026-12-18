@@ -42,7 +42,7 @@ const singleTabGuardDisabled =
   params.get("previewVote") === "1" || params.get("allowMultiTab") === "1";
 if (!startSingleTabGuard({ disabled: singleTabGuardDisabled })) {
   mountSecondaryTabBlocker();
-  throw new Error("Witch Hunt blocked: another tab is already active");
+  throw new Error("Witch Hunt Online blocked: another tab is already active");
 }
 const stored = loadLobbySession();
 
@@ -1452,7 +1452,7 @@ settingsForm.addEventListener("submit", (ev) => {
 });
 
 introQuitBtn.addEventListener("click", () => {
-  if (window.confirm("Quit Witch Hunt?")) {
+  if (window.confirm("Quit Witch Hunt Online?")) {
     window.close();
     location.href = "about:blank";
   }

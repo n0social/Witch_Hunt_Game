@@ -119,7 +119,7 @@ export function mountSecondaryTabBlocker(): void {
   layer.setAttribute("aria-labelledby", "single-tab-blocker-title");
   layer.innerHTML = `
     <div class="single-tab-blocker-card pixel-text">
-      <p id="single-tab-blocker-title" class="single-tab-blocker-title">Witch Hunt is already open</p>
+      <p id="single-tab-blocker-title" class="single-tab-blocker-title">Witch Hunt Online is already open</p>
       <p class="single-tab-blocker-body">Use the other tab or window, or close it and <button type="button" class="single-tab-blocker-retry kit-btn kit-btn--compact">try again</button>.</p>
     </div>
   `;
