@@ -36,6 +36,8 @@ function baseEng(
     seerInvestigationUsed: false,
     confessorInvestigationUsed: false,
     binderCuffsUsed: false,
+    matriarchSilenceUsed: false,
+    madProphetStrokeUsed: false,
     nightNumber: 1,
     hagCastTarget: undefined,
     voteDayNumber: 2,

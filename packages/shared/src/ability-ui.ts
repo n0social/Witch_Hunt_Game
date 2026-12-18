@@ -22,6 +22,8 @@ type AbilityUiEngineSlice = {
   seerInvestigationUsed: boolean;
   confessorInvestigationUsed: boolean;
   binderCuffsUsed: boolean;
+  matriarchSilenceUsed: boolean;
+  madProphetStrokeUsed: boolean;
   nightNumber: number;
   hagCastTarget: number | null | undefined;
   voteDayNumber: number;
@@ -235,9 +237,9 @@ export function buildVoteAbilityPanelState(
   }
 
   if (eng.phase === "night") {
-    const firstNight = eng.nightNumber === 1;
     if (
       roleId === "matriarch" &&
+      !eng.matriarchSilenceUsed &&
       !na.matriarchPassed &&
       na.matriarchTarget === null
     ) {
@@ -258,6 +260,7 @@ export function buildVoteAbilityPanelState(
       };
     } else if (
       roleId === "mad_prophet" &&
+      !eng.madProphetStrokeUsed &&
       !na.madProphetPassed &&
       na.madProphetTarget === null
     ) {
@@ -293,7 +296,6 @@ export function buildVoteAbilityPanelState(
       };
       ability.myTarget = myCovenKillTarget;
     } else if (
-      firstNight &&
       roleId === "constable" &&
       !eng.ministerAccusationUsed &&
       na.ministerTarget === null
@@ -313,7 +315,6 @@ export function buildVoteAbilityPanelState(
         stepId: nightActionStepId(r, "constable"),
       };
     } else if (
-      firstNight &&
       roleId === "seer" &&
       !eng.seerInvestigationUsed &&
       !na.seerPassed &&
@@ -335,7 +336,6 @@ export function buildVoteAbilityPanelState(
         stepId: nightActionStepId(r, "seer"),
       };
     } else if (
-      firstNight &&
       roleId === "herbalist" &&
       !eng.herbalistSalveUsed &&
       !na.herbalistPassed &&
@@ -357,7 +357,6 @@ export function buildVoteAbilityPanelState(
         stepId: nightActionStepId(r, "herbalist"),
       };
     } else if (
-      firstNight &&
       roleId === "binder" &&
       !eng.binderCuffsUsed &&
       !na.binderPassed &&
@@ -379,7 +378,6 @@ export function buildVoteAbilityPanelState(
         stepId: nightActionStepId(r, "binder"),
       };
     } else if (
-      firstNight &&
       roleId === "confessor" &&
       !eng.confessorInvestigationUsed &&
       !na.confessorPassed &&

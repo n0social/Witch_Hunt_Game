@@ -250,7 +250,8 @@ describe("Herbalist salve", () => {
         kind: "target",
         seatIndex: target.seatIndex,
       })
-    ).toBe("wrong_phase");
+    ).toBeNull();
+    expect(engine.state.herbalistSalveUsed).toBe(true);
 
     const engine2 = new MatchEngine("m-herb-2", { instantTimers: true });
     fillLobby(engine2);
@@ -278,7 +279,98 @@ describe("Herbalist salve", () => {
         kind: "target",
         seatIndex: target2.seatIndex,
       })
-    ).toBe("wrong_phase");
+    ).toBe("already_used");
+  });
+});
+
+describe("one charge per match", () => {
+  function seated(engine: MatchEngine, roleId: "seer" | "constable" | "confessor"): {
+    actor: string;
+    target: number;
+  } {
+    fillLobby(engine);
+    engine.state.seats.forEach((s, i) => {
+      s.roleId = i === 0 ? roleId : "wayfarer";
+      s.alive = true;
+      s.teenId = "T01";
+    });
+    return { actor: engine.state.seats[0]!.playerId!, target: 1 };
+  }
+
+  it("lets the seer pass night 1 and inspect on a later night, once", () => {
+    const engine = new MatchEngine("m-seer", { instantTimers: true });
+    const { actor, target } = seated(engine, "seer");
+    engine.state.round = 1;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(1, "seer"), { kind: "pass" })
+    ).toBeNull();
+    expect(engine.state.seerInvestigationUsed).toBe(false);
+    engine.endNight();
+    engine.state.round = 2;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(2, "seer"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBeNull();
+    engine.endNight();
+    engine.state.round = 3;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(3, "seer"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBe("already_used");
+  });
+
+  it("lets the minister accuse after night 1, once", () => {
+    const engine = new MatchEngine("m-minister", { instantTimers: true });
+    const { actor, target } = seated(engine, "constable");
+    engine.state.round = 2;
+    engine.beginNight();
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(2, "constable"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBeNull();
+    expect(engine.state.ministerAccusationUsed).toBe(true);
+    engine.endNight();
+    engine.state.round = 3;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(3, "constable"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBe("already_used");
+  });
+
+  it("lets the confessor question only once, on any night", () => {
+    const engine = new MatchEngine("m-confessor-once", { instantTimers: true });
+    const { actor, target } = seated(engine, "confessor");
+    engine.state.round = 2;
+    engine.beginNight();
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(2, "confessor"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBeNull();
+    engine.endNight();
+    engine.state.round = 3;
+    engine.beginNight();
+    expect(
+      engine.submitNightAction(actor, nightActionStepId(3, "confessor"), {
+        kind: "target",
+        seatIndex: target,
+      })
+    ).toBe("already_used");
   });
 });
 

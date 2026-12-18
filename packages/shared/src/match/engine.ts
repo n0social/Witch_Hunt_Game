@@ -119,6 +119,10 @@ export type MatchEngineState = {
   confessorInvestigationUsed: boolean;
   /** Stockade Binder — one cuff per match */
   binderCuffsUsed: boolean;
+  /** Coven Mother — one silence per match (pass does not consume) */
+  matriarchSilenceUsed: boolean;
+  /** Mad Prophet — one wild stroke per match (pass does not consume) */
+  madProphetStrokeUsed: boolean;
   /** Dev lobby — phase timers do not tick down while true */
   phaseTimerPaused: boolean;
 };
@@ -184,6 +188,8 @@ export class MatchEngine {
       seerInvestigationUsed: false,
       confessorInvestigationUsed: false,
       binderCuffsUsed: false,
+      matriarchSilenceUsed: false,
+      madProphetStrokeUsed: false,
       phaseTimerPaused: false,
     };
   }
@@ -370,6 +376,8 @@ export class MatchEngine {
     this.state.seerInvestigationUsed = false;
     this.state.confessorInvestigationUsed = false;
     this.state.binderCuffsUsed = false;
+    this.state.matriarchSilenceUsed = false;
+    this.state.madProphetStrokeUsed = false;
     this.state.phaseTimerPaused = false;
     this.pausedPhaseRemainingMs = null;
     this.log("Dev lobby reset — take a seat to begin.");
@@ -445,6 +453,8 @@ export class MatchEngine {
     this.state.seerInvestigationUsed = false;
     this.state.confessorInvestigationUsed = false;
     this.state.binderCuffsUsed = false;
+    this.state.matriarchSilenceUsed = false;
+    this.state.madProphetStrokeUsed = false;
     this.state.witchHunterVoteUsed = false;
     this.state.hagCastConsumed = false;
     this.state.hagCastTarget = undefined;
@@ -585,15 +595,6 @@ export class MatchEngine {
     if (seat.voteBound) return "bound";
 
     const key = parsed.key;
-    const pilgrimNightPower =
-      key === "herbalist" ||
-      key === "seer" ||
-      key === "constable" ||
-      key === "confessor" ||
-      key === "binder";
-    if (pilgrimNightPower && this.state.nightNumber !== 1) {
-      return "wrong_phase";
-    }
 
     if (key === "coven_kill") {
       if (!seatParticipatesInCovenKillVote(seat)) return "not_eligible";
@@ -684,6 +685,7 @@ export class MatchEngine {
     }
     if (key === "matriarch") {
       if (seat.roleId !== "matriarch") return "not_eligible";
+      if (this.state.matriarchSilenceUsed) return "already_used";
       if (
         this.state.nightActions.matriarchPassed ||
         this.state.nightActions.matriarchTarget !== null
@@ -696,11 +698,13 @@ export class MatchEngine {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "matriarch");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.matriarchTarget = action.seatIndex;
+        this.state.matriarchSilenceUsed = true;
       }
       return null;
     }
     if (key === "mad_prophet") {
       if (seat.roleId !== "mad_prophet") return "not_eligible";
+      if (this.state.madProphetStrokeUsed) return "already_used";
       if (
         this.state.nightActions.madProphetPassed ||
         this.state.nightActions.madProphetTarget !== null
@@ -713,6 +717,7 @@ export class MatchEngine {
         const legal = legalTargetsForRole(this.state.seats, seat.seatIndex, "mad_prophet");
         if (!legal.includes(action.seatIndex)) return "illegal_target";
         this.state.nightActions.madProphetTarget = action.seatIndex;
+        this.state.madProphetStrokeUsed = true;
       }
       return null;
     }
@@ -1203,6 +1208,8 @@ export class MatchEngine {
       seerInvestigationUsed: this.state.seerInvestigationUsed,
       confessorInvestigationUsed: this.state.confessorInvestigationUsed,
       binderCuffsUsed: this.state.binderCuffsUsed,
+      matriarchSilenceUsed: this.state.matriarchSilenceUsed,
+      madProphetStrokeUsed: this.state.madProphetStrokeUsed,
       nightNumber: this.state.nightNumber,
       hagCastTarget: this.state.hagCastTarget,
       voteDayNumber: this.state.voteDayNumber,
