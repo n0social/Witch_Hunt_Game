@@ -1164,24 +1164,45 @@ body {
   }
 }
 
+.match-tools-btn {
+  display: none;
+}
+
+.find-table-btn {
+  margin: 0.4rem 0 0.6rem;
+}
+
 @media (max-width: 639px) {
   .app.shell-match {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "stage"
-      "rail";
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "stage";
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .match-tools-btn {
+    display: inline-flex;
   }
 
   .match-rail {
-    position: relative;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
     width: 100%;
-    max-height: min(46vh, 22rem);
+    max-height: min(72dvh, 28rem);
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    background: #120c18;
+    transform: translateY(110%);
+  }
+
+  .match-rail.match-rail--open {
+    transform: none;
   }
 
   .match-stage {
-    min-height: min(54vh, 28rem);
+    min-height: 0;
+    height: 100%;
     padding: max(0.35rem, env(safe-area-inset-left, 0px))
       max(0.35rem, env(safe-area-inset-right, 0px));
   }

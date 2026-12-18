@@ -23,17 +23,17 @@ import {
   ROLE_DISPLAY,
   type RoleId,
   TEEN_DISPLAY_NAMES,
-  stageBackgroundCoverRect,
   displaySeatIndex,
-  stageSeatPixel,
   teenSpriteKey,
-  teenSilhouetteKey,
   isAutomatedProbeChatLine,
   validateDisplayName,
   validateChatText,
   type DisplayNameErrorCode,
 } from "@witch-hunt/shared";
 import { createWebSocketMatchTransport } from "./transport/ws-match-transport.js";
+import { loadPlayerRecord, writePlayerRecord, type PlayerRecord } from "./session-record.js";
+import { pickOpenTable, type OpenLobbyRow } from "./screens/lobby-browser.js";
+import { createMatchCircle } from "./screens/match-circle.js";
 
 const params = new URLSearchParams(location.search);
 const embedDev = params.get("embed") === "dev";
@@ -44,98 +44,17 @@ if (!startSingleTabGuard({ disabled: singleTabGuardDisabled })) {
   mountSecondaryTabBlocker();
   throw new Error("Witch Hunt Online blocked: another tab is already active");
 }
-const stored = loadLobbySession();
+const playerRecord = loadPlayerRecord({
+  playerId: params.get("playerId"),
+  displayName: params.get("name") ?? params.get("displayName"),
+  lobbyId: params.get("lobbyId") ?? legacyMatchId,
+  playerToken: params.get("playerToken"),
+});
 
-const lobbyId =
-  params.get("lobbyId") ?? stored?.lobbyId ?? legacyMatchId ?? null;
-const playerToken = params.get("playerToken") ?? stored?.playerToken ?? null;
-const PLAYER_ID_STORAGE_KEY = "playerId";
-const SESSION_TOKEN_STORAGE_KEY = "sessionToken";
-const DISPLAY_NAME_STORAGE_KEY = "displayName";
-const LEGACY_DISPLAY_NAME_KEY = "wh_display_name";
-
-function ensureStoredPlayerId(): string {
-  const fromQuery = params.get("playerId")?.trim();
-  if (fromQuery) {
-    try {
-      localStorage.setItem(PLAYER_ID_STORAGE_KEY, fromQuery);
-      sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, fromQuery);
-    } catch {
-      /* ignore */
-    }
-    return fromQuery;
-  }
-  try {
-    const existing =
-      localStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim() ||
-      sessionStorage.getItem(PLAYER_ID_STORAGE_KEY)?.trim();
-    if (existing) {
-      localStorage.setItem(PLAYER_ID_STORAGE_KEY, existing);
-      return existing;
-    }
-    if (stored?.playerId?.trim()) {
-      localStorage.setItem(PLAYER_ID_STORAGE_KEY, stored.playerId);
-      sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, stored.playerId);
-      return stored.playerId;
-    }
-    const id = crypto.randomUUID();
-    localStorage.setItem(PLAYER_ID_STORAGE_KEY, id);
-    sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, id);
-    return id;
-  } catch {
-    return `dev-${Math.random().toString(36).slice(2, 10)}`;
-  }
-}
-
-const playerId = ensureStoredPlayerId();
-
-function readStoredDisplayNameFrom(storage: Storage): string | null {
-  const keys = [LEGACY_DISPLAY_NAME_KEY, DISPLAY_NAME_STORAGE_KEY];
-  for (const key of keys) {
-    const v = storage.getItem(key)?.trim();
-    if (!v) continue;
-    const p = validateDisplayName(v);
-    if (p.ok) return p.name;
-  }
-  return null;
-}
-
-function loadStoredDisplayName(): string | null {
-  try {
-    let fromLocal: string | null = null;
-    let fromSession: string | null = null;
-    try {
-      fromLocal = readStoredDisplayNameFrom(localStorage);
-    } catch {
-      /* ignore */
-    }
-    try {
-      fromSession = readStoredDisplayNameFrom(sessionStorage);
-    } catch {
-      /* ignore */
-    }
-    const best = fromLocal ?? fromSession;
-    if (best) return best;
-    if (stored?.displayName) {
-      const p = validateDisplayName(stored.displayName);
-      if (p.ok) return p.name;
-    }
-  } catch {
-    /* ignore */
-  }
-  const fromQuery = params.get("name") ?? params.get("displayName");
-  if (fromQuery) {
-    const p = validateDisplayName(fromQuery);
-    if (p.ok) return p.name;
-  }
-  return null;
-}
-
-function resolveInitialDisplayName(): string | null {
-  return loadStoredDisplayName();
-}
-
-const displayName = resolveInitialDisplayName();
+const lobbyId = playerRecord.lobbyId;
+const playerToken = playerRecord.playerToken;
+const playerId = playerRecord.playerId;
+const displayName = playerRecord.displayName;
 
 const apiBase = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
@@ -279,10 +198,33 @@ const matchTransport = createWebSocketMatchTransport({
     return `${wsOrigin()}/ws?${q.toString()}`;
   },
 });
+let suppressMatchDisconnect = false;
+
+function closeMatchSocketQuietly(): void {
+  const socket = getMatchSocket();
+  if (!socket || socket.readyState === WebSocket.CLOSED) return;
+  suppressMatchDisconnect = true;
+  matchTransport.disconnect?.();
+}
+
+function showLeftTheCircle(): void {
+  if (currentShell !== "match") return;
+  publicState = null;
+  privateState = null;
+  clearLocalLobbySession();
+  appendLog("You left the circle.");
+  const dialog = document.getElementById("match-drop-dialog") as HTMLDialogElement | null;
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
 matchTransport.setListeners?.({
   onServerMessage: (msg) => handleMatchServerMessage(msg),
   onDisconnect: () => {
-    appendLog("Disconnected from server");
+    if (suppressMatchDisconnect) {
+      suppressMatchDisconnect = false;
+      return;
+    }
+    showLeftTheCircle();
   },
 });
 
@@ -341,7 +283,7 @@ function handleMatchServerMessage(msg: ServerMessage): void {
     }
   }
 }
-let activeSessionToken: string | null = null;
+let activeSessionToken: string | null = playerRecord.sessionToken;
 let universalChatSocket: WebSocket | undefined;
 let universalChatConnectInFlight: Promise<void> | null = null;
 let chatChannel: ChatChannel = "universal";
@@ -382,25 +324,31 @@ const TEEN_COLORS: Record<TeenId, string> = {
   T12: "#606878",
 };
 
-type LobbySession = {
+function currentPlayerRecord(): PlayerRecord {
+  return {
+    playerId: activePlayerId,
+    displayName: activeDisplayName || null,
+    sessionToken: activeSessionToken,
+    lobbyId: activeLobbyId,
+    playerToken: activePlayerToken,
+  };
+}
+
+function rememberPlayerRecord(): void {
+  writePlayerRecord(currentPlayerRecord());
+}
+
+function saveLobbySession(session: {
   lobbyId: string;
   playerToken: string;
   playerId: string;
   displayName: string;
-};
-
-function loadLobbySession(): LobbySession | null {
-  try {
-    const raw = sessionStorage.getItem("wh-lobby");
-    if (!raw) return null;
-    return JSON.parse(raw) as LobbySession;
-  } catch {
-    return null;
-  }
-}
-
-function saveLobbySession(session: LobbySession): void {
-  sessionStorage.setItem("wh-lobby", JSON.stringify(session));
+}): void {
+  activeLobbyId = session.lobbyId;
+  activePlayerToken = session.playerToken;
+  activePlayerId = session.playerId;
+  activeDisplayName = session.displayName;
+  rememberPlayerRecord();
 }
 
 function syncDisplayNameInputs(value: string): void {
@@ -413,18 +361,8 @@ function hasValidDisplayName(): boolean {
 }
 
 function persistDisplayName(name: string): void {
-  for (const store of [localStorage, sessionStorage]) {
-    try {
-      store.setItem(LEGACY_DISPLAY_NAME_KEY, name);
-      store.setItem(DISPLAY_NAME_STORAGE_KEY, name);
-    } catch {
-      /* ignore */
-    }
-  }
-  const session = loadLobbySession();
-  if (session) {
-    saveLobbySession({ ...session, displayName: name });
-  }
+  activeDisplayName = name;
+  rememberPlayerRecord();
   updateShellChatCompose();
   syncUniversalChatForDisplayName();
 }
@@ -543,24 +481,10 @@ function buildUniversalChatUrl(sessionToken: string): string {
 }
 
 async function ensureGameSession(forceRefresh = false): Promise<string> {
-  if (!forceRefresh) {
-    try {
-      const cached =
-        activeSessionToken ?? sessionStorage.getItem(SESSION_TOKEN_STORAGE_KEY)?.trim();
-      if (cached) {
-        activeSessionToken = cached;
-        return cached;
-      }
-    } catch {
-      /* ignore */
-    }
-  } else {
+  if (!forceRefresh && activeSessionToken) return activeSessionToken;
+  if (forceRefresh) {
     activeSessionToken = null;
-    try {
-      sessionStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    rememberPlayerRecord();
   }
   const created = await apiPost<{
     sessionToken: string;
@@ -573,12 +497,7 @@ async function ensureGameSession(forceRefresh = false): Promise<string> {
   });
   activeSessionToken = created.sessionToken;
   activePlayerId = created.playerId;
-  try {
-    sessionStorage.setItem(SESSION_TOKEN_STORAGE_KEY, created.sessionToken);
-    sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, created.playerId);
-  } catch {
-    /* ignore */
-  }
+  rememberPlayerRecord();
   return created.sessionToken;
 }
 
@@ -1120,7 +1039,7 @@ async function refreshLobbyList(preferredLobbyId?: string | null): Promise<void>
   try {
     const data = await apiGet<{ lobbies: LobbyListRow[] }>("/api/lobbies?limit=10");
     if (!data.lobbies.length) {
-      lobbyListMsg.textContent = "No open lobbies — check back soon or use Quick match when available.";
+      lobbyListMsg.textContent = "No open table right now.";
       return;
     }
     lobbyListMsg.textContent = "";
@@ -1210,11 +1129,7 @@ function leaveMatchExplicit(): void {
 function clearLocalLobbySession(): void {
   activeLobbyId = null;
   activePlayerToken = null;
-  try {
-    sessionStorage.removeItem("wh-lobby");
-  } catch {
-    /* ignore */
-  }
+  rememberPlayerRecord();
   const next = new URL(location.href);
   next.searchParams.delete("lobbyId");
   next.searchParams.delete("playerToken");
@@ -1229,7 +1144,7 @@ async function releaseLobbySeat(): Promise<void> {
   if (!lobbyId || !pid) return;
   if (getMatchSocket()?.readyState === WebSocket.OPEN) {
     matchTransport.sendPayload({ type: "leave_match" });
-    matchTransport.disconnect?.();
+    closeMatchSocketQuietly();
     clearLocalLobbySession();
     return;
   }
@@ -1256,7 +1171,7 @@ async function leaveMatchToLobbyBrowser(): Promise<void> {
 }
 
 function connect(): void {
-  matchTransport.disconnect?.();
+  closeMatchSocketQuietly();
   if (!activeLobbyId) {
     showIntroShell();
     phaseBannerText.textContent = "Lobby";
@@ -1420,6 +1335,46 @@ matchLeaveConfirmBtn.addEventListener("click", () => {
   matchLeaveDialog.close();
   leaveMatchExplicit();
 });
+
+const matchDropDialog = document.getElementById("match-drop-dialog") as HTMLDialogElement | null;
+document.getElementById("match-drop-lobby-btn")?.addEventListener("click", () => {
+  matchDropDialog?.close();
+  showLobbyShell();
+});
+
+document.getElementById("find-table-btn")?.addEventListener("click", () => {
+  void findOpenTable();
+});
+
+const matchToolsBtn = document.getElementById("match-tools-btn");
+const matchRightRail = document.getElementById("match-right-rail");
+matchToolsBtn?.addEventListener("click", () => {
+  matchRightRail?.classList.toggle("match-rail--open");
+  const open = matchRightRail?.classList.contains("match-rail--open") ?? false;
+  matchToolsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+});
+
+async function findOpenTable(): Promise<void> {
+  if (!hasValidDisplayName()) {
+    lobbyListMsg.textContent = "Set a display name first.";
+    showNameShell();
+    return;
+  }
+  lobbyListMsg.textContent = "Finding a table…";
+  try {
+    const data = await apiGet<{ lobbies: OpenLobbyRow[] }>("/api/lobbies?limit=32");
+    const table = pickOpenTable(data.lobbies);
+    if (!table) {
+      lobbyListMsg.textContent = "No open table right now.";
+      await refreshLobbyList();
+      return;
+    }
+    await refreshLobbyList(table.lobbyId);
+    await tryJoinLobbyById(table.lobbyId);
+  } catch (e) {
+    lobbyListMsg.textContent = String(e);
+  }
+}
 
 introSettingsBtn.addEventListener("click", () => {
   settingsNameError.hidden = true;
@@ -2002,169 +1957,15 @@ function defaultDisplayNameForSeat(pid: string): string {
   return p.ok ? p.name : "Pilgrim";
 }
 
-const teenSpriteCache = new Map<string, HTMLImageElement>();
+const matchCircle = createMatchCircle({
+  canvas,
+  background: roomStageBg,
+  teenColors: TEEN_COLORS,
+  getPublic: () => publicState,
+  getMySeatIndex: () => privateState?.seatIndex,
+});
+const { renderCircle, preloadDefaultCircleSprites, preloadSpritesForSnapshot } = matchCircle;
 
-function preloadDefaultCircleSprites(): void {
-  for (let displaySeat = 1; displaySeat <= 8; displaySeat++) {
-    loadTeenSpriteAsset(teenSpriteKey("T01", displaySeat));
-  }
-}
-
-function preloadSpritesForSnapshot(seats: PublicEnvelope["seats"]): void {
-  for (const seat of seats) {
-    if (!seat.playerId) continue;
-    const teenId = (seat.teenId ?? "T01") as TeenId;
-    const displaySeat = displaySeatIndex(seat.seatIndex);
-    loadTeenSpriteAsset(teenSpriteKey(teenId, displaySeat));
-    loadTeenSpriteAsset(teenSilhouetteKey(teenId, displaySeat));
-  }
-}
-
-function loadTeenSpriteAsset(path: string): HTMLImageElement {
-  let img = teenSpriteCache.get(path);
-  if (!img) {
-    const el = new Image();
-    el.decoding = "async";
-    el.src = `/${path}`;
-    el.onload = () => {
-      void el.decode().then(() => renderCircle()).catch(() => renderCircle());
-    };
-    el.onerror = () => {
-      el.dataset.loadFailed = "1";
-      renderCircle();
-    };
-    teenSpriteCache.set(path, el);
-    img = el;
-  }
-  return img;
-}
-
-function teenSpriteDrawable(img: HTMLImageElement): boolean {
-  return img.dataset.loadFailed !== "1" && img.complete && img.naturalWidth > 0;
-}
-
-/** Night silhouettes are often absent in builds; prefer day art when silhouette is missing. */
-function spriteForSeatDraw(
-  teenId: TeenId,
-  displaySeat: number,
-  isNight: boolean,
-  isMe: boolean,
-): HTMLImageElement {
-  const dayKey = teenSpriteKey(teenId, displaySeat);
-  const day = loadTeenSpriteAsset(dayKey);
-  if (!isNight || isMe) return day;
-  const silKey = teenSilhouetteKey(teenId, displaySeat);
-  const sil = loadTeenSpriteAsset(silKey);
-  if (teenSpriteDrawable(sil)) return sil;
-  return day;
-}
-
-function drawCanvasNametag(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  alive: boolean
-): void {
-  const fontSize = 11;
-  ctx.font = `bold ${fontSize}px "Courier New", ui-monospace, monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "bottom";
-  ctx.lineWidth = 3;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#120c18";
-  ctx.fillStyle = alive ? "#f5ebe0" : "#7a7380";
-  ctx.strokeText(text, x, y);
-  ctx.fillText(text, x, y);
-}
-
-function renderCircle(): void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !publicState) return;
-  const w = canvas.width;
-  const h = canvas.height;
-  if (roomStageBg.complete && roomStageBg.naturalWidth > 0) {
-    const iw = roomStageBg.naturalWidth;
-    const ih = roomStageBg.naturalHeight;
-    const bg = stageBackgroundCoverRect(w, h, iw, ih);
-    ctx.drawImage(
-      roomStageBg,
-      bg.sx,
-      bg.sy,
-      bg.sw,
-      bg.sh,
-      bg.dx,
-      bg.dy,
-      bg.dw,
-      bg.dh,
-    );
-  } else {
-    ctx.fillStyle = "#0f0c14";
-    ctx.fillRect(0, 0, w, h);
-  }
-  const isNight = publicState.phase === "night";
-  const iw = roomStageBg.naturalWidth > 0 ? roomStageBg.naturalWidth : w;
-  const ih = roomStageBg.naturalHeight > 0 ? roomStageBg.naturalHeight : h;
-  const spriteH = Math.round(h * 0.132);
-
-  let drewSprites = false;
-
-  const inLobby = publicState.phase === "lobby";
-
-  for (let i = 0; i < publicState.seats.length; i++) {
-    const seat = publicState.seats[i];
-    if (inLobby) {
-      if (!seat?.teenId && !seat?.playerId) continue;
-    } else if (!seat?.playerId) {
-      continue;
-    }
-    if (!seat.alive) continue;
-    const engineSeat = seat.seatIndex ?? i;
-    const { x, y, displaySeat } = stageSeatPixel(engineSeat, w, h, iw, ih);
-    const teenId = (seat.teenId ?? "T01") as TeenId;
-    const isMe = seat.seatIndex === privateState?.seatIndex;
-    const sprite = spriteForSeatDraw(teenId, displaySeat, isNight, isMe);
-    const spriteReady = teenSpriteDrawable(sprite);
-
-    let sh = spriteH;
-    let spriteTopY = y - sh;
-    if (spriteReady) {
-      drewSprites = true;
-      const ratio = spriteH / sprite.naturalHeight;
-      const sw = Math.round(sprite.naturalWidth * ratio);
-      sh = spriteH;
-      const drawX = x - sw / 2;
-      const drawY = y - sh;
-      spriteTopY = drawY;
-      ctx.drawImage(sprite, drawX, drawY, sw, sh);
-    } else {
-      let fill = TEEN_COLORS[teenId] ?? "#888";
-      if (isNight && !isMe) fill = "#1a1a1a";
-      ctx.beginPath();
-      ctx.arc(x, y - spriteH * 0.45, 22, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.fillStyle = "#eee";
-      ctx.font = "10px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(seat.teenId ?? "", x, y - spriteH * 0.45 + 4);
-    }
-    const nametag =
-      seat.displayName?.trim() ||
-      (seat.playerId ? defaultDisplayNameForSeat(seat.playerId) : "");
-    if (nametag) {
-      const tagY = spriteTopY - 6;
-      drawCanvasNametag(ctx, nametag.slice(0, DISPLAY_NAME_MAX), x, tagY, true);
-    }
-  }
-
-  if (!drewSprites) {
-    ctx.fillStyle = "#9a8fa8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText("Stub room — Pixel Lab sprites replace circles", w / 2, h - 12);
-  }
-}
 
 function updatePhaseBanner(): void {
   phaseBannerText.textContent = bannerForPhase();
@@ -2227,11 +2028,7 @@ if (hasValidDisplayName()) {
   syncDisplayNameInputs("");
 }
 updateShellChatCompose();
-try {
-  sessionStorage.setItem(PLAYER_ID_STORAGE_KEY, activePlayerId);
-} catch {
-  /* ignore */
-}
+rememberPlayerRecord();
 function runVoteUiPreview(): boolean {
   if (params.get("previewVote") !== "1") return false;
   const previewTeens: TeenId[] = [

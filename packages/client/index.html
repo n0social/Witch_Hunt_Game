@@ -149,6 +149,9 @@
       <div class="shell-lobby-chrome">
         <div class="lobby-browser" role="listbox" aria-label="Open lobbies — tap to join">
           <p id="lobby-list-hint" class="lobby-list-hint pixel-text">Tap a lobby to join</p>
+          <button id="find-table-btn" type="button" class="kit-btn kit-btn--compact find-table-btn">
+            <span class="lobby-action-text">Find a table</span>
+          </button>
           <ul id="lobby-list" class="lobby-list"></ul>
           <p id="lobby-list-msg" class="muted lobby-list-msg"></p>
         </div>
@@ -250,6 +253,16 @@
           <p id="phase-banner-text" class="match-float-phase pixel-text">Connecting…</p>
           <div class="match-float-trailing">
             <span id="countdown" class="countdown match-float-countdown pixel-text" hidden></span>
+            <button
+              id="match-tools-btn"
+              type="button"
+              class="kit-btn match-tools-btn"
+              title="Chat and votes"
+              aria-expanded="false"
+              aria-controls="match-right-rail"
+            >
+              <span class="lobby-action-text">Table</span>
+            </button>
             <button
               id="match-menu-btn"
               type="button"
@@ -392,6 +405,22 @@
           aria-controls="match-leave-dialog"
         >
           <span class="lobby-action-text">Leave</span>
+        </button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="match-drop-dialog"
+      class="match-leave-dialog settings-dialog pixel-text"
+      aria-labelledby="match-drop-dialog-title"
+    >
+      <h2 id="match-drop-dialog-title">You left the circle</h2>
+      <p class="muted match-leave-hint">
+        The connection dropped, so this seat left the match. The game kept going for everyone else.
+      </p>
+      <div class="match-menu-actions">
+        <button id="match-drop-lobby-btn" type="button" class="kit-btn kit-btn--compact">
+          <span class="lobby-action-text">Back to lobbies</span>
         </button>
       </div>
     </dialog>
