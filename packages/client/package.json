@@ -1,0 +1,19 @@
+{
+  "name": "@witch-hunt/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy:minigame-preview": "rm -rf public/minigame-preview && mkdir -p public/minigame-preview && cp -r ../minigame-preview/index.html ../minigame-preview/viewer.js ../minigame-preview/level-01.json public/minigame-preview/ && cp -r ../minigame-preview/assets public/minigame-preview/",
+    "prebuild": "npm run copy:minigame-preview",
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@witch-hunt/shared": "*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.3"
+  }
+}

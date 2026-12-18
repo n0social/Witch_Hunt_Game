@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Witch Hunt Online</title>
+    <meta
+      name="description"
+      content="Play Witch Hunt Online — an 8-player social deception game in the browser."
+    />
+    <style>
+      body {
+        color-scheme: dark;
+        --bg: #120e16;
+        --text: #e8e0d4;
+        --accent: #c9a86c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+        font-family: ui-monospace, "Courier New", Courier, monospace;
+        background: radial-gradient(ellipse at 50% 0%, #2a1f32 0%, var(--bg) 55%);
+        color: var(--text);
+        text-align: center;
+      }
+      .card {
+        width: min(100%, 22rem);
+        padding: 1.75rem 1.25rem;
+        border: 2px solid #4a3d55;
+        background: rgba(22, 14, 28, 0.92);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      }
+      h1 {
+        margin: 0 0 0.35rem;
+        font-size: clamp(0.95rem, 4vw, 1.1rem);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #f2e8f8;
+      }
+      .sub {
+        margin: 0 0 1.25rem;
+        font-size: clamp(0.72rem, 3vw, 0.82rem);
+        line-height: 1.45;
+        color: #c8b8d0;
+      }
+      .play {
+        display: inline-block;
+        width: 100%;
+        max-width: 12rem;
+        padding: 0.85rem 1rem;
+        border: 2px solid var(--accent);
+        background: #1e1824;
+        color: #f5ebe0;
+        font: inherit;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .play:hover {
+        filter: brightness(1.08);
+      }
+      .note {
+        margin: 1rem 0 0;
+        font-size: 0.65rem;
+        line-height: 1.4;
+        color: #9a8aa8;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Witch Hunt Online</h1>
+      <p class="sub">Eight pilgrims. One circle. Runs in your browser on our game server.</p>
+      <a
+        id="play-link"
+        class="play"
+        href="https://witchhuntonline.duckdns.org/"
+        rel="noopener noreferrer"
+      >
+        Play now
+      </a>
+      <p class="note">
+        Opens the live game at witchhuntonline.duckdns.org (not hosted inside itch.io).
+      </p>
+    </main>
+    <script>
+      (function () {
+        var base = "https://witchhuntonline.duckdns.org/";
+        var q = new URLSearchParams(window.location.search);
+        if (!q.has("utm_source")) {
+          q.set("utm_source", "itch.io");
+          q.set("utm_medium", "launcher");
+          q.set("utm_campaign", "witch_hunt_online");
+        }
+        document.getElementById("play-link").href = base + "?" + q.toString();
+      })();
+    </script>
+  </body>
+</html>

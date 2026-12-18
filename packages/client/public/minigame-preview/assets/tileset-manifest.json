@@ -1,0 +1,96 @@
+{
+  "tileSize": 32,
+  "surfaceRow": 10,
+  "image": "graveyard-tileset.png",
+  "columns": 8,
+  "tiles": [
+    {
+      "id": 0,
+      "name": "grass_left_cap",
+      "description": "First map column / left edge",
+      "sheetX": 0,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 1,
+      "name": "grass_center",
+      "description": "Default walkable ground",
+      "sheetX": 1,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 2,
+      "name": "grass_right_cap",
+      "description": "Right edge of ground strip",
+      "sheetX": 2,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 3,
+      "name": "grass_inner_left",
+      "description": "Same as center; abut left_cap on its left",
+      "sheetX": 3,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 4,
+      "name": "grass_inner_right",
+      "description": "Same as center; abut right_cap on its right",
+      "sheetX": 4,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 5,
+      "name": "dirt_fill",
+      "description": "Underground / no grass (decorative)",
+      "sheetX": 5,
+      "sheetY": 0,
+      "collision": false
+    },
+    {
+      "id": 6,
+      "name": "stone_platform",
+      "description": "Raised tomb lid (+1 row)",
+      "sheetX": 6,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 7,
+      "name": "pit_lip_left",
+      "description": "Ground with pit opening on the right",
+      "sheetX": 7,
+      "sheetY": 0,
+      "collision": true
+    },
+    {
+      "id": 8,
+      "name": "pit_lip_right",
+      "description": "Ground with pit opening on the left",
+      "sheetX": 0,
+      "sheetY": 1,
+      "collision": true
+    },
+    {
+      "id": 9,
+      "name": "pit_void",
+      "description": "Empty pit cell (no collision)",
+      "sheetX": 1,
+      "sheetY": 1,
+      "collision": false
+    },
+    {
+      "id": 10,
+      "name": "boss_stone",
+      "description": "Boss arena floor",
+      "sheetX": 2,
+      "sheetY": 1,
+      "collision": true
+    }
+  ]
+}

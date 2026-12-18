@@ -1,0 +1,8 @@
+{
+  "name": "@witch-hunt/itch-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "pack": "mkdir -p dist && rm -f dist/witch-hunt-online-itch.zip && (cd . && zip -q dist/witch-hunt-online-itch.zip index.html)"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "segmentHeight": 480,
+  "groundLineY": 400,
+  "segmentWidthDefault": 1024,
+  "background": [
+    {
+      "id": "seg_00",
+      "src": "segments/bg_seg_00.png",
+      "worldX": 0,
+      "width": 1024,
+      "height": 480
+    },
+    {
+      "id": "seg_01",
+      "src": "segments/bg_seg_01.png",
+      "worldX": 1024,
+      "width": 1024,
+      "height": 480
+    },
+    {
+      "id": "seg_02",
+      "src": "segments/bg_seg_02.png",
+      "worldX": 2048,
+      "width": 1024,
+      "height": 480
+    },
+    {
+      "id": "seg_03",
+      "src": "segments/bg_seg_03.png",
+      "worldX": 3072,
+      "width": 1024,
+      "height": 480
+    }
+  ],
+  "foreground": [
+    {
+      "id": "grave_example",
+      "src": "segments/fg_grave_cluster.png",
+      "worldX": 2150,
+      "groundY": 400,
+      "anchor": "bottom-left"
+    }
+  ]
+}

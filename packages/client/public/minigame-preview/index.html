@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Graveyard Run — example level</title>
+    <style>
+      html {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: #120e16;
+        color: #e8e0d4;
+        font-family: ui-monospace, "Courier New", Courier, monospace;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 1.5rem;
+      }
+      .pixel-text {
+        font-family: inherit;
+        letter-spacing: 0.04em;
+      }
+      .mgpv-shell {
+        width: min(100%, 640px);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .mgpv-header {
+        font-size: clamp(0.72rem, 2.8vw, 0.85rem);
+        line-height: 1.4;
+        color: #c8b8d0;
+        text-align: center;
+      }
+      .mgpv-canvas,
+      .mgpv-minimap {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        border: 2px solid #4a3d55;
+        background: #000;
+        display: block;
+      }
+      .mgpv-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        font-size: 0.72rem;
+        justify-content: center;
+      }
+      .mgpv-slider {
+        width: min(12rem, 42vw);
+        vertical-align: middle;
+      }
+      .mgpv-btn {
+        font: inherit;
+        font-size: 0.72rem;
+        padding: 0.35rem 0.6rem;
+        border: 2px solid #c9a86c;
+        background: #1e1824;
+        color: #f5ebe0;
+        cursor: pointer;
+      }
+      .mgpv-back {
+        margin-top: 0.75rem;
+        font-size: 0.75rem;
+        color: #c9a86c;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <p class="pixel-text mgpv-back">
+      Art placeholder only — tile layout from
+      <a href="https://github.com/n0social/Witch_Hunt_Game/blob/cursor/witch-hunt-docs-4676/docs/minigame/LEVEL_DESIGN.md"
+        >LEVEL_DESIGN.md</a
+      >
+      ·
+      <a href="/">Witch Hunt Online</a>
+    </p>
+    <script type="module">
+      import { mountLevelPreview } from "./viewer.js";
+      mountLevelPreview(document.getElementById("app"));
+    </script>
+  </body>
+</html>

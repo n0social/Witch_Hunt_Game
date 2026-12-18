@@ -1,0 +1,14 @@
+dist/
+dist-ui-lab/
+dist/types/
+node_modules/
+.devvit/
+*.log
+src/**/*.js
+src/**/*.js.map
+src/**/*.d.ts
+!src/**/*.d.ts
+*.tsbuildinfo
+vite.config.js
+vite.config.js.map
+public/assets/teens/
