@@ -244,7 +244,8 @@ export class LobbyService {
   }
 
   /**
-   * Browser list: occupied tables fullest-first, then a single empty table.
+   * Browser list: up to `limit` tables that still have a seat.
+   * Fullest occupied tables come first, then empty ones.
    */
   listBrowserLobbies(limit = this.browserCount): LobbyStatus[] {
     const open = this.listOpenLobbies(64).filter((row) => row.fillCount < LOBBY_SIZE);
@@ -256,8 +257,7 @@ export class LobbyService {
     const empty = open
       .filter((row) => row.fillCount === 0)
       .sort((a, b) => a.lobbyId.localeCompare(b.lobbyId));
-    const shown = empty[0] ? [...occupied, empty[0]] : occupied;
-    return shown.slice(0, limit);
+    return [...occupied, ...empty].slice(0, limit);
   }
 
   /** Open lobbies on this worker — lobby phase, sorted newest first (UUID v4 ≈ random). */

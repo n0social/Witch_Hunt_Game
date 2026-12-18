@@ -26,7 +26,7 @@ describe("LobbyService", () => {
     service.configureLobbyPool(10, 32);
     const { created } = service.replenishOpenLobbyPool();
     expect(created).toBe(10);
-    expect(service.listBrowserLobbies(10)).toHaveLength(1);
+    expect(service.listBrowserLobbies(10)).toHaveLength(10);
     const again = service.replenishOpenLobbyPool();
     expect(again.created).toBe(0);
   });
@@ -41,10 +41,10 @@ describe("LobbyService", () => {
       await service.joinLobby(lobbyId, `P${i}`);
     }
     expect(registry.listLocalLobbyIds().length).toBeGreaterThanOrEqual(11);
-    expect(service.listBrowserLobbies(10)).toHaveLength(1);
+    expect(service.listBrowserLobbies(10)).toHaveLength(10);
   });
 
-  it("lists occupied tables fullest first and one empty table", async () => {
+  it("lists occupied tables fullest first, then empty tables", async () => {
     const registry = new InMemoryRoomRegistry();
     const service = new LobbyService(registry, "test-secret", null, auth);
     const fuller = service.createLobby().lobbyId;
