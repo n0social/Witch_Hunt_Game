@@ -12,6 +12,9 @@
     "entrypoints": {
       "default": {
         "inline": true,
+        "entry": "graveyard/index.html"
+      },
+      "circle": {
         "entry": "splash.html"
       },
       "game": {

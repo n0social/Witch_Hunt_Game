@@ -7,8 +7,10 @@
     <style>
       html, body {
         margin: 0;
+        width: 100%;
         height: 100%;
-        background: #120e16;
+        overflow: hidden;
+        background: #070b18;
         color: #e8e0d4;
         font-family: ui-monospace, "Courier New", monospace;
       }
@@ -19,28 +21,24 @@
       }
       #stage {
         position: relative;
-        width: min(100vw, 960px);
+        container-type: size;
+        aspect-ratio: 16 / 9;
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(100dvh, calc(100vw * 9 / 16));
         line-height: 0;
+        background: #000;
       }
       canvas#view,
       canvas.overlay {
+        position: absolute;
+        inset: 0;
         width: 100%;
-        height: auto;
+        height: 100%;
         display: block;
         background: transparent;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         touch-action: none;
-      }
-      canvas#view {
-        background: #000;
-        border: 2px solid #4a3d55;
-      }
-      canvas.overlay {
-        position: absolute;
-        inset: 0;
-        height: 100%;
-        pointer-events: none;
       }
       #fx { z-index: 3; }
       #boss { z-index: 4; }
@@ -72,7 +70,7 @@
       }
       #menu .banner {
         margin: 0;
-        font-size: 4.4rem;
+        font-size: 8cqw;
         line-height: 0.95;
         letter-spacing: 0.06em;
         color: #f3ecdf;
@@ -106,6 +104,7 @@
         width: 100%;
         box-sizing: border-box;
         padding: 0.55rem 0.8rem;
+        font-size: 2.4cqw;
         background: #2a1830;
         color: #f3ecdf;
         border: 2px solid #c9a86c;
@@ -167,6 +166,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="./play.js"></script>
+    <script src="./play.js" defer></script>
   </body>
 </html>

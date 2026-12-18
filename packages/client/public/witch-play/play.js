@@ -1,3 +1,4 @@
+void (async function graveyardRun() {
 const canvas = document.getElementById("view");
 const fx = document.getElementById("fx");
 const boss = document.getElementById("boss");
@@ -670,3 +671,4 @@ requestAnimationFrame(tick);
 setTimeout(() => {
   if (phase === "title") showCard("title");
 }, 500);
+})();
