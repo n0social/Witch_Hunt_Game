@@ -265,13 +265,13 @@ function drawPixelText(text, cx, top, scale) {
 }
 
 function drawHelp() {
-  if (phase !== "countdown" && phase !== "fade" && phase !== "fight") return;
+  if (phase !== "title") return;
   const scale = 2;
   const gap = scale;
   const glyphW = 5 * scale;
   const lineH = 7 * scale + 8;
   const floatY = Math.sin((bob / 2.9) * Math.PI * 2) * -9;
-  const right = (phase === "fight" || phase === "fade" ? ministerFaceLeft() : canvas.width) - 16;
+  const right = canvas.width - 16;
   uiCtx.fillStyle = "#ffffff";
   HELP.forEach((line, i) => {
     const width = line.length * glyphW + (line.length - 1) * gap;
