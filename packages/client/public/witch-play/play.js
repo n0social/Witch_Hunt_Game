@@ -1,8 +1,14 @@
 const canvas = document.getElementById("view");
+const fx = document.getElementById("fx");
+const boss = document.getElementById("boss");
+const ui = document.getElementById("ui");
 const witch = document.getElementById("witch");
-if (!canvas || !witch) throw new Error("missing stage");
+if (!canvas || !fx || !boss || !ui || !witch) throw new Error("missing stage");
 
 const ctx = canvas.getContext("2d");
+const fxCtx = fx.getContext("2d");
+const bossCtx = boss.getContext("2d");
+const uiCtx = ui.getContext("2d");
 
 const GROUND = 430;
 const DISPLAY_H = 132;
@@ -94,6 +100,7 @@ function show(name) {
 
 const FOOT_ROW = { idle: 582, run: 582, cast: 542, jump: 555 };
 const PATH_ROW = 468;
+const GRASS_ROW = 298;
 
 function loadLayer(src) {
   return new Promise((resolve, reject) => {
@@ -121,6 +128,7 @@ function keyNearBlack(img, threshold = 16) {
 
 const sky = await loadLayer("./layers/sky.jpg?v=1");
 const background = keyNearBlack(await loadLayer("./layers/background.jpg?v=1"));
+const ground = keyNearBlack(await loadLayer("./layers/ground.jpg?v=1"), 8);
 const ministerClosed = keyNearBlack(await loadLayer("./boss/minister-closed.png?v=1"), 12);
 const ministerOpen = keyNearBlack(await loadLayer("./boss/minister-open.png?v=1"), 12);
 const fireballImg = keyNearBlack(await loadLayer("./fx/fireball.png?v=1"), 12);
@@ -160,7 +168,7 @@ const fireballs = [];
 const beams = [];
 
 function drawPixelText(text, cx, top, scale) {
-  ctx.fillStyle = "#f3ecdf";
+  uiCtx.fillStyle = "#f3ecdf";
   const gap = Math.round(scale * 0.7);
   const glyphW = 5 * scale;
   const total = text.length * glyphW + (text.length - 1) * gap;
@@ -170,7 +178,7 @@ function drawPixelText(text, cx, top, scale) {
     if (!rows) continue;
     for (let gy = 0; gy < rows.length; gy++) {
       for (let gx = 0; gx < 5; gx++) {
-        if (rows[gy][gx] === "1") ctx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
+        if (rows[gy][gx] === "1") uiCtx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
       }
     }
     left += glyphW + gap;
@@ -208,61 +216,66 @@ function drawBg() {
   const scale = canvas.width / background.width;
   const top = GROUND - PATH_ROW * scale;
   ctx.drawImage(background, 0, top, background.width * scale, background.height * scale);
+  const groundTop = GROUND - GRASS_ROW * scale;
+  ctx.drawImage(ground, 0, groundTop, ground.width * scale, ground.height * scale);
 
+  fxCtx.clearRect(0, 0, fx.width, fx.height);
+  fxCtx.imageSmoothingEnabled = false;
+  for (const beam of beams) {
+    const striking = beam.t > 0.4;
+    fxCtx.fillStyle = striking ? "rgba(186, 214, 255, 0.35)" : "rgba(120, 140, 190, 0.18)";
+    fxCtx.fillRect(beam.x - beam.w / 2, 0, beam.w, GROUND);
+    if (striking) {
+      fxCtx.strokeStyle = "#f4f7ff";
+      fxCtx.lineWidth = 3;
+      fxCtx.beginPath();
+      let y = 8;
+      let lx = beam.x;
+      fxCtx.moveTo(lx, 0);
+      while (y < GROUND) {
+        lx = beam.x + Math.sin(y * 0.15 + beam.x) * (beam.w * 0.35);
+        fxCtx.lineTo(lx, y);
+        y += 18;
+      }
+      fxCtx.lineTo(beam.x, GROUND);
+      fxCtx.stroke();
+    }
+  }
+  for (const ball of fireballs) {
+    const bh = 36;
+    const bw = bh * (fireballImg.width / fireballImg.height);
+    fxCtx.drawImage(fireballImg, ball.x - bw * 0.7, ball.y - bh / 2, bw, bh);
+  }
+
+  bossCtx.clearRect(0, 0, boss.width, boss.height);
+  bossCtx.imageSmoothingEnabled = false;
   const alpha = ministerAlpha();
   if (alpha > 0) {
     const face = mouth === "open" ? ministerOpen : ministerClosed;
     const mScale = canvas.width / face.width;
     const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+    bossCtx.save();
+    bossCtx.globalAlpha = alpha;
+    bossCtx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
     if (ministerFlash > 0) {
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = alpha * Math.min(1, ministerFlash * 5);
-      ctx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+      bossCtx.globalCompositeOperation = "lighter";
+      bossCtx.globalAlpha = alpha * Math.min(1, ministerFlash * 5);
+      bossCtx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
     }
-    ctx.restore();
+    bossCtx.restore();
   }
 
-  for (const beam of beams) {
-    const striking = beam.t > 0.4;
-    ctx.fillStyle = striking ? "rgba(186, 214, 255, 0.35)" : "rgba(120, 140, 190, 0.18)";
-    ctx.fillRect(beam.x - beam.w / 2, 0, beam.w, GROUND);
-    if (striking) {
-      ctx.strokeStyle = "#f4f7ff";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      let y = 8;
-      let lx = beam.x;
-      ctx.moveTo(lx, 0);
-      while (y < GROUND) {
-        lx = beam.x + Math.sin(y * 0.15 + beam.x) * (beam.w * 0.35);
-        ctx.lineTo(lx, y);
-        y += 18;
-      }
-      ctx.lineTo(beam.x, GROUND);
-      ctx.stroke();
-    }
-  }
-
-  for (const ball of fireballs) {
-    const bh = 36;
-    const bw = bh * (fireballImg.width / fireballImg.height);
-    ctx.drawImage(fireballImg, ball.x - bw * 0.7, ball.y - bh / 2, bw, bh);
-  }
-
+  uiCtx.clearRect(0, 0, ui.width, ui.height);
   if (phase === "countdown" && showing) {
     const label = COUNTDOWN[stepI].text;
-    const scale = label.length > 1 ? 14 : 22;
-    const blockH = 7 * scale;
-    drawPixelText(label, canvas.width / 2, canvas.height * 0.34 - blockH / 2, scale);
+    const textScale = label.length > 1 ? 14 : 22;
+    const blockH = 7 * textScale;
+    drawPixelText(label, canvas.width / 2, canvas.height * 0.34 - blockH / 2, textScale);
   }
-
   if (phase === "fight" || phase === "down") {
     for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i < hp ? "#c44040" : "#3a2428";
-      ctx.fillRect(18 + i * 22, 18, 16, 16);
+      uiCtx.fillStyle = i < hp ? "#c44040" : "#3a2428";
+      uiCtx.fillRect(18 + i * 22, 18, 16, 16);
     }
   }
 }

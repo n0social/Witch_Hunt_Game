@@ -22,20 +22,34 @@
         width: min(100vw, 960px);
         line-height: 0;
       }
-      canvas#view {
+      canvas#view,
+      canvas.overlay {
         width: 100%;
         height: auto;
         display: block;
-        background: #000;
+        background: transparent;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
-        border: 2px solid #4a3d55;
         touch-action: none;
       }
+      canvas#view {
+        background: #000;
+        border: 2px solid #4a3d55;
+      }
+      canvas.overlay {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        pointer-events: none;
+      }
+      #fx { z-index: 3; }
+      #boss { z-index: 4; }
+      #ui { z-index: 5; }
       #witch {
         position: absolute;
         left: 0;
         top: 0;
+        z-index: 2;
         pointer-events: none;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
@@ -47,6 +61,9 @@
     <div id="stage">
       <canvas id="view" width="960" height="540"></canvas>
       <img id="witch" alt="" />
+      <canvas id="fx" class="overlay" width="960" height="540"></canvas>
+      <canvas id="boss" class="overlay" width="960" height="540"></canvas>
+      <canvas id="ui" class="overlay" width="960" height="540"></canvas>
     </div>
     <script type="module" src="./play.js"></script>
   </body>
