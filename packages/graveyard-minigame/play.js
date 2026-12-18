@@ -243,34 +243,6 @@ function drawPixelText(text, cx, top, scale) {
   }
 }
 
-const SITE = ["VISIT THE SITE", "WITCHHUNTONLINE.DUCKDNS.ORG"];
-
-function drawSiteLink() {
-  if (phase !== "title") return;
-  const scale = 2;
-  const gap = scale;
-  const glyphW = 5 * scale;
-  const lineH = 7 * scale + 6;
-  const right = canvas.width - 16;
-  const blockH = SITE.length * lineH;
-  uiCtx.fillStyle = "#ffffff";
-  SITE.forEach((line, i) => {
-    const width = line.length * glyphW + (line.length - 1) * gap;
-    let left = right - width;
-    const top = canvas.height - 18 - blockH + i * lineH;
-    for (const ch of line) {
-      const rows = FONT[ch];
-      if (!rows) continue;
-      for (let gy = 0; gy < rows.length; gy++) {
-        for (let gx = 0; gx < 5; gx++) {
-          if (rows[gy][gx] === "1") uiCtx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
-        }
-      }
-      left += glyphW + gap;
-    }
-  });
-}
-
 function drawHelp() {
   if (phase !== "title") return;
   const scale = 2;
@@ -363,10 +335,8 @@ function spawnExplosion() {
 
 function showCard(which) {
   const menu = document.getElementById("menu");
-  const site = document.getElementById("site-link");
   for (const card of menu.querySelectorAll(".card")) card.classList.remove("show");
   menu.style.display = "none";
-  if (site) site.hidden = which !== "title";
   if (!which) return;
   const card = document.getElementById("card-" + which);
   menu.style.display = "flex";
@@ -493,7 +463,6 @@ function drawBg() {
     }
   }
   drawHelp();
-  drawSiteLink();
   if (phase === "fight") {
     uiCtx.fillStyle = "#3a2428";
     uiCtx.fillRect(canvas.width - 188, 18, 160, 12);
