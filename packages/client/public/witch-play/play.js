@@ -159,6 +159,14 @@ let explodeT = 0;
 const sparks = [];
 const bgm = new Audio("/audio/lobby-theme.mp3");
 bgm.loop = true;
+const castSfx = new Audio("./audio/spell_cast.mp3");
+const landSfx = new Audio("./audio/spell_landed.mp3");
+
+function playSfx(audio) {
+  audio.pause();
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
 let stepI = 0;
 let stepT = 0;
 let showing = true;
@@ -219,6 +227,7 @@ function spawnBeams() {
 function spawnFireball() {
   const dir = facing < 0 ? -1 : 1;
   fireballs.push({ x: x + dir * 36, y: footY - 78, vx: dir * 540 });
+  playSfx(castSfx);
 }
 
 function spawnExplosion() {
@@ -476,6 +485,7 @@ function tick(now) {
     else if (phase === "fight" && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
       ministerFlash = 0.15;
       ministerHp -= 1;
+      playSfx(landSfx);
       fireballs.splice(i, 1);
       if (ministerHp <= 0) {
         phase = "explode";
