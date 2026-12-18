@@ -1,15 +1,42 @@
 #!/usr/bin/env node
-/** Copy the Graveyard Run client into dist/client for Devvit upload. */
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+/**
+ * After Vite, replace the inline splash with Graveyard Run.
+ * Vite only bundles splash.tsx / game.tsx. The minigame is a static page,
+ * so it is copied into dist/client and the feed entry (splash.html) is that page.
+ */
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-const src = join(appDir, "../client/public/witch-play");
+const srcDir = join(appDir, "../client/public/witch-play");
 const clientDist = join(appDir, "dist/client");
 const dest = join(clientDist, "graveyard");
 
 rmSync(dest, { recursive: true, force: true });
-mkdirSync(clientDist, { recursive: true });
-cpSync(src, dest, { recursive: true });
-console.log("[graveyard] dist/client/graveyard/index.html");
+mkdirSync(dest, { recursive: true });
+cpSync(srcDir, dest, { recursive: true });
+
+const playPath = join(dest, "play.js");
+let play = readFileSync(playPath, "utf8");
+for (const folder of ["gifs", "layers", "boss", "fx", "audio"]) {
+  play = play.replaceAll(`./${folder}/`, `./graveyard/${folder}/`);
+}
+writeFileSync(playPath, play);
+
+let page = readFileSync(join(srcDir, "index.html"), "utf8");
+page = page.replace('src="./play.js"', 'src="./graveyard/play.js"');
+const splashPath = join(clientDist, "splash.html");
+if (existsCopiedSplash(splashPath)) {
+  writeFileSync(join(clientDist, "circle.html"), readFileSync(splashPath));
+}
+writeFileSync(splashPath, page);
+console.log("[graveyard] inline splash.html is Graveyard Run; assets in dist/client/graveyard/");
+
+function existsCopiedSplash(path) {
+  try {
+    return readFileSync(path, "utf8").includes("default.js");
+  } catch {
+    return false;
+  }
+}

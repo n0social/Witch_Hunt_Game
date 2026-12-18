@@ -4,7 +4,7 @@
  * Prints [WH-DEBUG-BUILD] lines; exits 1 when anything fails.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -107,6 +107,25 @@ export function verifyDevvitBuild({ quiet = false, throttleMs = DEFAULT_THROTTLE
     if (!splash.includes("wh-inline-styles")) fail("splash.html missing inlined CSS");
     else ok("splash.html inlines CSS");
   } else fail("missing splash.html");
+
+  const graveyardJs = join(dist, "graveyard", "play.js");
+  if (!existsSync(graveyardJs)) info("graveyard/ not copied yet (copy-graveyard-minigame runs after Vite)");
+  else ok("graveyard/play.js exists");
+  if (existsSync(join(dist, "graveyard"))) {
+    const walk = (dir) => {
+      let n = 0;
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        const st = statSync(p);
+        n += st.isDirectory() ? walk(p) : st.size;
+      }
+      return n;
+    };
+    const bytes = walk(join(dist, "graveyard"));
+    info(`graveyard/ size: ${(bytes / 1024 / 1024).toFixed(1)} MiB`);
+    if (bytes > 28_000_000) fail("graveyard/ is too large for the 32MB Devvit bundle");
+    else ok("graveyard/ fits the Devvit bundle budget");
+  }
 
   if (gameBytes == null) fail("missing game.js");
   else {
