@@ -92,18 +92,44 @@ function show(name) {
   witch.src = clips[name].url;
 }
 
+const FOOT_ROW = { idle: 582, run: 582, cast: 542, jump: 555 };
+const PATH_ROW = 468;
+
+function loadLayer(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(src));
+    img.src = src;
+  });
+}
+
+function keyNearBlack(img, threshold = 16) {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const x = c.getContext("2d");
+  x.drawImage(img, 0, 0);
+  const data = x.getImageData(0, 0, c.width, c.height);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] <= threshold && d[i + 1] <= threshold && d[i + 2] <= threshold) d[i + 3] = 0;
+  }
+  x.putImageData(data, 0, 0);
+  return c;
+}
+
+const sky = await loadLayer("./layers/sky.jpg?v=1");
+const background = keyNearBlack(await loadLayer("./layers/background.jpg?v=1"));
+
 function drawBg() {
-  ctx.fillStyle = "#1a1424";
+  ctx.fillStyle = "#070b18";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
-  g.addColorStop(0, "#0d1020");
-  g.addColorStop(1, "#1a2340");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, canvas.width, GROUND);
-  ctx.fillStyle = "#2a2430";
-  ctx.fillRect(0, GROUND, canvas.width, canvas.height - GROUND);
-  ctx.fillStyle = "#4d7354";
-  ctx.fillRect(0, GROUND - 4, canvas.width, 6);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sky, 0, 0, canvas.width, canvas.height);
+  const scale = canvas.width / background.width;
+  const top = GROUND - PATH_ROW * scale;
+  ctx.drawImage(background, 0, top, background.width * scale, background.height * scale);
   ctx.fillStyle = "#c8b8d0";
   ctx.font = "14px ui-monospace, monospace";
   ctx.fillText(`${mode} gif  ·  A/D run  Space jump  hold E to cast and keep moving`, 16, 28);
@@ -115,11 +141,13 @@ function placeWitch() {
   const scale = DISPLAY_H / pre.naturalHeight;
   const dw = pre.naturalWidth * scale;
   const dh = pre.naturalHeight * scale;
+  const footRow = FOOT_ROW[mode] ?? 582;
+  const inset = dh * (1 - footRow / pre.naturalHeight);
   const view = canvas.clientWidth / canvas.width;
   witch.style.width = `${dw * view}px`;
   witch.style.height = `${dh * view}px`;
   witch.style.left = `${(x - dw / 2) * view}px`;
-  witch.style.top = `${(footY - dh) * view}px`;
+  witch.style.top = `${(footY - dh + inset) * view}px`;
   witch.style.transform = facing < 0 ? "scaleX(-1)" : "scaleX(1)";
 }
 
