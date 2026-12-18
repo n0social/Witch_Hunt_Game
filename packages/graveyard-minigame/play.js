@@ -301,6 +301,17 @@ function ministerFaceLeft() {
   return 693 * (canvas.width / 1280) + MINISTER_X;
 }
 
+function ministerHitRect() {
+  const s = canvas.width / 1280;
+  const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
+  return {
+    left: MINISTER_X + 830 * s,
+    top: bobY + 48 * s,
+    right: canvas.width - 6,
+    bottom: bobY + 680 * s,
+  };
+}
+
 function spawnBeams() {
   const count = 1 + (Math.random() < 0.55 ? 1 : 0);
   const maxX = Math.max(140, ministerFaceLeft() - 50);
@@ -589,16 +600,19 @@ function tick(now) {
   for (let i = fireballs.length - 1; i >= 0; i--) {
     const ball = fireballs[i];
     if (ball.x < -80 || ball.x > canvas.width + 80) fireballs.splice(i, 1);
-    else if (phase === "fight" && ball.x > ministerFaceLeft() && ball.y < GROUND - 30) {
-      ministerFlash = 0.15;
-      ministerHp -= 1;
-      playSfx("land");
-      fireballs.splice(i, 1);
-      if (ministerHp <= 0) {
-        phase = "explode";
-        explodeT = 0;
-        beams.length = 0;
-        spawnExplosion();
+    else if (phase === "fight") {
+      const hit = ministerHitRect();
+      if (ball.x >= hit.left && ball.x <= hit.right && ball.y >= hit.top && ball.y <= hit.bottom) {
+        ministerFlash = 0.15;
+        ministerHp -= 1;
+        playSfx("land");
+        fireballs.splice(i, 1);
+        if (ministerHp <= 0) {
+          phase = "explode";
+          explodeT = 0;
+          beams.length = 0;
+          spawnExplosion();
+        }
       }
     }
   }
