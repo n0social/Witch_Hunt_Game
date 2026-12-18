@@ -1,11 +1,11 @@
 {
-  "version": 9,
-  "note": "Cream matte removed. Pale outline and hair splotches recolored to the nearest sprite shade. Idle is not scaled yet.",
+  "version": 10,
+  "note": "Idle is scaled to the walk height (524/640) with feet on the walk ground line.",
   "animations": {
     "idle": {
       "file": "witch_idle.gif",
-      "sha256": "468fa265a395a0264ce93d5219cabc0e3215f3804d1a727adb8badfd3c2fbbd6",
-      "bytes": 1991873
+      "sha256": "9344cf43e12f78a64a700d40c9187e105b2cef957094ed6141633b8f21ca3299",
+      "bytes": 1411542
     },
     "run": {
       "file": "witch_walking_slightly_faster.gif",
