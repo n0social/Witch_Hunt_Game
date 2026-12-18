@@ -157,15 +157,24 @@ let phase = "title";
 let ministerHp = 45;
 let explodeT = 0;
 const sparks = [];
-const bgm = new Audio("/audio/lobby-theme.mp3");
+const bgm = new Audio();
+bgm.preload = "none";
 bgm.loop = true;
+bgm.src = "./audio/background_music.mp3";
 const castSfx = new Audio("./audio/spell_cast.mp3");
 const landSfx = new Audio("./audio/spell_landed.mp3");
+const lightningSfx = new Audio("./audio/lightning_effect.mp3");
 
 function playSfx(audio) {
   audio.pause();
   audio.currentTime = 0;
   audio.play().catch(() => {});
+}
+
+function resetBgm() {
+  bgm.pause();
+  bgm.currentTime = 0;
+  if (!muteBox.checked) bgm.play().catch(() => {});
 }
 let stepI = 0;
 let stepT = 0;
@@ -220,6 +229,7 @@ function spawnBeams() {
       t: 0,
       life: 0.78,
       hit: false,
+      cue: i === 0,
     });
   }
 }
@@ -261,6 +271,7 @@ function showCard(which) {
 }
 
 function resetToTitle() {
+  resetBgm();
   phase = "title";
   stepI = 0;
   stepT = 0;
@@ -392,6 +403,10 @@ function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   bob += dt;
+  if (!lightningSfx.paused && lightningSfx.currentTime >= 2) {
+    lightningSfx.pause();
+    lightningSfx.currentTime = 0;
+  }
   iframe = Math.max(0, iframe - dt);
   castCd = Math.max(0, castCd - dt);
   ministerFlash = Math.max(0, ministerFlash - dt);
@@ -499,6 +514,10 @@ function tick(now) {
   for (let i = beams.length - 1; i >= 0; i--) {
     const beam = beams[i];
     beam.t += dt;
+    if (beam.cue && !beam.cued && beam.t > 0.4) {
+      beam.cued = true;
+      playSfx(lightningSfx);
+    }
     const striking = beam.t > 0.4 && beam.t < beam.life;
     if (striking && !beam.hit && iframe <= 0 && Math.abs(beam.x - x) < beam.w / 2 + 26) {
       beam.hit = true;
@@ -531,7 +550,7 @@ muteBox.addEventListener("change", syncMusic);
 document.getElementById("btn-play").addEventListener("click", () => {
   showCard("");
   phase = "countdown";
-  if (!muteBox.checked) bgm.play().catch(() => {});
+  if (bgm.paused && !muteBox.checked) bgm.play().catch(() => {});
 });
 document.getElementById("btn-again").addEventListener("click", resetToTitle);
 document.getElementById("btn-retry").addEventListener("click", resetToTitle);
