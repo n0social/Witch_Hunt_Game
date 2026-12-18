@@ -55,30 +55,45 @@
         pointer-events: none;
       }
       #menu .card {
-        display: none;
+        display: none !important;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1rem;
+        background: none;
+        border: none;
+      }
+      #menu .card.show {
+        display: flex !important;
+        animation: card-in 0.45s ease both;
+      }
+      #menu .banner {
+        margin: 0;
+        font-size: 4.4rem;
+        line-height: 0.95;
+        letter-spacing: 0.06em;
+        color: #f3ecdf;
+        text-align: center;
+        pointer-events: none;
+      }
+      #menu .panel {
         pointer-events: auto;
+        display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.7rem;
         padding: 1.4rem 1.6rem;
-        background: rgba(8, 6, 14, 0.82);
+        background: #120e16;
         border: 3px solid #c9a86c;
         min-width: 16rem;
         text-align: center;
       }
-      #menu .card.show {
-        display: flex;
-        animation: card-in 0.45s ease both;
-      }
       @keyframes card-in {
         from { opacity: 0; transform: translateY(14px); }
         to { opacity: 1; transform: translateY(0); }
-      }
-      #menu h1 {
-        margin: 0;
-        font-size: 2rem;
-        letter-spacing: 0.08em;
-        color: #f3ecdf;
       }
       #menu p {
         margin: -0.35rem 0 0.2rem;
@@ -129,21 +144,29 @@
       <canvas id="ui" class="overlay" width="960" height="540"></canvas>
       <div id="menu">
         <div class="card" id="card-title">
-          <h1>Witch Hunt</h1>
-          <p>MINIGAME</p>
-          <button type="button" id="btn-play">Play</button>
-          <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
-          <label><input type="checkbox" id="mute" /> Mute background music</label>
+          <h1 class="banner">Witch Hunt</h1>
+          <div class="panel">
+            <p>MINIGAME</p>
+            <button type="button" id="btn-play">Play</button>
+            <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
+            <label><input type="checkbox" id="mute" /> Mute background music</label>
+          </div>
         </div>
         <div class="card" id="card-win">
-          <h1>You Win!</h1>
-          <button type="button" id="btn-again">Play Again</button>
-          <a class="btn" href="https://witchhuntonline.duckdns.org/">Play Witch Hunt Online</a>
+          <h1 class="banner">Play Again</h1>
+          <div class="panel">
+            <p>YOU WIN</p>
+            <button type="button" id="btn-again">Play Again</button>
+            <a class="btn" href="https://witchhuntonline.duckdns.org/">Play Witch Hunt Online</a>
+          </div>
         </div>
         <div class="card" id="card-lose">
-          <h1>You Lose!</h1>
-          <button type="button" id="btn-retry">Try Again?</button>
-          <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
+          <h1 class="banner">Try Again?</h1>
+          <div class="panel">
+            <p>YOU LOSE</p>
+            <button type="button" id="btn-retry">Try Again?</button>
+            <a class="btn" href="https://witchhuntonline.duckdns.org/">Visit Witch Hunt Online</a>
+          </div>
         </div>
       </div>
     </div>
