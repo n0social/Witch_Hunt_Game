@@ -18,6 +18,11 @@ export function bundleDevvitEntriesPlugin(): Plugin {
       if (v.status !== 0) {
         throw new Error("verify-devvit-build failed");
       }
+      const graveyard = join(dirname(fileURLToPath(import.meta.url)), "copy-graveyard-minigame.mjs");
+      const g = spawnSync(process.execPath, [graveyard], { stdio: "inherit" });
+      if (g.status !== 0) {
+        throw new Error("copy-graveyard-minigame failed");
+      }
     },
   };
 }
