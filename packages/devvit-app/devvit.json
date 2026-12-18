@@ -34,7 +34,7 @@
   "menu": {
     "items": [
       {
-        "label": "Create Graveyard Run post",
+        "label": "Create Witch Hunt Minigame post",
         "description": "Post the Witch Hunt minigame",
         "location": "subreddit",
         "forUserType": "moderator",

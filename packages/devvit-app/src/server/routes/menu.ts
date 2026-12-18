@@ -13,7 +13,7 @@ menu.post("/post-create", async (c) => {
     return c.json<UiResponse>(
       {
         navigateTo: `https://www.reddit.com/r/${sub}/comments/${postId}/`,
-        showToast: "Witch Hunt Online post created — opening…",
+        showToast: "Witch Hunt Minigame post created — opening…",
       },
       200
     );
