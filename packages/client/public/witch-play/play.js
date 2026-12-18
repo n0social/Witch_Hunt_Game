@@ -121,6 +121,84 @@ function keyNearBlack(img, threshold = 16) {
 
 const sky = await loadLayer("./layers/sky.jpg?v=1");
 const background = keyNearBlack(await loadLayer("./layers/background.jpg?v=1"));
+const ministerClosed = keyNearBlack(await loadLayer("./boss/minister-closed.png?v=1"), 12);
+const ministerOpen = keyNearBlack(await loadLayer("./boss/minister-open.png?v=1"), 12);
+const fireballImg = keyNearBlack(await loadLayer("./fx/fireball.png?v=1"), 12);
+
+const FONT = {
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+  3: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+};
+
+const COUNTDOWN = [
+  { text: "READY", hold: 0.8, gap: 0.34 },
+  { text: "3", hold: 0.62, gap: 0.28 },
+  { text: "2", hold: 0.62, gap: 0.28 },
+  { text: "1", hold: 0.62, gap: 0.28 },
+];
+
+let phase = "countdown";
+let stepI = 0;
+let stepT = 0;
+let showing = true;
+let fade = 0;
+const FADE_DUR = 1.15;
+let mouth = "closed";
+let mouthT = 0.85;
+let bob = 0;
+let hp = 5;
+let iframe = 0;
+let castCd = 0;
+let ministerFlash = 0;
+const fireballs = [];
+const beams = [];
+
+function drawPixelText(text, cx, top, scale) {
+  ctx.fillStyle = "#f3ecdf";
+  const gap = Math.round(scale * 0.7);
+  const glyphW = 5 * scale;
+  const total = text.length * glyphW + (text.length - 1) * gap;
+  let left = Math.round(cx - total / 2);
+  for (const ch of text) {
+    const rows = FONT[ch];
+    if (!rows) continue;
+    for (let gy = 0; gy < rows.length; gy++) {
+      for (let gx = 0; gx < 5; gx++) {
+        if (rows[gy][gx] === "1") ctx.fillRect(left + gx * scale, top + gy * scale, scale, scale);
+      }
+    }
+    left += glyphW + gap;
+  }
+}
+
+function ministerAlpha() {
+  if (phase === "fade") return Math.min(1, fade / FADE_DUR);
+  if (phase === "fight" || phase === "down") return 1;
+  return 0;
+}
+
+function spawnBeams() {
+  const count = 1 + (Math.random() < 0.55 ? 1 : 0);
+  for (let i = 0; i < count; i++) {
+    beams.push({
+      x: 70 + Math.random() * (canvas.width - 360),
+      w: 28 + Math.random() * 16,
+      t: 0,
+      life: 0.78,
+      hit: false,
+    });
+  }
+}
+
+function spawnFireball() {
+  fireballs.push({ x: x + 36, y: footY - 78, vx: 540 });
+}
 
 function drawBg() {
   ctx.fillStyle = "#070b18";
@@ -130,9 +208,63 @@ function drawBg() {
   const scale = canvas.width / background.width;
   const top = GROUND - PATH_ROW * scale;
   ctx.drawImage(background, 0, top, background.width * scale, background.height * scale);
-  ctx.fillStyle = "#c8b8d0";
-  ctx.font = "14px ui-monospace, monospace";
-  ctx.fillText(`${mode} gif  ·  A/D run  Space jump  hold E to cast and keep moving`, 16, 28);
+
+  const alpha = ministerAlpha();
+  if (alpha > 0) {
+    const face = mouth === "open" ? ministerOpen : ministerClosed;
+    const mScale = canvas.width / face.width;
+    const bobY = Math.sin(bob * 1.7) * 12 + (mouth === "open" ? -6 : 0);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+    if (ministerFlash > 0) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = alpha * Math.min(1, ministerFlash * 5);
+      ctx.drawImage(face, 0, bobY, face.width * mScale, face.height * mScale);
+    }
+    ctx.restore();
+  }
+
+  for (const beam of beams) {
+    const striking = beam.t > 0.4;
+    ctx.fillStyle = striking ? "rgba(186, 214, 255, 0.35)" : "rgba(120, 140, 190, 0.18)";
+    ctx.fillRect(beam.x - beam.w / 2, 0, beam.w, GROUND);
+    if (striking) {
+      ctx.strokeStyle = "#f4f7ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let y = 8;
+      let lx = beam.x;
+      ctx.moveTo(lx, 0);
+      while (y < GROUND) {
+        lx = beam.x + Math.sin(y * 0.15 + beam.x) * (beam.w * 0.35);
+        ctx.lineTo(lx, y);
+        y += 18;
+      }
+      ctx.lineTo(beam.x, GROUND);
+      ctx.stroke();
+    }
+  }
+
+  for (const ball of fireballs) {
+    const bh = 36;
+    const bw = bh * (fireballImg.width / fireballImg.height);
+    ctx.drawImage(fireballImg, ball.x - bw * 0.7, ball.y - bh / 2, bw, bh);
+  }
+
+  if (phase === "countdown" && showing) {
+    const label = COUNTDOWN[stepI].text;
+    const scale = label.length > 1 ? 14 : 22;
+    const blockH = 7 * scale;
+    drawPixelText(label, canvas.width / 2, canvas.height * 0.34 - blockH / 2, scale);
+  }
+
+  if (phase === "fight" || phase === "down") {
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i < hp ? "#c44040" : "#3a2428";
+      ctx.fillRect(18 + i * 22, 18, 16, 16);
+    }
+  }
 }
 
 function placeWitch() {
@@ -148,6 +280,7 @@ function placeWitch() {
   witch.style.height = `${dh * view}px`;
   witch.style.left = `${(x - dw / 2) * view}px`;
   witch.style.top = `${(footY - dh + inset) * view}px`;
+  witch.style.filter = iframe > 0 && Math.floor(iframe * 16) % 2 === 0 ? "brightness(2.4)" : "none";
   witch.style.transform = facing < 0 ? "scaleX(-1)" : "scaleX(1)";
 }
 
@@ -155,13 +288,51 @@ let last = performance.now();
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  bob += dt;
+  iframe = Math.max(0, iframe - dt);
+  castCd = Math.max(0, castCd - dt);
+  ministerFlash = Math.max(0, ministerFlash - dt);
 
+  if (phase === "countdown") {
+    const step = COUNTDOWN[stepI];
+    stepT += dt;
+    if (showing && stepT >= step.hold) {
+      showing = false;
+      stepT = 0;
+    } else if (!showing && stepT >= step.gap) {
+      stepI += 1;
+      stepT = 0;
+      showing = true;
+      if (stepI >= COUNTDOWN.length) phase = "fade";
+    }
+  } else if (phase === "fade") {
+    fade += dt;
+    if (fade >= FADE_DUR) {
+      phase = "fight";
+      mouth = "closed";
+      mouthT = 0.7 + Math.random() * 0.4;
+    }
+  } else if (phase === "fight") {
+    mouthT -= dt;
+    if (mouthT <= 0) {
+      if (mouth === "closed") {
+        mouth = "open";
+        mouthT = 0.38 + Math.random() * 0.22;
+        spawnBeams();
+      } else {
+        mouth = "closed";
+        mouthT = 0.62 + Math.random() * 0.55;
+      }
+    }
+  }
+
+  const alive = phase !== "down";
   let dir = 0;
-  if (wantsLeft()) dir -= 1;
-  if (wantsRight()) dir += 1;
+  if (alive && wantsLeft()) dir -= 1;
+  if (alive && wantsRight()) dir += 1;
   if (dir !== 0) facing = dir;
 
-  if (grounded && wantsJump()) {
+  if (alive && grounded && wantsJump()) {
     vy = JUMP_V;
     grounded = false;
   }
@@ -173,21 +344,55 @@ function tick(now) {
       footY = GROUND;
       vy = 0;
       grounded = true;
-    } else {
+    } else if (alive) {
       show("jump");
     }
   }
 
-  if (grounded) {
+  if (alive && wantsCast() && castCd <= 0) {
+    castCd = 0.42;
+    spawnFireball();
+  }
+
+  const rightLimit = phase === "fight" || phase === "fade" ? canvas.width - 250 : canvas.width - 70;
+  if (grounded && alive) {
     if (dir !== 0) {
       x += dir * RUN * dt;
-      x = Math.max(70, Math.min(canvas.width - 70, x));
       show(wantsCast() ? "cast" : "run");
     } else if (wantsCast()) {
       show("cast");
     } else {
       show("idle");
     }
+  }
+  x = Math.max(70, Math.min(rightLimit, x));
+
+  for (const ball of fireballs) ball.x += ball.vx * dt;
+  for (let i = fireballs.length - 1; i >= 0; i--) {
+    const ball = fireballs[i];
+    if (ball.x > canvas.width + 40) fireballs.splice(i, 1);
+    else if (ministerAlpha() > 0.85 && ball.x > canvas.width - 290 && ball.y < GROUND - 30) {
+      ministerFlash = 0.15;
+      fireballs.splice(i, 1);
+    }
+  }
+
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const beam = beams[i];
+    beam.t += dt;
+    const striking = beam.t > 0.4 && beam.t < beam.life;
+    if (striking && !beam.hit && iframe <= 0 && Math.abs(beam.x - x) < beam.w / 2 + 26) {
+      beam.hit = true;
+      hp -= 1;
+      iframe = 0.7;
+      if (hp <= 0) {
+        phase = "down";
+        mouth = "open";
+        witch.src = "./gifs/witch_defeated.gif?v=1";
+        lastMode = "defeated";
+      }
+    }
+    if (beam.t >= beam.life) beams.splice(i, 1);
   }
 
   drawBg();
