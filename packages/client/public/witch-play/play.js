@@ -164,6 +164,7 @@ bgm.src = "./audio/background_music.mp3";
 const castSfx = new Audio("./audio/spell_cast.mp3");
 const landSfx = new Audio("./audio/spell_landed.mp3");
 const lightningSfx = new Audio("./audio/lightning_effect.mp3");
+const mouthSfx = new Audio("./audio/minister_myaah.mp3");
 
 function playSfx(audio) {
   audio.pause();
@@ -448,6 +449,7 @@ function tick(now) {
       if (mouth === "closed") {
         mouth = "open";
         mouthT = 0.38 + Math.random() * 0.22;
+        playSfx(mouthSfx);
         spawnBeams();
       } else {
         mouth = "closed";
